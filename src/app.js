@@ -117,7 +117,7 @@ function values(dt) {
   const M = S.music, h = HEARS.state, m = M.on && HEARS.state.on ? M.much : 0, n = SEES.count('person'), full = Math.round(cur['crowd.full']); crowded += ((cur.crowd > .002 && source !== 'none' ? Math.min(1, n / full) : 1) - crowded) * (1 - Math.exp(-dt / 1.5)); const many = 1 - clamp(cur.crowd, 0, 1) * (1 - crowded);
   const part = ['', 'time', 'traces', 'colour', 'shape'][M.moves], mm = k => !part || FX[k].group === part ? m : 0, push = k => mm(k) * h.quick;
   v.swapped = v.swap > 0 ? partners(dt, v['swap.change'], v['swap.kind']) : null;
-  v.how = source === 'street' ? 0 : SEES.mask ? S.by : 0; v.expects = source !== 'street' && S.by > 0 && !SEES.mask && SEES.eyes.shapes.state !== 'failed' ? 1 : 0;
+  v.how = made ? 0 : SEES.mask ? S.by : 0; v.expects = !made && S.by > 0 && !SEES.mask && SEES.eyes.shapes.state !== 'failed' ? 1 : 0;
   KEYS.forEach((k, i) => { const sway = S.party.on ? 1 + S.party.wander * .45 * Math.sin(clock / (7 + i * 1.7) + i * 2) : 1; v[k] = clamp(cur[k] * S.strength * sway * (FX[k].group === 'vision' ? 1 : many) * (FX[k].group === 'vision' ? 1 : QUICK.includes(k) ? 1 - mm(k) * .75 + mm(k) * 1.1 * h.quick : 1 - mm(k) * .6 + mm(k) * .85 * h.slow), 0, 1); if (v[k] < .002) v[k] = 0; });
   if (m) { const q = part ? 0 : m * h.quick, z = push('feedback'); v['feedback.zoom'] = v['feedback.zoom'] * (1 + 2 * z) + .25 * z; v['split.apart'] *= 1 + 1.6 * push('split'); v['melt.pull'] *= 1 + 1.8 * push('melt'); v['mosh.smear'] *= 1 + 1.6 * push('mosh'); v['mirrors.near'] *= 1 + .22 * push('mirrors'); v['drawn.thick'] *= 1 + 1.2 * push('drawn'); v['paths.wide'] = Math.min(1, v['paths.wide'] + .6 * q); v['squares.sure'] = Math.max(.2, v['squares.sure'] - .1 * q); if (h.hit) { v.kick = mm('ripples'); v.stamp = mm('stay') > 0 && v.stay > 0 && h.hits % 4 === 0; } }
   v.hears = S.music.on && HEARS.state.on ? 1 : 0; v.clean = false; if (v.hears && h.hit && ++moshHits >= (v['mosh.on'] === 2 ? 32 : 8)) { moshHits = 0; v.clean = true; } if (v.hears && silent > 20) v.hears = 0; // no music for a while: by time again
@@ -172,19 +172,20 @@ function watch(dt) {
 // ---- the camera, a film, or the made-up street
 const video = document.createElement('video'); video.muted = true; video.playsInline = true; video.loop = true; video.setAttribute('playsinline', '');
 const streetCanvas = document.createElement('canvas'); streetCanvas.width = STREET.W; streetCanvas.height = STREET.H; const streetCtx = streetCanvas.getContext('2d');
-let source = 'street', stream = null, wantCamera = false, retry = 0, lastTime = -1, lastMoved = 0, filmUrl = '';
+let source = 'street', made = true, stream = null, wantCamera = false, retry = 0, lastTime = -1, lastMoved = 0, filmUrl = '';
 const say = (text, bad) => { $('say').textContent = text; $('say').className = bad ? 'bad' : ''; };
 function stopStream() { if (stream) { stream.getTracks().forEach(t => { t.onended = null; t.stop(); }); stream = null; } }
+const real = () => { if (source === 'street') GHOSTS.forget(); }; // the people of the made-up street are not guests
 async function camera(again) {
   if (!navigator.mediaDevices?.getUserMedia) { wantCamera = false; say('This page may not use a camera here. Open it from a web address that starts with https, or use a film.', 1); return; }
-  leavePhones(); wantCamera = true; if (!again) say('Asking for the camera…'); stopStream(); face();
+  wantCamera = true; if (!again) say('Asking for the camera…'); stopStream(); face();
   const big = S.quality === 'high', a = big ? 1920 : 1280, b = big ? 1080 : 720;
   const ask = { width: { ideal: a }, height: { ideal: b }, frameRate: { ideal: 30 } }; if (S.camera) ask.deviceId = { ideal: S.camera }; else ask.facingMode = { ideal: 'environment' };
   try {
     const got = await navigator.mediaDevices.getUserMedia({ video: ask, audio: false }); if (!wantCamera) { got.getTracks().forEach(t => t.stop()); return; }
     stream = got; const track = got.getVideoTracks()[0]; track.onended = lost; if (filmUrl) { URL.revokeObjectURL(filmUrl); filmUrl = ''; }
-    video.removeAttribute('src'); video.srcObject = got; await video.play(); source = 'camera'; SEES.wipe(); lastMoved = performance.now(); engine.forget(); retry = 0;
-    const id = track.getSettings?.().deviceId; if (id) S.camera = id; await cameras(); say('Learning the empty scene. Stay out of the picture for three seconds.'); setTimeout(() => { if (source === 'camera') say('Camera is on. Nothing leaves this device.'); }, 4000);
+    video.removeAttribute('src'); video.srcObject = got; await video.play(); real(); source = 'camera'; SEES.wipe(); lastMoved = performance.now(); engine.forget(); retry = 0;
+    const id = track.getSettings?.().deviceId; if (id) S.camera = id; if (PHONES.open) stay(1); await cameras(); say('Learning the empty scene. Stay out of the picture for three seconds.'); setTimeout(() => { if (source === 'camera') say('Camera is on. Nothing leaves this device.'); }, 4000);
   } catch (e) {
     if (again && e.name !== 'NotAllowedError') { lost(); return; }
     wantCamera = false; source = source === 'camera' ? 'street' : source;
@@ -197,31 +198,30 @@ function lost() { // unplugged or asleep: keep the last picture alive and try ag
 }
 async function cameras() { try { const list = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput' && d.deviceId); $('which').replaceChildren(...list.map((d, i) => new Option(d.label || 'Camera ' + (i + 1), d.deviceId, false, d.deviceId === S.camera))); $('which').hidden = list.length < 2; } catch (e) {} }
 function film(file) {
-  if (!file) return; leavePhones(); if (!file.type.startsWith('video/')) { say('That is not a film.', 1); return; }
+  if (!file) return; if (!file.type.startsWith('video/')) { say('That is not a film.', 1); return; }
   wantCamera = false; stopStream(); if (filmUrl) URL.revokeObjectURL(filmUrl); video.srcObject = null; filmUrl = video.src = URL.createObjectURL(file);
-  video.play().then(() => { source = 'film'; SEES.wipe(); engine.forget(); say('Playing ' + file.name + ', round and round.'); face(); }).catch(() => { source = 'street'; say('This browser can’t play that film. Try an MP4.', 1); face(); });
+  video.play().then(() => { real(); source = 'film'; SEES.wipe(); engine.forget(); say('Playing ' + file.name + ', round and round.'); face(); }).catch(() => { source = 'street'; say('This browser can’t play that film. Try an MP4.', 1); face(); });
 }
 // ---- phones as cameras
 const elsewhere = () => inClaude || !location.protocol.startsWith('http');
-const stay = on => { try { on ? sessionStorage.setItem('camera-control-phones', '1') : sessionStorage.removeItem('camera-control-phones'); } catch (e) {} };
-function leavePhones() { stay(0); if (source === 'phones' || PHONES.open) { PHONES.stop(); if (source === 'phones') source = 'street'; $('phoneset').hidden = true; } }
+const stay = on => { try { on ? sessionStorage.setItem('camera-control-phones', source === 'camera' ? 'camera' : 'street') : sessionStorage.removeItem('camera-control-phones'); } catch (e) {} };
+function leavePhones() { stay(0); PHONES.stop(); say(source === 'camera' ? 'Phones are off. The camera goes on.' : 'Phones are off.'); face(); awake(); }
 async function phones() {
-  if (elsewhere()) { say('Phones work on the website: gdinello.github.io/camera-control', 1); return; }
-  if (source === 'phones') return; wantCamera = false; clearTimeout(lost.timer); stopStream(); video.pause(); source = 'phones'; SEES.wipe(); engine.forget(); say('Making a code for the phones…'); face(); awake();
-  try { await PHONES.start(say, facePhones); stay(1); } catch (e) { say('Phones did not start: ' + e.message + '.', 1); street(); }
+  if (PHONES.open) { leavePhones(); return; } if (elsewhere()) { say('Phones work on the website: gdinello.github.io/camera-control', 1); return; }
+  say('Making a code for the phones…'); const go = PHONES.start(say, facePhones); face(); awake(); try { await go; stay(1); } catch (e) { PHONES.stop(); say('Phones did not start: ' + e.message + '.', 1); face(); }
 }
 let codeMade = '', stageMade = ''; const wifi = { name: '', pass: '' }; try { Object.assign(wifi, JSON.parse(localStorage.getItem('camera-control-wifi') || '{}')); } catch (e) {} for (const [i, k] of [['wifiname', 'name'], ['wifipass', 'pass']]) { wifi[k] = String(wifi[k] || ''); $(i).value = wifi[k]; $(i).oninput = e => { wifi[k] = e.target.value; try { localStorage.setItem('camera-control-wifi', JSON.stringify(wifi)); } catch (e) {} }; }
 function facePhones() {
-  const on = source === 'phones'; $('phoneset').hidden = !on; if (!on) return; const ready = PHONES.ready, l = PHONES.list, n = PHONES.live().length;
-  $('scan').style.opacity = ready ? 1 : .35; if (ready && codeMade !== PHONES.link()) { codeMade = PHONES.link(); PHONES.code($('code')); } if (ready) say(n ? n === 1 ? 'One phone is sending its picture.' : n + ' phones are sending their pictures.' : 'Scan the code with a phone, then press Start there.');
+  const on = PHONES.open; $('phoneset').hidden = !on; $('phones').setAttribute('aria-pressed', on); $('phones').querySelector('b').textContent = !on ? 'off' : PHONES.scene.length ? PHONES.scene.length === 1 ? 'phone ' + PHONES.scene[0].n : PHONES.scene.length + ' phones' : 'open'; if (!on) return; const ready = PHONES.ready, l = PHONES.list, n = PHONES.live().length;
+  $('scan').style.opacity = ready ? 1 : .35; if (ready && codeMade !== PHONES.link()) { codeMade = PHONES.link(); PHONES.code($('code')); } if (ready) { const word = n ? n === 1 ? 'One phone is sending its picture.' : n + ' phones are sending their pictures.' : 'Scan the code with a phone, then press Start there.'; if (facePhones.word !== word) say(facePhones.word = word); }
   $('blocked').hidden = !PHONES.trouble; if (PHONES.trouble) $('blocked').textContent = 'A phone found this page, but the two can’t reach each other. On a Mac, open System Settings > Privacy & Security > Local Network, switch this browser off and on, then restart it. Turn off any VPN. A guest network may keep devices apart. (' + PHONES.trouble + ')';
   $('scantip').textContent = ready ? 'Scan it with the phone’s camera and press Start there. Best in the same Wi-Fi. Up to six phones. The picture goes straight to this computer; a public service (PeerJS) only helps the phone find this page.' : 'Getting ready…';
-  const sign = l.map(q => q.n + (q.ready ? 1 : 0) + (q.away ? 1 : 0) + (q.lost ? 1 : 0) + (q === PHONES.now ? 1 : 0)).join() + S.phones.how; if (facePhones.sign !== sign) { facePhones.sign = sign; $('phonelist').replaceChildren(...l.map(q => { const d = el('div', 'aphone'), t = el('span', '', 'Phone ' + q.n + ' '), a = el('button', '', 'Show'), b = el('button', '', 'Let go'), shows = S.phones.how === 2 || q === PHONES.now; t.append(el('small', '', !q.ready ? 'connecting' : q.lost ? 'coming back?' : q.away ? 'asleep' : shows ? 'on the picture' : 'ready')); a.type = b.type = 'button'; a.disabled = !q.ready || q.away; a.setAttribute('aria-pressed', shows && q.ready && !q.away); a.onclick = () => { if (S.phones.how === 2) S.phones.how = 0; PHONES.pick(q); masters.forEach(m => m.draw()); save(); }; b.onclick = () => PHONES.drop(q); d.append(t, a, b); return d; })); }
+  const sign = l.map(q => q.n + (q.ready ? 1 : 0) + (q.away ? 1 : 0) + (q.lost ? 1 : 0) + (PHONES.scene.includes(q) ? 1 : 0)).join() + S.phones.how + PHONES.scene.length; if (facePhones.sign !== sign) { facePhones.sign = sign; $('phonelist').replaceChildren(...l.map(q => { const d = el('div', 'aphone'), t = el('span', '', 'Phone ' + q.n + ' '), a = el('button', '', 'Show'), b = el('button', '', 'Let go'), shows = PHONES.scene.includes(q); t.append(el('small', '', !q.ready ? 'connecting' : q.lost ? 'coming back?' : q.away ? 'asleep' : shows ? 'on the picture' : 'ready')); a.type = b.type = 'button'; a.disabled = !q.ready || q.away; a.setAttribute('aria-pressed', shows && q.ready && !q.away); a.onclick = () => { if (S.phones.how === 2) S.phones.how = 0; PHONES.pick(q); masters.forEach(m => m.draw()); save(); }; b.onclick = () => PHONES.drop(q); d.append(t, a, b); return d; })); if (l.length) { const d = el('div', 'aphone'), a = el('button', '', 'Show'), main = !PHONES.scene.length; a.type = 'button'; a.setAttribute('aria-pressed', main); a.onclick = () => PHONES.pick(null); d.append(el('span', '', source === 'street' ? 'Made-up street' : source === 'film' ? 'Film' : 'Main camera'), a); $('phonelist').append(d); } }
 }
-function street() { leavePhones(); SEES.wipe(); wantCamera = false; clearTimeout(lost.timer); stopStream(); video.pause(); source = 'street'; engine.forget(); say('A made-up street, to try things out.'); face(); }
+function street() { SEES.wipe(); wantCamera = false; clearTimeout(lost.timer); stopStream(); video.pause(); source = 'street'; engine.forget(); say('A made-up street, to try things out.'); face(); }
 
 // ---- the picture size
-let ratio = 16 / 9; const sourceRatio = () => source === 'street' ? 16 / 9 : source === 'phones' ? PHONES.shape() : video.videoWidth ? clamp(video.videoWidth / video.videoHeight, .5, 2) : ratio;
+let ratio = 16 / 9; const sourceRatio = () => source === 'street' ? 16 / 9 : video.videoWidth ? clamp(video.videoWidth / video.videoHeight, .5, 2) : ratio;
 const SHAPES = { '16:9': 16 / 9, '4:3': 4 / 3, '1:1': 1, '4:5': .8, '9:16': 9 / 16 }, phone = matchMedia('(pointer:coarse) and (max-width:900px)').matches;
 const SIZES = { light: [854, 60, .56], normal: [1280, phone ? 64 : 96, phone ? .4 : .5], high: [1920, 110, .5] };
 function resize() { const [long, layers, share] = SIZES[S.quality], r = ratio = SHAPES[S.shape] || sourceRatio(), even = n => Math.round(n / 2) * 2; engine.size(r >= 1 ? long : even(long * r), r >= 1 ? even(long / r) : long, layers, share); $('stage').style.setProperty('--shape', r); setTimeout(framed, 50); $('stage').classList.toggle('tall', r < 1); fill(); }
@@ -234,24 +234,25 @@ const fill = () => { const q = ratio / (innerWidth / innerHeight); $('stage').cl
 new ResizeObserver(() => $('stage').style.setProperty('--stageh', $('stage').clientHeight + 'px')).observe($('stage')); addEventListener('resize', () => fill());
 
 // ---- every frame
-const canvas = $('picture'); let engine = null, showPeople = false, before = 0, slowFor = 0, shot = null, ticks = 0, streetTime = 12, seen = 0; const topSheet = document.createElement('canvas'), ghostSheet = document.createElement('canvas');
+const canvas = $('picture'); let engine = null, showPeople = false, before = 0, slowFor = 0, shot = null, ticks = 0, streetTime = 12, seen = 0, covered = false; const topSheet = document.createElement('canvas'), ghostSheet = document.createElement('canvas');
 function step(dt, now) {
   let src = streetCanvas, w = STREET.W, h = STREET.H, fresh = true;
   if (source === 'street') { streetTime += dt; STREET.paint(streetCtx, streetTime); }
-  else if (source === 'phones') { const [news, cut] = PHONES.draw(dt, S.phones, ratio); src = PHONES.sheet; w = src.width; h = src.height; fresh = news; if (cut) { SEES.wipe(); engine.forget(); } }
   else {
     src = video; w = video.videoWidth; h = video.videoHeight; fresh = video.readyState >= 2 && video.currentTime !== lastTime; if (fresh) { lastTime = video.currentTime; lastMoved = now; }
     if (source === 'camera' && stream && now - lastMoved > 8000) { lastMoved = now; lost(); }
     if (!w) { w = 16; h = 9; fresh = false; }
   }
+  made = source === 'street'; // the made-up street knows its own people; as soon as a phone covers it, the machine has to look
+  if (PHONES.open || PHONES.over) { const r = PHONES.draw(dt, S.phones, ratio, { src, w, h, fresh }); if (r.over) { if (made) GHOSTS.forget(); made = false; src = PHONES.sheet; w = src.width; h = src.height; fresh = r.news; } if (r.over !== covered) { covered = r.over; if (source === 'street') SEES.wipe(); } if (r.cut) { SEES.wipe(); engine.learn(); } }
   const heard = HEARS.hear(dt, seen, S.music.on, S.music), byHits = S.party.on && heard.on && S.music.next > 0; if (heard.hit && byHits && ++beats >= HITS[S.music.next]) left = 0;
   const twelve = MIDNIGHT.busy(S.midnight); if (twelve) { left = Math.max(left, 5); held = Math.max(held, 5); beats = 0; } else if (S.midnight.on && S.midnight.when < MIDNIGHT.clock() - 80000) { S.midnight.on = 0; face(); save(); } // nothing else changes the look meanwhile
   if (S.party.on) { left -= dt; if (byHits && beats < HITS[S.music.next] && left <= 0 && silent < 45) left = .5; if (left <= 0) { beats = 0; nextByItself(); } } silent = heard.hit ? 0 : silent + dt;
   MIDNIGHT.sound(S.midnight); watch(dt);
   const v = values(dt); seen += dt;
   const need = { things: ['swap', 'squares', 'crowd', 'threads', 'paths', 'closeups'].some(k => S.on[k] || v[k] > 0) || (S.watch && S.rules.some(r => r.see !== 'hands')), bodies: ['bodies', 'masks'].some(k => S.on[k] || v[k] > 0) || (S.on.paths || v.paths > 0) && S.set['paths.from'] === 3 || (S.watch && S.rules.some(r => r.see === 'hands')) || !!(S.booth.on && S.booth.hands), shapes: S.by > 0 || twelve || S.on.swap || v.swap > 0 };
-  if (fresh || source === 'street') SEES.look(src, w, h, dt, seen, need, source === 'street' ? STREET.people : null, say); if (SEES.mask?.fresh) { engine.setShapes(SEES.mask); SEES.mask.fresh = false; }
-  engine.frame(src, w, h, fresh, dt, v, (where, W, H, moments, fit) => { fitted = fit; let c = SEES.paint(where, W, H, moments, fit, S.mirror, v, src, w, h); if (where === 'glitch' && S.ghosts.on) { if (!c) { c = ghostSheet; if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } c.getContext('2d').clearRect(0, 0, W, H); } const x = c.getContext('2d'); x.save(); const n = GHOSTS.paint(x, W, H, dt, S); x.restore(); if (!n && c === ghostSheet) c = null; } if (where === 'top' && twelve) { if (!c) { c = topSheet; if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } c.getContext('2d').clearRect(0, 0, W, H); } MIDNIGHT.paint(c.getContext('2d'), W, H, dt, S.midnight, src, w, h, SEES.mask, source === 'street' ? STREET.people : SEES.things.filter(q => q.kind === 'person'), x => { x = (x - .5) / fit[0]; return (S.mirror ? .5 - x : .5 + x) * W; }, y => ((y - .5) / fit[1] + .5) * H); } return c; });
+  if (fresh || made) SEES.look(src, w, h, dt, seen, need, made ? STREET.people : null, say); if (SEES.mask?.fresh) { engine.setShapes(SEES.mask); SEES.mask.fresh = false; }
+  engine.frame(src, w, h, fresh, dt, v, (where, W, H, moments, fit) => { fitted = fit; let c = SEES.paint(where, W, H, moments, fit, S.mirror, v, src, w, h); if (where === 'glitch' && S.ghosts.on) { if (!c) { c = ghostSheet; if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } c.getContext('2d').clearRect(0, 0, W, H); } const x = c.getContext('2d'); x.save(); const n = GHOSTS.paint(x, W, H, dt, S); x.restore(); if (!n && c === ghostSheet) c = null; } if (where === 'top' && twelve) { if (!c) { c = topSheet; if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } c.getContext('2d').clearRect(0, 0, W, H); } MIDNIGHT.paint(c.getContext('2d'), W, H, dt, S.midnight, src, w, h, SEES.mask, made ? STREET.people : SEES.things.filter(q => q.kind === 'person'), x => { x = (x - .5) / fit[0]; return (S.mirror ? .5 - x : .5 + x) * W; }, y => ((y - .5) / fit[1] + .5) * H); } return c; });
   if (S.ghosts.on && source !== 'none') GHOSTS.remember(dt, S, engine.state.boot > 0 ? 0 : engine.state.busy, engine.peek);
   BOOTH.after(dt, S, canvas, SEES.handsUp() > 0, developed);
 }
@@ -262,7 +263,7 @@ function picture(now) {
   const gap = now - before; if (gap < 30) return; before = now;
   if (engine.gl.isContextLost()) return;
   try { step(Math.min(.12, gap / 1000), now); } catch (e) { console.error(e); if (!loop.told) { loop.told = 1; say('Something went wrong in the picture: ' + e.message, 1); } }
-  const code = source === 'phones' && S.phones.big === 1 && PHONES.ready; net = code ? PHONES.wifi(wifi.name, wifi.pass) : ''; SCREEN.show(canvas, BOOTH.number, code, net); if ($('stagecode').hidden === code) $('stagecode').hidden = !code; if (code && stageMade !== PHONES.link() + net) { stageMade = PHONES.link() + net; twoCodes($('stagecode'), net); }
+  const code = PHONES.open && S.phones.big === 1 && PHONES.ready; net = code ? PHONES.wifi(wifi.name, wifi.pass) : ''; SCREEN.show(canvas, BOOTH.number, code, net); if ($('stagecode').hidden === code) $('stagecode').hidden = !code; if (code && stageMade !== PHONES.link() + net) { stageMade = PHONES.link() + net; twoCodes($('stagecode'), net); }
   if (shot) { const f = shot; shot = null; canvas.toBlob(f, 'image/png'); }
   if (S.shape === 'Auto' && !recorder && Math.abs(sourceRatio() - ratio) > .02) { resize(); SEES.wipe(); }
   faceBooth(); if (++ticks % 12 === 0) { $('ghostsnow').textContent = !S.ghosts.on ? 'off' : GHOSTS.count ? GHOSTS.count + ' remembered' : GHOSTS.taking ? 'remembering' : 'waiting for people'; framed(); $('midnightleft').textContent = MIDNIGHT.trying ? 'trying it' : S.midnight.on ? 'in ' + long((S.midnight.when - MIDNIGHT.clock()) / 1000) : 'off'; $('watchset').hidden || [...document.querySelectorAll('.rule b')].forEach((b, i) => { const r = S.rules[i]; if (r) b.textContent = !S.watch ? '' : i === ruled ? 'shows' : r.see[0] === 'p' ? 'now: ' + SEES.count('person') : since[i] > .3 ? 'sees it' : 'waits'; }); if (!$('musicset').hidden) { const h = HEARS.state; $('loud').style.width = h.raw * 100 + '%'; $('loud').style.opacity = h.open ? 1 : .35; $('gateline').style.left = S.music.gate * 100 + '%'; $('hit').classList.toggle('lit', h.quick > .55); $('hit').textContent = h.on && h.sure > .35 ? Math.round(h.tempo) + ' bpm' : 'hit'; [...$('bars').children].forEach((b, i) => b.style.transform = 'scaleY(' + (.04 + .96 * h.bands[i].v).toFixed(2) + ')'); } $('busy').style.width = Math.min(100, engine.state.busy * 160) + '%'; if (S.party.on) $('left').textContent = morph ? 'morphing' : 'next in ' + sec(Math.max(0, left)); if (recorder) $('rec').textContent = 'Stop ' + clockText((now - recStart) / 1000); }
@@ -292,7 +293,7 @@ function record() {
 }
 
 // ---- full screen, and staying awake
-let lock = null; async function awake() { const need = S.party.on || S.midnight.on || MIDNIGHT.trying || SCREEN.on || source === 'phones' || document.body.classList.contains('full'); try { if (need && !lock && document.visibilityState === 'visible') { lock = await navigator.wakeLock.request('screen'); lock.onrelease = () => lock = null; } else if (!need && lock) { await lock.release(); lock = null; } } catch (e) {} }
+let lock = null; async function awake() { const need = S.party.on || S.midnight.on || MIDNIGHT.trying || SCREEN.on || PHONES.open || document.body.classList.contains('full'); try { if (need && !lock && document.visibilityState === 'visible') { lock = await navigator.wakeLock.request('screen'); lock.onrelease = () => lock = null; } else if (!need && lock) { await lock.release(); lock = null; } } catch (e) {} }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { awake(); if (source !== 'street') video.play().catch(() => {}); } });
 async function full(on) { document.body.classList.toggle('full', on); try { if (on) await document.documentElement.requestFullscreen?.(); else if (document.fullscreenElement) await document.exitFullscreen(); } catch (e) {} awake(); if (on) idle(); else canvas.focus?.(); if (!on && phone && !document.documentElement.requestFullscreen && !navigator.standalone && !inClaude) say('To lose the browser’s bars too: Share, then Add to Home Screen, and open it from there.'); }
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) { document.body.classList.remove('full'); awake(); } });
@@ -338,7 +339,7 @@ function face() {
   KEYS.forEach(k => { const { t, c, f, v } = tiles[k], on = S.on[k], a = S.amt[k], key = on + '|' + Math.round(a * 50) + '|' + (S.set[k + '.look'] ?? S.set[k + '.colours'] ?? S.set[k + '.shape'] ?? ''); t.classList.toggle('on', !!on); t.classList.toggle('open', S.open === k); f.style.width = on ? a * 100 + '%' : 0; v.textContent = on ? Math.round(a * 100) : 'off'; t.setAttribute('aria-valuenow', on ? Math.round(a * 100) : 0); t.setAttribute('aria-valuetext', v.textContent); if (t.key !== key) { t.key = key; drawTile(c.getContext('2d'), k, on ? a : .6, S.set); } });
   for (const g in clearers) clearers[g].style.visibility = KEYS.some(k => FX[k].group === g && S.on[k]) ? '' : 'hidden';
   settings(); faceScenes();
-  [['camera', source === 'camera' || (wantCamera && !!lost.timer && source === 'camera')], ['film', source === 'film'], ['phones', source === 'phones'], ['street', source === 'street']].forEach(([i, on]) => $(i).setAttribute('aria-pressed', on));
+  [['camera', source === 'camera' || (wantCamera && !!lost.timer && source === 'camera')], ['film', source === 'film'], ['street', source === 'street']].forEach(([i, on]) => $(i).setAttribute('aria-pressed', on));
   $('party').setAttribute('aria-pressed', !!S.party.on); $('left').textContent = S.party.on ? $('left').textContent : 'off'; $('partyset').hidden = !S.party.on;
   $('watch').setAttribute('aria-pressed', !!S.watch); $('watchset').hidden = !S.watch; $('watch').querySelector('b').textContent = S.watch ? 'on' : 'off'; $('midnight').setAttribute('aria-pressed', !!S.midnight.on); $('midnightset').hidden = !S.midnight.on && !MIDNIGHT.trying && !midOpen; $('trymidnight').textContent = MIDNIGHT.trying ? 'Stop trying' : 'Try the last 20 seconds now'; for (const k of ['ghosts', 'booth']) { $(k).setAttribute('aria-pressed', !!S[k].on); $(k + 'set').hidden = !S[k].on; } $('booth').querySelector('b').textContent = S.booth.on ? 'open' : 'off'; $('snap').hidden = !S.booth.on; $('music').setAttribute('aria-pressed', !!S.music.on); $('musicset').hidden = !S.music.on; $('music').querySelector('b').textContent = S.music.on ? 'listening' : 'off'; $('bw').setAttribute('aria-pressed', !!S.bw); $('mirror').setAttribute('aria-pressed', !!S.mirror); $('show').setAttribute('aria-pressed', showPeople); $('shape').value = S.shape; $('quality').value = S.quality; $('shape').disabled = $('quality').disabled = !!recorder;
   $('rec').textContent = recorder ? 'Stop' : 'Record'; $('rec').classList.toggle('going', !!recorder); if (masters) masters.forEach(m => m.draw());
@@ -353,7 +354,7 @@ start();
 masters = [];
 const add = (to, o, defs, k) => { const c = control(to + '-' + k, defs[k], () => o[k], v => { o[k] = v; if (k === 'every' && S.party.on) left = Math.min(left, v); save(); }); masters.push(c); $(to).append(c); };
 add('master', S, MASTER, 'strength'); ['by', 'memory', 'sense', 'forget'].forEach(k => add('deep', S, MASTER, k)); ['every', 'flow', 'morph', 'vision', 'from', 'wander'].forEach(k => add('partyset', S.party, PARTY, k));
-Object.keys(PHONE).forEach(k => add('phonectl', S.phones, PHONE, k)); masters.push({ draw: facePhones });
+Object.keys(PHONE).forEach(k => add('phonectl', S.phones, PHONE, k)); masters.push({ draw: () => { facePhones.word = PHONES.open ? facePhones.word : ''; facePhones(); } });
 Object.keys(MUSIC).forEach(k => add('musicset', S.music, MUSIC, k));
 async function mics() { try { const list = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput' && d.deviceId); $('mic').replaceChildren(...list.map((d, i) => new Option(d.label || 'Microphone ' + (i + 1), d.deviceId, false, d.deviceId === S.mic))); $('microw').hidden = list.length < 2; } catch (e) {} }
 $('mic').onchange = e => { S.mic = e.target.value; setMusic(true); };
@@ -390,4 +391,4 @@ addEventListener('dragover', e => e.preventDefault()); addEventListener('drop', 
 canvas.addEventListener('dblclick', () => full(!document.body.classList.contains('full')));
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); say('The graphics card took a break. Starting again…', 1); }); canvas.addEventListener('webglcontextrestored', () => { start(); say('Running again.'); });
 if (S.party.on) left = 5;
-if (engine) { if (S.music.on) { S.music.on = 0; navigator.permissions?.query({ name: 'microphone' }).then(p => p.state === 'granted' && setMusic(true)).catch(() => {}); } face(); awake(); requestAnimationFrame(loop); $('second').hidden = phone; let had = 0; try { had = sessionStorage.getItem('camera-control-phones'); } catch (e) {} if (had && !elsewhere()) phones(); else if (!inClaude && navigator.permissions) navigator.permissions.query({ name: 'camera' }).then(p => p.state === 'granted' && (S.party.on || S.midnight.on) && camera()).catch(() => {}); }
+if (engine) { if (S.music.on) { S.music.on = 0; navigator.permissions?.query({ name: 'microphone' }).then(p => p.state === 'granted' && setMusic(true)).catch(() => {}); } face(); awake(); requestAnimationFrame(loop); $('second').hidden = phone; let had = 0; try { had = sessionStorage.getItem('camera-control-phones'); } catch (e) {} if (had && !elsewhere()) phones(); if (!inClaude && navigator.permissions) navigator.permissions.query({ name: 'camera' }).then(p => p.state === 'granted' && (S.party.on || S.midnight.on || had) && source === 'street' && had !== 'street' && camera()).catch(() => {}); }
