@@ -58,7 +58,7 @@ The old picture stays and the measured movement pushes it around in blocks, by w
 
 ## The music plays the people
 
-With Music on, every hit moves the people themselves, also when no effect is on: they double, get dragged, grow or send out waves (shader `dance`). **People** chooses the move, or lets them take turns every eight hits; **How wild** sets how far. At most three hits a second count, and only people move, so the whole picture doesn't flash.
+With Music on, every hit moves the people themselves, also when no effect is on. Sixteen moves (shaders `dance` and `moves`): double, drag, grow, waves, slices, pieces, statues, rewind, jelly, jump, little army, big pixels, flower, the room bends, swap sides, stage light. They come from a shuffled deck, one or two at once; **Moves in the mix** chooses which. At most about two pushes a second, and the guard at the end limits how fast the average brightness of the whole picture can change.
 
 ## Masks: faces that match
 
