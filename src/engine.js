@@ -25,25 +25,42 @@ void main(){vec2 p=(uv-.5)*fit;if(mirror>.5)p.x=-p.x;o=vec4(texture(raw,p+.5).rg
 small:`uniform sampler2D cam,prev;uniform vec2 px;
 void main(){float s=0.;for(int y=-2;y<=2;y++)for(int x=-2;x<=2;x++)s+=lum(texture(cam,uv+vec2(x,y)*px*1.2).rgb);o=vec4(s/25.,texture(prev,uv).r,0.,1.);}`,
 // the empty scene: creeps towards the camera in tiny steps, so passers-by leave no mark in it
-// where people are recognized, nothing is learnt; where recognition says nobody, it learns quickly
+// where people are recognized, and well around them, nothing is learnt. Elsewhere the camera is right: what is new is learnt within a second,
+// and what looks quite different (somebody the recognition missed?) after three, so nobody stays printed
 // its fourth number says how sure it is that nobody stands in it: 1 sure, .5 learnt before the recognition was ready, 0 a person has always been in front of it
-scene:`uniform sampler2D cam,prev,mask,still;uniform float soft,stepsize,known,first,quick,wait,sure;uniform vec2 px;
-void main(){vec4 z=texture(prev,uv);vec3 b=z.rgb,d=texture(cam,uv).rgb-b;if(first>.5){o=vec4(b+d,sure);return;}
+// warp: how a camera in the hand moved (steady.js); the remembered room moves along
+scene:`uniform sampler2D cam,prev,still,clear;uniform float soft,stepsize,known,first,wait,sure,lost,hand,mirror;uniform vec2 span;uniform vec4 warp;
+void main(){vec2 q=(uv-.5)*span*vec2(mirror>.5?-1.:1.,-1.);q+=warp.xy+vec2(warp.z*q.x-warp.w*q.y,warp.w*q.x+warp.z*q.y);vec2 at=q/(span*vec2(mirror>.5?-1.:1.,-1.))+.5;if(warp==vec4(0.))at=uv;bool in_=all(greaterThanEqual(at,vec2(0.)))&&all(lessThanEqual(at,vec2(1.)));
+vec4 z=texture(prev,at);if(known>.5&&(!in_||lost>.5))z.a=0.;vec3 b=z.rgb,d=texture(cam,uv).rgb-b;if(first>.5){o=vec4(b+d,sure);return;}
 if(known<.5){o=vec4(b+(soft>0.?d*soft:clamp(d*.5,-stepsize,stepsize)),max(z.a,sure));return;}
-float near=texture(mask,uv).b;for(int i=0;i<8;i++){float a=float(i)*.7854;vec2 q=vec2(cos(a),sin(a))*px;near=max(near,max(texture(mask,uv+q*4.).b,texture(mask,uv+q*9.).b));}
-float who=smoothstep(.06,.3,near),rest=texture(still,uv).a;
-if(z.a<.9){if(who>.3)o=vec4(b,0.);else if(rest>.35){float k=z.a<.05?1.:1.-exp(-wait/.25);o=vec4(b+d*k,z.a+wait*1.6>.9?1.:z.a+wait*1.6);}else o=z;return;}
-vec3 e=soft>0.?d*soft:quick>0.?d*quick:clamp(d*.5,-stepsize,stepsize);if(rest>8.)e=d*(1.-exp(-wait/1.2));
-o=vec4(b+e*(1.-who),1.);}`,
+float free=texture(clear,uv).r,rest=texture(still,uv).a;
+if(z.a<.9){if(free<.4)o=vec4(b,0.);else{float a=z.a+wait*2.;o=vec4(b+d*(z.a<.05?1.:1.-exp(-wait/.2)),a>.9?1.:a);}return;}
+float far=smoothstep(.06,.14,max(abs(d.r),max(abs(d.g),abs(d.b)))),go=far<.5?step(.6,free):step(3.,free)*step(1.5,rest+hand*9.);
+o=vec4(b+d*go*(1.-exp(-wait/.4)),1.);}`,
+// for how many seconds nobody has been recognized here or close by. box: people whom only the squares see, not the silhouettes
+clear:`uniform sampler2D mask,prev;uniform float aspect,dt,n;uniform vec4 a[6];
+void main(){float m=texture(mask,uv).b;for(int i=0;i<16;i++){float g=float(i)*.3927;vec2 q=vec2(cos(g)/aspect,sin(g));m=max(m,max(texture(mask,uv+q*.022).b,max(texture(mask,uv+q*.05).b,texture(mask,uv+q*.085).b)));}
+for(int i=0;i<6;i++){if(float(i)>=n)break;vec2 e=abs(uv-a[i].xy-a[i].zw*.5)-a[i].zw*.5;if(max(e.x,e.y)<.03)m=1.;}
+o=vec4(m>.12?0.:min(60.,texture(prev,uv).r+dt),0.,0.,1.);}`,
 // for how many seconds nothing has moved here (a); rgb = a short average to compare with
 still:`uniform sampler2D cam,prev;uniform vec2 px;uniform float dt;
 void main(){vec3 c=vec3(0.);for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++)c+=texture(cam,uv+vec2(x,y)*px*.7).rgb;c/=9.;vec4 p=texture(prev,uv);vec3 d=abs(c-p.rgb);float m=max(d.r,max(d.g,d.b));
 o=vec4(mix(p.rgb,c,1.-exp(-dt/.4)),m>.045?0.:min(20.,p.a+dt));}`,
-// what is behind somebody who has always stood there: nobody knows, so the surroundings flow in softly
-known:`uniform sampler2D scene;void main(){vec4 c=texture(scene,uv);float a=smoothstep(.2,.45,c.a);o=vec4(c.rgb*a,a);}`,
-empty:`uniform sampler2D scene,known;void main(){vec4 c=texture(scene,uv);float a=smoothstep(.2,.45,c.a);vec4 s=vec4(c.rgb*a,a);
-for(int i=1;i<9;i++){float l=float(i);vec2 r=vec2(.35)*exp2(l)/vec2(textureSize(known,0));vec4 k=(textureLod(known,uv+r,l)+textureLod(known,uv-r,l)+textureLod(known,uv+vec2(r.x,-r.y),l)+textureLod(known,uv+vec2(-r.x,r.y),l))*.25;s+=(1.-s.a)*k;if(s.a>.995)break;}
-o=vec4(s.a>.001?s.rgb/s.a:c.rgb,1.);}`,
+// what is behind people. The camera of this very moment is shown right up to them; behind them comes the remembered room, its colours bent so that
+// they meet the picture around (gap); and where nobody has seen the room yet, the colours around flow softly into the hole
+open:`uniform sampler2D cam,mask,scene,clear;uniform float aspect,known;void main(){float m=texture(mask,uv).r;for(int i=0;i<16;i++){float g=float(i)*.3927;vec2 q=vec2(cos(g)/aspect,sin(g));m=max(m,max(texture(mask,uv+q*.018).r,max(texture(mask,uv+q*.036).r,texture(mask,uv+q*.052).r)));}
+if(m<.14){float near=0.;for(int i=0;i<8;i++){float g=float(i)*.7854;vec2 q=vec2(cos(g)/aspect,sin(g));near=max(near,max(texture(mask,uv+q*.09).r,texture(mask,uv+q*.15).r));}
+if(near>.3){float d=0.;for(int i=0;i<9;i++){vec2 q=vec2(float(i%3-1)/aspect,float(i/3-1))*.008;vec4 z=texture(scene,uv+q);d+=smoothstep(.12,.25,length(texture(cam,uv+q).rgb-z.rgb))*smoothstep(.6,.9,z.a);}m=max(m,smoothstep(3.,6.,d)*.2);}}
+if(known>.5)m*=exp(-3.*texture(clear,uv).r);float v=1.-smoothstep(.04,.14,m);o=vec4(texture(cam,uv).rgb*v,v);}`,
+gap:`uniform sampler2D open,scene;void main(){vec4 a=texture(open,uv),b=texture(scene,uv);float v=a.a*smoothstep(.2,.45,b.a);o=vec4(a.a>.01?clamp(a.rgb/a.a-b.rgb,-.5,.5)*v:vec3(0.),v);}`,
+fill:`uniform sampler2D open;uniform float aspect;void main(){vec4 a=texture(open,uv);if(a.a>.97){o=vec4(a.rgb/a.a,1.);return;}vec4 z=vec4(0.);
+for(int i=0;i<20;i++){float g=(float(i)+.5)*.314159;vec2 d=vec2(cos(g)/aspect,sin(g));float t=.004,was=0.;for(int k=0;k<26;k++){vec2 q=uv+d*t;if(q.x<0.||q.y<0.||q.x>1.||q.y>1.)break;vec4 b=texture(open,q);if(b.a>.9){for(int j=0;j<4;j++){float h=(was+t)*.5;if(texture(open,uv+d*h).a>.9)t=h;else was=h;}q=uv+d*t;vec4 e=textureLod(open,q+d*.006,clamp(log2(t*60.),0.,4.));float w=(1.+7.*pow(abs(cos(g)),6.))/(t*t);z+=vec4(e.rgb/max(e.a,.05),1.)*w;break;}was=t;t=t*1.13+.006;}}
+if(z.a<=0.){for(int i=3;i<9;i++){z=textureLod(open,uv,float(i));if(z.a>.02)break;}if(z.a<=0.)z=vec4(.35,.33,.32,1.);}o=vec4(z.rgb/z.a,1.);}`,
+empty:`uniform sampler2D cam,scene,open,gap,fill;uniform float tick;
+vec4 pull(sampler2D z,vec2 p,float from){vec4 s=from>0.?vec4(0.):texture(z,p);for(int i=1;i<9;i++){float l=float(i);if(l<from)continue;vec2 r=vec2(.35)*exp2(l)/vec2(textureSize(z,0));vec4 k=(textureLod(z,p+r,l)+textureLod(z,p-r,l)+textureLod(z,p+vec2(r.x,-r.y),l)+textureLod(z,p+vec2(-r.x,r.y),l))*.25;s+=(1.-s.a)*k;if(s.a>.995)break;}return vec4(s.rgb/max(s.a,.001),s.a);}
+void main(){vec4 v=texture(open,uv);if(v.a>.995){o=vec4(texture(cam,uv).rgb,1.);return;}vec4 z=texture(scene,uv);float s=smoothstep(.2,.45,z.a);vec3 room=z.rgb,made=room;if(s>0.)room=clamp(z.rgb+pull(gap,uv,0.).rgb,0.,1.);
+if(s<1.){vec2 e=1./vec2(textureSize(fill,0));made=vec3(0.);float n=0.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){float w=exp(-.6*float(x*x+y*y));made+=texture(fill,uv+vec2(x,y)*1.5*e*mix(1.,.3,smoothstep(0.,.3,v.a))).rgb*w;n+=w;}made/=n;vec3 p=fract(vec3(gl_FragCoord.xy*.1031,tick*.0973));p+=dot(p,p.yzx+33.33);made+=(fract((p.x+p.y)*p.z)-.5)*.02;}
+o=vec4(clamp(mix(mix(made,room,s),texture(cam,uv).rgb,smoothstep(.8,1.,v.a)),0.,1.),1.);}`,
 // who is different from the empty scene
 // r = people, g = found by movement, b = found by recognition. how: 0 movement, 1 recognition, 2 both
 mask:`uniform sampler2D cam,scene,prev,shapes;uniform vec2 px,fit;uniform float limit,blend,ready,mirror,how;
@@ -86,10 +103,10 @@ trails:`uniform sampler2D now,prev;uniform float decay,look,t,dt;uniform vec2 wi
 void main(){vec4 p=wind==vec2(0.)?texture(prev,uv):texture(prev,uv-wind*dt);p.a*=decay;vec4 n=texture(now,uv);float m=smoothstep(.25,.75,n.a);
 vec3 c=n.rgb;if(look>.5&&look<1.5)c=hsv(t/8.,.85,.35+.9*lum(n.rgb));o=mix(p,vec4(c,1.),m);}`,
 // lays people, copies, stamps and trails over the scene
-mix:GLSL_PAST+`uniform sampler2D now,melt,mosh,trails,stay,scene;uniform float d1,d2,w,amelt,amosh,avanish,edge,atrails,tlook,astay,aecho,copies,apart,elook,cut,behind,fill,t;uniform vec2 px;
+mix:GLSL_PAST+`uniform sampler2D now,melt,mosh,trails,stay,scene,clear;uniform float only,d1,d2,w,amelt,amosh,avanish,edge,atrails,tlook,astay,aecho,copies,apart,elook,cut,behind,fill,t;uniform vec2 px;
 vec3 fire(float a){return clamp(vec3(a*2.4,a*a*1.7,pow(a,5.)*1.1),0.,1.);}
 void main(){vec4 s=texture(now,uv);if(amelt>0.)s=mix(s,texture(melt,uv),amelt*(1.-.6*smoothstep(.2,.7,s.a)));if(amosh>0.)s.rgb=mix(s.rgb,texture(mosh,uv).rgb,amosh);
-float who=s.a,seen=who*(1.-avanish);vec3 c=s.rgb;if(avanish>0.){float g=who;for(int i=0;i<8;i++){float r=float(i)*.7854;vec2 q=vec2(cos(r),sin(r))*px;g=max(g,max(texture(now,uv+q*2.).a,texture(now,uv+q*4.5).a*.9));}c=mix(c,texture(scene,uv).rgb,avanish*smoothstep(.04,.26,g));}float a=seen;
+float who=s.a;if(only>.5&&avanish>0.)who*=exp(-3.*texture(clear,uv).r);float seen=who*(1.-avanish);vec3 c=s.rgb;if(only>.5&&avanish>0.)c=mix(c,texture(scene,uv).rgb,avanish);else if(avanish>0.){float g=who;for(int i=0;i<8;i++){float r=float(i)*.7854;vec2 q=vec2(cos(r),sin(r))*px;g=max(g,max(texture(now,uv+q*2.5).a,max(texture(now,uv+q*5.).a*.95,texture(now,uv+q*8.).a*.8)));}c=mix(c,texture(scene,uv).rgb,avanish*smoothstep(.04,.26,g));}float a=seen;
 if(cut>0.){vec3 z=behind<.5?vec3(.03,.02,.03):behind<1.5?vec3(.95,.93,.9):behind<2.5?hsv(t/60.+uv.y*.22+uv.x*.1,.75,.62):past(uv,min(6.,have*every*.8)).rgb*vec3(.55,.6,.9);float in_=smoothstep(.3,.62,who);c=mix(c,z,cut*(1.-in_));if(fill>.5)c=mix(c,fill<1.5?vec3(.97,.95,.92):fill<2.5?hsv(uv.x*.8+t/40.,.8,.4+.8*lum(s.rgb)):vec3(.03,.02,.03),cut*in_*(1.-avanish));}float front=1.-smoothstep(.2,.7,who)*(1.-avanish);
 if(astay>0.){vec4 q=texture(stay,uv);float k=q.a*astay*front;c=mix(c,q.rgb,k);a=max(a,k);}
 if(atrails>0.){vec4 q=texture(trails,uv);float k=q.a*atrails*front;
@@ -268,7 +285,7 @@ function makeEngine(canvas) {
     if (B) { for (const k in B) { const b = B[k]; if (b.layer) { gl.deleteTexture(b.tex); b.layer.forEach(f => gl.deleteFramebuffer(f.fb)); } else (b.all || [b]).forEach(q => { gl.deleteTexture(q.tex); gl.deleteFramebuffer(q.fb); }); } }
     W = canvas.width = w; H = canvas.height = h; N = layers;
     const long = Math.max(w, h), s = n => [Math.max(2, Math.round(w * n / long)), Math.max(2, Math.round(h * n / long))];
-    B = { cam: target(w, h, BYTE), worn: target(w, h, BYTE), peek: target(...s(320), BYTE), small: pair(...s(160), HALF), scene: pair(w, h, HALF), still: pair(...s(320), HALF), known: target(...s(320), HALF, true), empty: target(w, h, BYTE), mask: pair(...s(320), HALF, true), flow: pair(...s(160), HALF), stay: pair(w, h, HALF), now: target(w, h, BYTE), melt: pair(w, h, HALF), mosh: pair(w, h, BYTE), trails: pair(w, h, HALF), mixed: target(w, h, BYTE), dance: target(w, h, BYTE), moves: target(w, h, BYTE), drop: target(w, h, BYTE), water: pair(...s(320), HALF), shape: target(w, h, BYTE), fb: pair(w, h, HALF), look: target(w, h, BYTE, true), guard: pair(1, 1, HALF), mean: target(1, 1, BYTE) };
+    B = { cam: target(w, h, BYTE), worn: target(w, h, BYTE), peek: target(...s(320), BYTE), small: pair(...s(160), HALF), scene: pair(w, h, HALF), still: pair(...s(320), HALF), clear: pair(...s(320), HALF, true), open: target(...s(320), HALF, true), gap: target(...s(320), HALF, true), fill: target(...s(112), HALF, true), empty: target(w, h, BYTE), mask: pair(...s(320), HALF, true), flow: pair(...s(160), HALF), stay: pair(w, h, HALF), now: target(w, h, BYTE), melt: pair(w, h, HALF), mosh: pair(w, h, BYTE), trails: pair(w, h, HALF), mixed: target(w, h, BYTE), dance: target(w, h, BYTE), moves: target(w, h, BYTE), drop: target(w, h, BYTE), water: pair(...s(320), HALF), shape: target(w, h, BYTE), fb: pair(w, h, HALF), look: target(w, h, BYTE, true), guard: pair(1, 1, HALF), mean: target(1, 1, BYTE) };
     B.mask.all.forEach(q => { gl.bindTexture(gl.TEXTURE_2D, q.tex); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, 0); }); // its small copies are only fresh when the average is taken
     const hw = Math.round(w * share), hh = Math.round(h * share), tex = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.RGBA8, hw, hh, N); smooth(gl.TEXTURE_2D_ARRAY);
@@ -279,6 +296,7 @@ function makeEngine(canvas) {
   const M = { t: 0, steps: 0, flowed: 0, busy: 0, boot: 3, was: {}, frames: 0, sceneWait: 0, decay: 1, fade: 0, press: 0, big: 0, clean: 0, sweep: 1, tick: 0 };
 
   // src: a video, canvas or picture. v: the settings, already glided (see values() in app.js).
+  const NOBODY = new Float32Array(24), STILL = [0, 0, 0, 0];
   function frame(src, sw, sh, fresh, dt, v, sheet) {
     if (gl.isContextLost() || !B) return;
     M.t = (M.t + dt) % 4096; M.frames++; const t = M.t, aspect = W / H;
@@ -289,11 +307,15 @@ function makeEngine(canvas) {
     // the empty scene
     M.boot -= dt; M.sceneWait += dt; const rate = .5 / v.forget;
     if (fresh) { B.still.swap(); draw('still', B.still.now, { cam: B.cam, prev: B.still.old, px: [1 / B.still.now.w, 1 / B.still.now.h], dt }); }
-    const known = v.how > .5, behind = v.vanish > .002 || v.swap > .002 || v.dance && v.dance.show > 0; let learnt = false;
-    if (M.boot > 0 || rate * M.sceneWait >= .002 || known && M.sceneWait > .1) { B.scene.swap(); draw('scene', B.scene.now, { cam: B.cam, prev: B.scene.old, mask: B.mask.now, still: B.still.now, known: known ? 1 : 0, first: M.frames < 3 ? 1 : 0, quick: v.how === 1 ? 1 - Math.exp(-M.sceneWait / 3) : 0, soft: M.frames < 3 ? 1 : M.boot > 0 ? 1 - Math.exp(-M.sceneWait / .6) : 0, stepsize: rate * M.sceneWait, wait: Math.min(.5, M.sceneWait), sure: v.expects ? .5 : 1, px: [1 / B.mask.now.w, 1 / B.mask.now.h] }); M.sceneWait = 0; learnt = true; }
-    if (behind && (learnt || !M.behind)) { draw('known', B.known, { scene: B.scene.now }); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, B.known.tex); gl.generateMipmap(gl.TEXTURE_2D); draw('empty', B.empty, { scene: B.scene.now, known: B.known }); } M.behind = behind;
+    const known = v.how > .5, h = v.help || {}; M.trust = known || !v.expects ? Math.min(1, (M.trust ?? 0) + dt / .8) : 0; v.vanish *= M.trust; // until the machine can see people, taking them away would only print the picture it started with
+    const behind = v.vanish > .002 || v.swap > .002 || v.dance && v.dance.show > 0; if (h.lost) M.lost = true;
+    if (known) { B.clear.swap(); draw('clear', B.clear.now, { mask: B.mask.now, prev: B.clear.old, aspect, dt, n: h.n || 0, 'a[0]': h.a || NOBODY }); }
+    if (M.boot > 0 || rate * M.sceneWait >= .002 || known && (h.move || M.sceneWait > .1)) { B.scene.swap(); draw('scene', B.scene.now, { cam: B.cam, prev: B.scene.old, still: B.still.now, clear: B.clear.now, known: known ? 1 : 0, first: M.frames < 3 ? 1 : 0, soft: M.frames < 3 ? 1 : M.boot > 0 ? 1 - Math.exp(-M.sceneWait / .6) : 0, stepsize: rate * M.sceneWait, wait: Math.min(.5, M.sceneWait), sure: v.expects ? .5 : 1, lost: known && M.lost ? 1 : 0, hand: h.hand || 0, mirror: v.mirror, span: [fit[0] * sa, fit[1]], warp: known && h.move || STILL }); if (known) M.lost = false; M.sceneWait = 0; }
     const small = [1 / B.mask.now.w, 1 / B.mask.now.h];
-    B.mask.swap(); draw('mask', B.mask.now, { cam: B.cam, scene: B.scene.now, prev: B.mask.old, shapes, fit, mirror: v.mirror, how: v.how, px: small, limit: v.limit, blend: 1 - Math.exp(-dt / .07), ready: Math.min(1, Math.max(0, -M.boot * 2)) });
+    B.mask.swap(); draw('mask', B.mask.now, { cam: B.cam, scene: B.scene.now, prev: B.mask.old, shapes, fit, mirror: v.mirror, how: v.how > 1.5 && h.hand > .5 ? 1 : v.how, px: small, limit: v.limit, blend: 1 - Math.exp(-dt / .07), ready: Math.min(1, Math.max(0, -M.boot * 2)) });
+    if (behind) { const mips = z => { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, z.tex); gl.generateMipmap(gl.TEXTURE_2D); }; draw('open', B.open, { cam: B.cam, mask: B.mask.now, scene: B.scene.now, clear: B.clear.now, known: known ? 1 : 0, aspect }); mips(B.open); draw('gap', B.gap, { open: B.open, scene: B.scene.now }); mips(B.gap);
+      draw('fill', B.fill, { open: B.open, aspect }); mips(B.fill);
+      draw('empty', B.empty, { fill: B.fill, cam: B.cam, scene: B.scene.now, open: B.open, gap: B.gap, tick: M.tock = ((M.tock || 0) + 1) % 997 }); }
     B.flow.swap(); draw('flow', B.flow.now, { small: B.small.now, prev: B.flow.old, px: [1 / B.flow.now.w, 1 / B.flow.now.h], dt: Math.max(dt, .02), fresh: fresh ? 1 : 0 });
     // people wear each other: from here on every effect and every memory sees them dressed like that
     let cam = B.cam; if (v.swap > .002) { const s = v.swapped; if (s.film && s.film.readyState >= 2) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, film); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, s.film); } const kind = v['swap.kind'] === 2 && !(s.film && s.film.readyState >= 2) ? 1 : v['swap.kind']; cam = B.worn; draw('swap', cam, { cam: B.cam, mask: B.mask.now, scene: B.empty, film, kind, head: v['swap.head'], n: s.n, t, much: Math.min(1, v.swap * 1.25), aspect, filmfit: s.film && s.film.videoWidth ? s.film.videoWidth / s.film.videoHeight : aspect, 'a[0]': s.a, 'b[0]': s.b, 'k[0]': s.k, 'what[0]': s.what }); }
@@ -321,7 +343,7 @@ function makeEngine(canvas) {
     if (woke('trails')) { wipe(B.trails); M.decay = 1; }
     if (M.was.trails) { M.decay *= Math.exp(-3 * dt / v['trails.length']); const d = M.decay < .99 ? M.decay : 1; if (d < 1) M.decay = 1; B.trails.swap(); draw('trails', B.trails.now, { now: B.now, prev: B.trails.old, decay: d, look: v['trails.look'], t, dt, wind: [v['trails.side'] * .25, v['trails.rise'] * .25] }); }
     const full = [1 / W, 1 / H];
-    draw('mix', B.mixed, { ...past, now: B.now, melt: B.melt.now, mosh: B.mosh.now, trails: B.trails.now, stay: B.stay.now, scene: B.empty, d1, d2, w, amelt: M.was.melt ? Math.min(1, v.melt * 1.4) : 0, amosh: M.was.mosh ? Math.min(1, v.mosh * 2.2) : 0, avanish: v.vanish, edge: v['vanish.edge'], atrails: M.was.trails ? v.trails : 0, tlook: v['trails.look'], astay: M.was.stay ? v.stay : 0, aecho: v.echoes, copies: v['echoes.copies'], apart: v['echoes.apart'], elook: v['echoes.look'], px: small, cut: v.cutouts, behind: v['cutouts.behind'], fill: v['cutouts.fill'], t });
+    draw('mix', B.mixed, { ...past, now: B.now, melt: B.melt.now, mosh: B.mosh.now, trails: B.trails.now, stay: B.stay.now, scene: B.empty, clear: B.clear.now, only: known && d1 < .001 && v.slices < .002 && !(M.was.melt && v.melt > 0) && !(M.was.mosh && v.mosh > 0) ? 1 : 0, d1, d2, w, amelt: M.was.melt ? Math.min(1, v.melt * 1.4) : 0, amosh: M.was.mosh ? Math.min(1, v.mosh * 2.2) : 0, avanish: v.vanish, edge: v['vanish.edge'], atrails: M.was.trails ? v.trails : 0, tlook: v['trails.look'], astay: M.was.stay ? v.stay : 0, aecho: v.echoes, copies: v['echoes.copies'], apart: v['echoes.apart'], elook: v['echoes.look'], px: small, cut: v.cutouts, behind: v['cutouts.behind'], fill: v['cutouts.fill'], t });
     const moments = w > .999 ? [[d1, 1]] : [[d1, w], [d2, 1 - w]], inside = sheet && sheet('glitch', W, H, moments, fit); if (inside) paste(inside, B.mixed, 1);
     const D = v.dance, danced = D && D.on, moved = D && D.show > 0; let played = B.mixed;
     if (moved) draw('moves', played = B.moves, { ...past, pic: B.mixed, now: B.now, scene: B.empty, kind: D.kind, k: D.push, much: D.much, show: D.show * D.show * (3 - 2 * D.show), side: D.side, seed: D.seed, run: D.since, flip: D.flip, aspect, n: D.n, px: small, 'a[0]': D.a, ago: D.ago, hub: D.hub });
@@ -347,5 +369,5 @@ function makeEngine(canvas) {
       const px = new Uint8Array(4); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); M.busy = px[0] / 255; M.big = px[1] > 178 ? M.big + 12 * dt : 0; if (M.big > 4) { M.big = 0; M.boot = 2.5; }
     }
   }
-  return { gl, frame, peek, setShapes, size, state: M, learn() { M.boot = 3; }, forget() { M.have = 0; M.since = 1e9; M.boot = 3; M.frames = 0; M.was = {}; }, float: !!FLOAT };
+  return { gl, frame, peek, setShapes, size, state: M, learn() { M.boot = 3; M.lost = true; }, forget() { M.have = 0; M.since = 1e9; M.boot = 3; M.lost = true; M.trust = 0; M.frames = 0; M.was = {}; }, float: !!FLOAT };
 }

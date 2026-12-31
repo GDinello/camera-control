@@ -71,3 +71,9 @@ With Music on, every hit moves the people themselves, also when no effect is on.
 - **The drop** (`song` in hears.js): when the bass has gone for a while but the music goes on, the picture gets slow, dark and pale; when the bass comes back, everybody bursts (shader `drop`). At most once in eight seconds.
 - **Instruments**: bass moves the bodies, the snare cuts the picture, hi-hats make sparks, voices open the masks' mouths. Without an audible bass, every hit moves the people.
 - **Best dancer** (star.js): compares a tiny copy of the picture with the one before and gives the crown to whoever moves most in time. Nothing is kept and nobody is recognized.
+
+## Vanish with a phone in the hand
+
+- `steady.js` measures how the camera itself moves (shift, turn, zoom, people left out), and the remembered room moves with it.
+- Nothing is learnt where people are recognized, or close to them. Until recognition is ready, Vanish waits.
+- What nobody has seen yet is filled from its surroundings: colours flow in from the edges, sideways most of all (`fill` in `engine.js`). It becomes the real room as soon as the person or the camera moves.

@@ -137,25 +137,42 @@ void main(){vec2 p=(uv-.5)*fit;if(mirror>.5)p.x=-p.x;o=vec4(texture(raw,p+.5).rg
 small:`uniform sampler2D cam,prev;uniform vec2 px;
 void main(){float s=0.;for(int y=-2;y<=2;y++)for(int x=-2;x<=2;x++)s+=lum(texture(cam,uv+vec2(x,y)*px*1.2).rgb);o=vec4(s/25.,texture(prev,uv).r,0.,1.);}`,
 // the empty scene: creeps towards the camera in tiny steps, so passers-by leave no mark in it
-// where people are recognized, nothing is learnt; where recognition says nobody, it learns quickly
+// where people are recognized, and well around them, nothing is learnt. Elsewhere the camera is right: what is new is learnt within a second,
+// and what looks quite different (somebody the recognition missed?) after three, so nobody stays printed
 // its fourth number says how sure it is that nobody stands in it: 1 sure, .5 learnt before the recognition was ready, 0 a person has always been in front of it
-scene:`uniform sampler2D cam,prev,mask,still;uniform float soft,stepsize,known,first,quick,wait,sure;uniform vec2 px;
-void main(){vec4 z=texture(prev,uv);vec3 b=z.rgb,d=texture(cam,uv).rgb-b;if(first>.5){o=vec4(b+d,sure);return;}
+// warp: how a camera in the hand moved (steady.js); the remembered room moves along
+scene:`uniform sampler2D cam,prev,still,clear;uniform float soft,stepsize,known,first,wait,sure,lost,hand,mirror;uniform vec2 span;uniform vec4 warp;
+void main(){vec2 q=(uv-.5)*span*vec2(mirror>.5?-1.:1.,-1.);q+=warp.xy+vec2(warp.z*q.x-warp.w*q.y,warp.w*q.x+warp.z*q.y);vec2 at=q/(span*vec2(mirror>.5?-1.:1.,-1.))+.5;if(warp==vec4(0.))at=uv;bool in_=all(greaterThanEqual(at,vec2(0.)))&&all(lessThanEqual(at,vec2(1.)));
+vec4 z=texture(prev,at);if(known>.5&&(!in_||lost>.5))z.a=0.;vec3 b=z.rgb,d=texture(cam,uv).rgb-b;if(first>.5){o=vec4(b+d,sure);return;}
 if(known<.5){o=vec4(b+(soft>0.?d*soft:clamp(d*.5,-stepsize,stepsize)),max(z.a,sure));return;}
-float near=texture(mask,uv).b;for(int i=0;i<8;i++){float a=float(i)*.7854;vec2 q=vec2(cos(a),sin(a))*px;near=max(near,max(texture(mask,uv+q*4.).b,texture(mask,uv+q*9.).b));}
-float who=smoothstep(.06,.3,near),rest=texture(still,uv).a;
-if(z.a<.9){if(who>.3)o=vec4(b,0.);else if(rest>.35){float k=z.a<.05?1.:1.-exp(-wait/.25);o=vec4(b+d*k,z.a+wait*1.6>.9?1.:z.a+wait*1.6);}else o=z;return;}
-vec3 e=soft>0.?d*soft:quick>0.?d*quick:clamp(d*.5,-stepsize,stepsize);if(rest>8.)e=d*(1.-exp(-wait/1.2));
-o=vec4(b+e*(1.-who),1.);}`,
+float free=texture(clear,uv).r,rest=texture(still,uv).a;
+if(z.a<.9){if(free<.4)o=vec4(b,0.);else{float a=z.a+wait*2.;o=vec4(b+d*(z.a<.05?1.:1.-exp(-wait/.2)),a>.9?1.:a);}return;}
+float far=smoothstep(.06,.14,max(abs(d.r),max(abs(d.g),abs(d.b)))),go=far<.5?step(.6,free):step(3.,free)*step(1.5,rest+hand*9.);
+o=vec4(b+d*go*(1.-exp(-wait/.4)),1.);}`,
+// for how many seconds nobody has been recognized here or close by. box: people whom only the squares see, not the silhouettes
+clear:`uniform sampler2D mask,prev;uniform float aspect,dt,n;uniform vec4 a[6];
+void main(){float m=texture(mask,uv).b;for(int i=0;i<16;i++){float g=float(i)*.3927;vec2 q=vec2(cos(g)/aspect,sin(g));m=max(m,max(texture(mask,uv+q*.022).b,max(texture(mask,uv+q*.05).b,texture(mask,uv+q*.085).b)));}
+for(int i=0;i<6;i++){if(float(i)>=n)break;vec2 e=abs(uv-a[i].xy-a[i].zw*.5)-a[i].zw*.5;if(max(e.x,e.y)<.03)m=1.;}
+o=vec4(m>.12?0.:min(60.,texture(prev,uv).r+dt),0.,0.,1.);}`,
 // for how many seconds nothing has moved here (a); rgb = a short average to compare with
 still:`uniform sampler2D cam,prev;uniform vec2 px;uniform float dt;
 void main(){vec3 c=vec3(0.);for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++)c+=texture(cam,uv+vec2(x,y)*px*.7).rgb;c/=9.;vec4 p=texture(prev,uv);vec3 d=abs(c-p.rgb);float m=max(d.r,max(d.g,d.b));
 o=vec4(mix(p.rgb,c,1.-exp(-dt/.4)),m>.045?0.:min(20.,p.a+dt));}`,
-// what is behind somebody who has always stood there: nobody knows, so the surroundings flow in softly
-known:`uniform sampler2D scene;void main(){vec4 c=texture(scene,uv);float a=smoothstep(.2,.45,c.a);o=vec4(c.rgb*a,a);}`,
-empty:`uniform sampler2D scene,known;void main(){vec4 c=texture(scene,uv);float a=smoothstep(.2,.45,c.a);vec4 s=vec4(c.rgb*a,a);
-for(int i=1;i<9;i++){float l=float(i);vec2 r=vec2(.35)*exp2(l)/vec2(textureSize(known,0));vec4 k=(textureLod(known,uv+r,l)+textureLod(known,uv-r,l)+textureLod(known,uv+vec2(r.x,-r.y),l)+textureLod(known,uv+vec2(-r.x,r.y),l))*.25;s+=(1.-s.a)*k;if(s.a>.995)break;}
-o=vec4(s.a>.001?s.rgb/s.a:c.rgb,1.);}`,
+// what is behind people. The camera of this very moment is shown right up to them; behind them comes the remembered room, its colours bent so that
+// they meet the picture around (gap); and where nobody has seen the room yet, the colours around flow softly into the hole
+open:`uniform sampler2D cam,mask,scene,clear;uniform float aspect,known;void main(){float m=texture(mask,uv).r;for(int i=0;i<16;i++){float g=float(i)*.3927;vec2 q=vec2(cos(g)/aspect,sin(g));m=max(m,max(texture(mask,uv+q*.018).r,max(texture(mask,uv+q*.036).r,texture(mask,uv+q*.052).r)));}
+if(m<.14){float near=0.;for(int i=0;i<8;i++){float g=float(i)*.7854;vec2 q=vec2(cos(g)/aspect,sin(g));near=max(near,max(texture(mask,uv+q*.09).r,texture(mask,uv+q*.15).r));}
+if(near>.3){float d=0.;for(int i=0;i<9;i++){vec2 q=vec2(float(i%3-1)/aspect,float(i/3-1))*.008;vec4 z=texture(scene,uv+q);d+=smoothstep(.12,.25,length(texture(cam,uv+q).rgb-z.rgb))*smoothstep(.6,.9,z.a);}m=max(m,smoothstep(3.,6.,d)*.2);}}
+if(known>.5)m*=exp(-3.*texture(clear,uv).r);float v=1.-smoothstep(.04,.14,m);o=vec4(texture(cam,uv).rgb*v,v);}`,
+gap:`uniform sampler2D open,scene;void main(){vec4 a=texture(open,uv),b=texture(scene,uv);float v=a.a*smoothstep(.2,.45,b.a);o=vec4(a.a>.01?clamp(a.rgb/a.a-b.rgb,-.5,.5)*v:vec3(0.),v);}`,
+fill:`uniform sampler2D open;uniform float aspect;void main(){vec4 a=texture(open,uv);if(a.a>.97){o=vec4(a.rgb/a.a,1.);return;}vec4 z=vec4(0.);
+for(int i=0;i<20;i++){float g=(float(i)+.5)*.314159;vec2 d=vec2(cos(g)/aspect,sin(g));float t=.004,was=0.;for(int k=0;k<26;k++){vec2 q=uv+d*t;if(q.x<0.||q.y<0.||q.x>1.||q.y>1.)break;vec4 b=texture(open,q);if(b.a>.9){for(int j=0;j<4;j++){float h=(was+t)*.5;if(texture(open,uv+d*h).a>.9)t=h;else was=h;}q=uv+d*t;vec4 e=textureLod(open,q+d*.006,clamp(log2(t*60.),0.,4.));float w=(1.+7.*pow(abs(cos(g)),6.))/(t*t);z+=vec4(e.rgb/max(e.a,.05),1.)*w;break;}was=t;t=t*1.13+.006;}}
+if(z.a<=0.){for(int i=3;i<9;i++){z=textureLod(open,uv,float(i));if(z.a>.02)break;}if(z.a<=0.)z=vec4(.35,.33,.32,1.);}o=vec4(z.rgb/z.a,1.);}`,
+empty:`uniform sampler2D cam,scene,open,gap,fill;uniform float tick;
+vec4 pull(sampler2D z,vec2 p,float from){vec4 s=from>0.?vec4(0.):texture(z,p);for(int i=1;i<9;i++){float l=float(i);if(l<from)continue;vec2 r=vec2(.35)*exp2(l)/vec2(textureSize(z,0));vec4 k=(textureLod(z,p+r,l)+textureLod(z,p-r,l)+textureLod(z,p+vec2(r.x,-r.y),l)+textureLod(z,p+vec2(-r.x,r.y),l))*.25;s+=(1.-s.a)*k;if(s.a>.995)break;}return vec4(s.rgb/max(s.a,.001),s.a);}
+void main(){vec4 v=texture(open,uv);if(v.a>.995){o=vec4(texture(cam,uv).rgb,1.);return;}vec4 z=texture(scene,uv);float s=smoothstep(.2,.45,z.a);vec3 room=z.rgb,made=room;if(s>0.)room=clamp(z.rgb+pull(gap,uv,0.).rgb,0.,1.);
+if(s<1.){vec2 e=1./vec2(textureSize(fill,0));made=vec3(0.);float n=0.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){float w=exp(-.6*float(x*x+y*y));made+=texture(fill,uv+vec2(x,y)*1.5*e*mix(1.,.3,smoothstep(0.,.3,v.a))).rgb*w;n+=w;}made/=n;vec3 p=fract(vec3(gl_FragCoord.xy*.1031,tick*.0973));p+=dot(p,p.yzx+33.33);made+=(fract((p.x+p.y)*p.z)-.5)*.02;}
+o=vec4(clamp(mix(mix(made,room,s),texture(cam,uv).rgb,smoothstep(.8,1.,v.a)),0.,1.),1.);}`,
 // who is different from the empty scene
 // r = people, g = found by movement, b = found by recognition. how: 0 movement, 1 recognition, 2 both
 mask:`uniform sampler2D cam,scene,prev,shapes;uniform vec2 px,fit;uniform float limit,blend,ready,mirror,how;
@@ -198,10 +215,10 @@ trails:`uniform sampler2D now,prev;uniform float decay,look,t,dt;uniform vec2 wi
 void main(){vec4 p=wind==vec2(0.)?texture(prev,uv):texture(prev,uv-wind*dt);p.a*=decay;vec4 n=texture(now,uv);float m=smoothstep(.25,.75,n.a);
 vec3 c=n.rgb;if(look>.5&&look<1.5)c=hsv(t/8.,.85,.35+.9*lum(n.rgb));o=mix(p,vec4(c,1.),m);}`,
 // lays people, copies, stamps and trails over the scene
-mix:GLSL_PAST+`uniform sampler2D now,melt,mosh,trails,stay,scene;uniform float d1,d2,w,amelt,amosh,avanish,edge,atrails,tlook,astay,aecho,copies,apart,elook,cut,behind,fill,t;uniform vec2 px;
+mix:GLSL_PAST+`uniform sampler2D now,melt,mosh,trails,stay,scene,clear;uniform float only,d1,d2,w,amelt,amosh,avanish,edge,atrails,tlook,astay,aecho,copies,apart,elook,cut,behind,fill,t;uniform vec2 px;
 vec3 fire(float a){return clamp(vec3(a*2.4,a*a*1.7,pow(a,5.)*1.1),0.,1.);}
 void main(){vec4 s=texture(now,uv);if(amelt>0.)s=mix(s,texture(melt,uv),amelt*(1.-.6*smoothstep(.2,.7,s.a)));if(amosh>0.)s.rgb=mix(s.rgb,texture(mosh,uv).rgb,amosh);
-float who=s.a,seen=who*(1.-avanish);vec3 c=s.rgb;if(avanish>0.){float g=who;for(int i=0;i<8;i++){float r=float(i)*.7854;vec2 q=vec2(cos(r),sin(r))*px;g=max(g,max(texture(now,uv+q*2.).a,texture(now,uv+q*4.5).a*.9));}c=mix(c,texture(scene,uv).rgb,avanish*smoothstep(.04,.26,g));}float a=seen;
+float who=s.a;if(only>.5&&avanish>0.)who*=exp(-3.*texture(clear,uv).r);float seen=who*(1.-avanish);vec3 c=s.rgb;if(only>.5&&avanish>0.)c=mix(c,texture(scene,uv).rgb,avanish);else if(avanish>0.){float g=who;for(int i=0;i<8;i++){float r=float(i)*.7854;vec2 q=vec2(cos(r),sin(r))*px;g=max(g,max(texture(now,uv+q*2.5).a,max(texture(now,uv+q*5.).a*.95,texture(now,uv+q*8.).a*.8)));}c=mix(c,texture(scene,uv).rgb,avanish*smoothstep(.04,.26,g));}float a=seen;
 if(cut>0.){vec3 z=behind<.5?vec3(.03,.02,.03):behind<1.5?vec3(.95,.93,.9):behind<2.5?hsv(t/60.+uv.y*.22+uv.x*.1,.75,.62):past(uv,min(6.,have*every*.8)).rgb*vec3(.55,.6,.9);float in_=smoothstep(.3,.62,who);c=mix(c,z,cut*(1.-in_));if(fill>.5)c=mix(c,fill<1.5?vec3(.97,.95,.92):fill<2.5?hsv(uv.x*.8+t/40.,.8,.4+.8*lum(s.rgb)):vec3(.03,.02,.03),cut*in_*(1.-avanish));}float front=1.-smoothstep(.2,.7,who)*(1.-avanish);
 if(astay>0.){vec4 q=texture(stay,uv);float k=q.a*astay*front;c=mix(c,q.rgb,k);a=max(a,k);}
 if(atrails>0.){vec4 q=texture(trails,uv);float k=q.a*atrails*front;
@@ -380,7 +397,7 @@ function makeEngine(canvas) {
     if (B) { for (const k in B) { const b = B[k]; if (b.layer) { gl.deleteTexture(b.tex); b.layer.forEach(f => gl.deleteFramebuffer(f.fb)); } else (b.all || [b]).forEach(q => { gl.deleteTexture(q.tex); gl.deleteFramebuffer(q.fb); }); } }
     W = canvas.width = w; H = canvas.height = h; N = layers;
     const long = Math.max(w, h), s = n => [Math.max(2, Math.round(w * n / long)), Math.max(2, Math.round(h * n / long))];
-    B = { cam: target(w, h, BYTE), worn: target(w, h, BYTE), peek: target(...s(320), BYTE), small: pair(...s(160), HALF), scene: pair(w, h, HALF), still: pair(...s(320), HALF), known: target(...s(320), HALF, true), empty: target(w, h, BYTE), mask: pair(...s(320), HALF, true), flow: pair(...s(160), HALF), stay: pair(w, h, HALF), now: target(w, h, BYTE), melt: pair(w, h, HALF), mosh: pair(w, h, BYTE), trails: pair(w, h, HALF), mixed: target(w, h, BYTE), dance: target(w, h, BYTE), moves: target(w, h, BYTE), drop: target(w, h, BYTE), water: pair(...s(320), HALF), shape: target(w, h, BYTE), fb: pair(w, h, HALF), look: target(w, h, BYTE, true), guard: pair(1, 1, HALF), mean: target(1, 1, BYTE) };
+    B = { cam: target(w, h, BYTE), worn: target(w, h, BYTE), peek: target(...s(320), BYTE), small: pair(...s(160), HALF), scene: pair(w, h, HALF), still: pair(...s(320), HALF), clear: pair(...s(320), HALF, true), open: target(...s(320), HALF, true), gap: target(...s(320), HALF, true), fill: target(...s(112), HALF, true), empty: target(w, h, BYTE), mask: pair(...s(320), HALF, true), flow: pair(...s(160), HALF), stay: pair(w, h, HALF), now: target(w, h, BYTE), melt: pair(w, h, HALF), mosh: pair(w, h, BYTE), trails: pair(w, h, HALF), mixed: target(w, h, BYTE), dance: target(w, h, BYTE), moves: target(w, h, BYTE), drop: target(w, h, BYTE), water: pair(...s(320), HALF), shape: target(w, h, BYTE), fb: pair(w, h, HALF), look: target(w, h, BYTE, true), guard: pair(1, 1, HALF), mean: target(1, 1, BYTE) };
     B.mask.all.forEach(q => { gl.bindTexture(gl.TEXTURE_2D, q.tex); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, 0); }); // its small copies are only fresh when the average is taken
     const hw = Math.round(w * share), hh = Math.round(h * share), tex = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.RGBA8, hw, hh, N); smooth(gl.TEXTURE_2D_ARRAY);
@@ -391,6 +408,7 @@ function makeEngine(canvas) {
   const M = { t: 0, steps: 0, flowed: 0, busy: 0, boot: 3, was: {}, frames: 0, sceneWait: 0, decay: 1, fade: 0, press: 0, big: 0, clean: 0, sweep: 1, tick: 0 };
 
   // src: a video, canvas or picture. v: the settings, already glided (see values() in app.js).
+  const NOBODY = new Float32Array(24), STILL = [0, 0, 0, 0];
   function frame(src, sw, sh, fresh, dt, v, sheet) {
     if (gl.isContextLost() || !B) return;
     M.t = (M.t + dt) % 4096; M.frames++; const t = M.t, aspect = W / H;
@@ -401,11 +419,15 @@ function makeEngine(canvas) {
     // the empty scene
     M.boot -= dt; M.sceneWait += dt; const rate = .5 / v.forget;
     if (fresh) { B.still.swap(); draw('still', B.still.now, { cam: B.cam, prev: B.still.old, px: [1 / B.still.now.w, 1 / B.still.now.h], dt }); }
-    const known = v.how > .5, behind = v.vanish > .002 || v.swap > .002 || v.dance && v.dance.show > 0; let learnt = false;
-    if (M.boot > 0 || rate * M.sceneWait >= .002 || known && M.sceneWait > .1) { B.scene.swap(); draw('scene', B.scene.now, { cam: B.cam, prev: B.scene.old, mask: B.mask.now, still: B.still.now, known: known ? 1 : 0, first: M.frames < 3 ? 1 : 0, quick: v.how === 1 ? 1 - Math.exp(-M.sceneWait / 3) : 0, soft: M.frames < 3 ? 1 : M.boot > 0 ? 1 - Math.exp(-M.sceneWait / .6) : 0, stepsize: rate * M.sceneWait, wait: Math.min(.5, M.sceneWait), sure: v.expects ? .5 : 1, px: [1 / B.mask.now.w, 1 / B.mask.now.h] }); M.sceneWait = 0; learnt = true; }
-    if (behind && (learnt || !M.behind)) { draw('known', B.known, { scene: B.scene.now }); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, B.known.tex); gl.generateMipmap(gl.TEXTURE_2D); draw('empty', B.empty, { scene: B.scene.now, known: B.known }); } M.behind = behind;
+    const known = v.how > .5, h = v.help || {}; M.trust = known || !v.expects ? Math.min(1, (M.trust ?? 0) + dt / .8) : 0; v.vanish *= M.trust; // until the machine can see people, taking them away would only print the picture it started with
+    const behind = v.vanish > .002 || v.swap > .002 || v.dance && v.dance.show > 0; if (h.lost) M.lost = true;
+    if (known) { B.clear.swap(); draw('clear', B.clear.now, { mask: B.mask.now, prev: B.clear.old, aspect, dt, n: h.n || 0, 'a[0]': h.a || NOBODY }); }
+    if (M.boot > 0 || rate * M.sceneWait >= .002 || known && (h.move || M.sceneWait > .1)) { B.scene.swap(); draw('scene', B.scene.now, { cam: B.cam, prev: B.scene.old, still: B.still.now, clear: B.clear.now, known: known ? 1 : 0, first: M.frames < 3 ? 1 : 0, soft: M.frames < 3 ? 1 : M.boot > 0 ? 1 - Math.exp(-M.sceneWait / .6) : 0, stepsize: rate * M.sceneWait, wait: Math.min(.5, M.sceneWait), sure: v.expects ? .5 : 1, lost: known && M.lost ? 1 : 0, hand: h.hand || 0, mirror: v.mirror, span: [fit[0] * sa, fit[1]], warp: known && h.move || STILL }); if (known) M.lost = false; M.sceneWait = 0; }
     const small = [1 / B.mask.now.w, 1 / B.mask.now.h];
-    B.mask.swap(); draw('mask', B.mask.now, { cam: B.cam, scene: B.scene.now, prev: B.mask.old, shapes, fit, mirror: v.mirror, how: v.how, px: small, limit: v.limit, blend: 1 - Math.exp(-dt / .07), ready: Math.min(1, Math.max(0, -M.boot * 2)) });
+    B.mask.swap(); draw('mask', B.mask.now, { cam: B.cam, scene: B.scene.now, prev: B.mask.old, shapes, fit, mirror: v.mirror, how: v.how > 1.5 && h.hand > .5 ? 1 : v.how, px: small, limit: v.limit, blend: 1 - Math.exp(-dt / .07), ready: Math.min(1, Math.max(0, -M.boot * 2)) });
+    if (behind) { const mips = z => { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, z.tex); gl.generateMipmap(gl.TEXTURE_2D); }; draw('open', B.open, { cam: B.cam, mask: B.mask.now, scene: B.scene.now, clear: B.clear.now, known: known ? 1 : 0, aspect }); mips(B.open); draw('gap', B.gap, { open: B.open, scene: B.scene.now }); mips(B.gap);
+      draw('fill', B.fill, { open: B.open, aspect }); mips(B.fill);
+      draw('empty', B.empty, { fill: B.fill, cam: B.cam, scene: B.scene.now, open: B.open, gap: B.gap, tick: M.tock = ((M.tock || 0) + 1) % 997 }); }
     B.flow.swap(); draw('flow', B.flow.now, { small: B.small.now, prev: B.flow.old, px: [1 / B.flow.now.w, 1 / B.flow.now.h], dt: Math.max(dt, .02), fresh: fresh ? 1 : 0 });
     // people wear each other: from here on every effect and every memory sees them dressed like that
     let cam = B.cam; if (v.swap > .002) { const s = v.swapped; if (s.film && s.film.readyState >= 2) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, film); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, s.film); } const kind = v['swap.kind'] === 2 && !(s.film && s.film.readyState >= 2) ? 1 : v['swap.kind']; cam = B.worn; draw('swap', cam, { cam: B.cam, mask: B.mask.now, scene: B.empty, film, kind, head: v['swap.head'], n: s.n, t, much: Math.min(1, v.swap * 1.25), aspect, filmfit: s.film && s.film.videoWidth ? s.film.videoWidth / s.film.videoHeight : aspect, 'a[0]': s.a, 'b[0]': s.b, 'k[0]': s.k, 'what[0]': s.what }); }
@@ -433,7 +455,7 @@ function makeEngine(canvas) {
     if (woke('trails')) { wipe(B.trails); M.decay = 1; }
     if (M.was.trails) { M.decay *= Math.exp(-3 * dt / v['trails.length']); const d = M.decay < .99 ? M.decay : 1; if (d < 1) M.decay = 1; B.trails.swap(); draw('trails', B.trails.now, { now: B.now, prev: B.trails.old, decay: d, look: v['trails.look'], t, dt, wind: [v['trails.side'] * .25, v['trails.rise'] * .25] }); }
     const full = [1 / W, 1 / H];
-    draw('mix', B.mixed, { ...past, now: B.now, melt: B.melt.now, mosh: B.mosh.now, trails: B.trails.now, stay: B.stay.now, scene: B.empty, d1, d2, w, amelt: M.was.melt ? Math.min(1, v.melt * 1.4) : 0, amosh: M.was.mosh ? Math.min(1, v.mosh * 2.2) : 0, avanish: v.vanish, edge: v['vanish.edge'], atrails: M.was.trails ? v.trails : 0, tlook: v['trails.look'], astay: M.was.stay ? v.stay : 0, aecho: v.echoes, copies: v['echoes.copies'], apart: v['echoes.apart'], elook: v['echoes.look'], px: small, cut: v.cutouts, behind: v['cutouts.behind'], fill: v['cutouts.fill'], t });
+    draw('mix', B.mixed, { ...past, now: B.now, melt: B.melt.now, mosh: B.mosh.now, trails: B.trails.now, stay: B.stay.now, scene: B.empty, clear: B.clear.now, only: known && d1 < .001 && v.slices < .002 && !(M.was.melt && v.melt > 0) && !(M.was.mosh && v.mosh > 0) ? 1 : 0, d1, d2, w, amelt: M.was.melt ? Math.min(1, v.melt * 1.4) : 0, amosh: M.was.mosh ? Math.min(1, v.mosh * 2.2) : 0, avanish: v.vanish, edge: v['vanish.edge'], atrails: M.was.trails ? v.trails : 0, tlook: v['trails.look'], astay: M.was.stay ? v.stay : 0, aecho: v.echoes, copies: v['echoes.copies'], apart: v['echoes.apart'], elook: v['echoes.look'], px: small, cut: v.cutouts, behind: v['cutouts.behind'], fill: v['cutouts.fill'], t });
     const moments = w > .999 ? [[d1, 1]] : [[d1, w], [d2, 1 - w]], inside = sheet && sheet('glitch', W, H, moments, fit); if (inside) paste(inside, B.mixed, 1);
     const D = v.dance, danced = D && D.on, moved = D && D.show > 0; let played = B.mixed;
     if (moved) draw('moves', played = B.moves, { ...past, pic: B.mixed, now: B.now, scene: B.empty, kind: D.kind, k: D.push, much: D.much, show: D.show * D.show * (3 - 2 * D.show), side: D.side, seed: D.seed, run: D.since, flip: D.flip, aspect, n: D.n, px: small, 'a[0]': D.a, ago: D.ago, hub: D.hub });
@@ -459,7 +481,7 @@ function makeEngine(canvas) {
       const px = new Uint8Array(4); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); M.busy = px[0] / 255; M.big = px[1] > 178 ? M.big + 12 * dt : 0; if (M.big > 4) { M.big = 0; M.boot = 2.5; }
     }
   }
-  return { gl, frame, peek, setShapes, size, state: M, learn() { M.boot = 3; }, forget() { M.have = 0; M.since = 1e9; M.boot = 3; M.frames = 0; M.was = {}; }, float: !!FLOAT };
+  return { gl, frame, peek, setShapes, size, state: M, learn() { M.boot = 3; M.lost = true; }, forget() { M.have = 0; M.since = 1e9; M.boot = 3; M.lost = true; M.trust = 0; M.frames = 0; M.was = {}; }, float: !!FLOAT };
 }
 
 // A made-up street with people passing, so there is something to see before a camera is on. street(ctx, t) paints second t.
@@ -827,6 +849,37 @@ const SEES = (() => {
     for (const [ago, w] of moments) if (w > .02) { const now = then(clock - ago); for (const k of on) { c.save(); PAINT[k](c, { X, Y, W, H, u, v, t: clock, ago, now, much: v[k] * w, src, sw, sh, mirror }); c.restore(); } } return over;
   }
   return { look, paint, called, feel(b, s, t) { const was = clock; clock = t; feel(b, s); clock = was; }, get folk() { return blob ? [blob] : persons(); }, set scale(q) { scale = q; }, set edge(q) { edge = q; }, get edge() { return edge; }, inside, count, handsUp, get empty() { return empty; }, get mask() { return mask; }, get heads() { return heads; }, turn(all) { const list = heads.filter(b => b.a > .5); if (list.length) (all ? list : [list[turned++ % list.length]]).forEach(b => { b.flip = (b.flip || 0) + 1; b.pop = 0; }); }, headOf(q) { if (!q) return null; const near = (x, y) => x > q.x - q.w * .1 && x < q.x + q.w * 1.1 && y > q.y - q.h * .15 && y < q.y + q.h * .5, b = heads.find(b => b.a > .4 && near(b.x, b.y)); if (b) return [b.x, b.y, b.r]; const p = bodies.find(b => b.a > .4 && b.pts[0].v > .3 && near(b.pts[0].x, b.pts[0].y)); if (!p) return null; const [x, y, r] = head(p.pts, x => x * wide, y => y, .01); return [x / wide, y - r * .12, r]; }, wipe() { things = []; bodies = []; faces = []; heads = []; past = []; paths.clear(); mask = null; empty = 0; for (const k in eyes) if (eyes[k].busy) eyes[k].skip = true; }, get things() { return things; }, get bodies() { return bodies; }, eyes };
+})();
+
+// How the camera itself moved, so that the remembered empty room can move along: a phone in the hand is never still.
+// A tiny grey copy of the picture is laid over an earlier one and moved, turned and scaled until it fits. People are left out of it.
+// Lengths are in picture heights, from the middle, y down. move = [x, y, scale, turn]: the point q of now was at q + move(q) before
+const STEADY = (() => {
+  let key = null, W = 0, H = 0, move = [0, 0, 0, 0], hand = 0, bad = 0; const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true });
+  const half = p => { const w = p.w >> 1, h = p.h >> 1, d = new Float32Array(w * h), o = new Float32Array(w * h); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const a = j * 2 * p.w + i * 2; d[j * w + i] = (p.d[a] + p.d[a + 1] + p.d[a + p.w] + p.d[a + p.w + 1]) / 4; o[j * w + i] = Math.min(p.o[a], p.o[a + 1], p.o[a + p.w], p.o[a + p.w + 1]); } return { w, h, d, o }; };
+  function shot(src, sw, sh, mask) {
+    const k = 112 / Math.max(sw, sh); W = Math.max(16, Math.round(sw * k / 4) * 4); H = Math.max(16, Math.round(sh * k / 4) * 4); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; key = null; } x.drawImage(src, 0, 0, W, H); const q = x.getImageData(0, 0, W, H).data, g = new Float32Array(W * H), d = new Float32Array(W * H), o = new Float32Array(W * H).fill(1);
+    for (let i = 0; i < g.length; i++) g[i] = (q[i * 4] * .3 + q[i * 4 + 1] * .59 + q[i * 4 + 2] * .11) / 255; for (let j = 1; j < H - 1; j++) for (let i = 1; i < W - 1; i++) { const a = j * W + i; d[a] = (g[a] * 4 + (g[a - 1] + g[a + 1] + g[a - W] + g[a + W]) * 2 + g[a - W - 1] + g[a - W + 1] + g[a + W - 1] + g[a + W + 1]) / 16; }
+    if (mask) for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { let m = 0; for (const [u, v] of [[0, 0], [3, 0], [-3, 0], [0, 3], [0, -3]]) { const a = Math.min(mask.w - 1, Math.max(0, Math.round((i + u + .5) / W * mask.w))), b = Math.min(mask.h - 1, Math.max(0, Math.round((j + v + .5) / H * mask.h))); m = Math.max(m, mask.data[b * mask.w + a]); } if (m > 50) o[j * W + i] = 0; }
+    const p = { w: W, h: H, d, o }, p2 = half(p); return [half(p2), p2, p];
+  }
+  function fit(was, now, m, rounds) { // least squares, a few rounds; what doesn't fit (somebody nobody recognized) counts less
+    const { w, h } = now; let off = 0, err = 1, used = 0;
+    for (let n = 0; n < rounds; n++) { const A = new Float64Array(20); let s = 0, e = 0, r0 = 0; for (let j = 2; j < h - 2; j++) for (let i = 2; i < w - 2; i++) { const a = j * w + i; if (!now.o[a]) continue; const qx = (i + .5 - w / 2) / h, qy = (j + .5 - h / 2) / h, u = i + (m[0] + m[2] * qx - m[3] * qy) * h, v = j + (m[1] + m[3] * qx + m[2] * qy) * h, U = Math.floor(u), V = Math.floor(v); if (U < 2 || V < 2 || U > w - 4 || V > h - 4) continue; const fu = u - U, fv = v - V, b = V * w + U; if (!was.o[b]) continue; const at = z => (was.d[z] * (1 - fu) + was.d[z + 1] * fu) * (1 - fv) + (was.d[z + w] * (1 - fu) + was.d[z + w + 1] * fu) * fv;
+        const gx = (at(b + 1) - at(b - 1)) / 2 * h, gy = (at(b + w) - at(b - w)) / 2 * h, r = now.d[a] - at(b) - off, k = 1 / (1 + (r / .04) ** 2), J = [gx, gy, gx * qx + gy * qy, gy * qx - gx * qy]; s += k; e += Math.min(.3, Math.abs(r)); r0 += k * r; used = n ? used : used + 1; let z = 0; for (let p = 0; p < 4; p++) { for (let q = p; q < 4; q++) A[z++] += k * J[p] * J[q]; A[10 + p] += k * J[p] * r; } }
+      if (s < 30) return { err: 1, used: 0 }; let cnt = 0; for (let i = 0; i < now.o.length; i++) cnt += now.o[i]; err = e / Math.max(1, cnt); off += r0 / s; const M = [[A[0], A[1], A[2], A[3], A[10]], [A[1], A[4], A[5], A[6], A[11]], [A[2], A[5], A[7], A[8], A[12]], [A[3], A[6], A[8], A[9], A[13]]]; for (let i = 0; i < 4; i++) M[i][i] += .002 * s;
+      for (let i = 0; i < 4; i++) for (let k = 0; k < 4; k++) if (k !== i) { const f = M[k][i] / M[i][i]; for (let z = i; z < 5; z++) M[k][z] -= f * M[i][z]; } for (let i = 0; i < 4; i++) m[i] += M[i][4] / M[i][i]; }
+    return { err, used: used / (w * h) };
+  }
+  // → { move or null, lost, hand 0..1 }
+  function see(src, w, h, mask, dt) {
+    hand = Math.max(0, hand - dt / 2.5); const now = shot(src, w, h, mask); if (!key) { key = now; move = [0, 0, 0, 0]; return { move: null, lost: false, hand }; }
+    let m = move.slice(), q = null; for (let l = 0; l < 3; l++) { const r = fit(key[l], now[l], m, l === 2 ? 3 : 5); if (l === 2 || !r.used) q = r; if (!r.used) break; }
+    if (!q.used) return { move: null, lost: false, hand }; // people fill the picture: nothing to go by
+    const far = Math.hypot(m[0], m[1]) + Math.hypot(m[2], m[3]) * .8, odd = !(far < .3) || q.err > .075; bad = odd ? bad + 1 : 0; if (odd) { if (bad < 3) return { move: null, lost: false, hand }; bad = 0; key = now; move = [0, 0, 0, 0]; hand = 1; return { move: null, lost: true, hand }; } // another view altogether
+    move = m; if (far < .0032) return { move: null, lost: false, hand }; key = now; move = [0, 0, 0, 0]; hand = Math.min(1, hand + .3); return { move: m, lost: false, hand };
+  }
+  return { see, forget() { key = null; hand = 0; bad = 0; } };
 })();
 
 // Listens to the room through the microphone and turns the music into a few smooth numbers. Nothing is played or kept: the
@@ -1249,6 +1302,11 @@ const cur = {}; KEYS.forEach(k => cur[k] = 0); ALL.forEach(([, , id]) => cur[id]
 let moshHits = 0, morph = null, clock = 0, crowded = 1; const QUICK = ['ripples', 'feedback', 'split', 'melt', 'mosh', 'trails', 'echoes', 'mirrors']; // the rest changes large areas, so it only swells slowly with the music
 const wanted = k => S.on[k] ? S.amt[k] : 0, ease = x => x * x * (3 - 2 * x);
 function morphTo(q, time, even) { morph = { from: { ...cur }, t: 0, time: Math.max(.6, time), even }; const bw = S.bw; Object.assign(S, load(q)); S.bw = bw; }
+// what the empty room needs to stay empty: how the camera itself moved, and who is seen only by the squares, not by the silhouettes
+function roomHelp(src, w, h, dt, mask, folk) {
+  const o = STEADY.see(src, w, h, mask, dt); o.a = new Float32Array(24); o.n = 0; if (!mask) return o;
+  for (const q of folk) { if (o.n > 5) break; let s = 0, n = 0; for (let j = 1; j < 12; j++) for (let i = 1; i < 12; i++) { const x = q.x + q.w * i / 12, y = q.y + q.h * j / 12; if (x < 0 || y < 0 || x >= 1 || y >= 1) continue; n++; s += mask.data[Math.floor(y * mask.h) * mask.w + Math.floor(x * mask.w)] > 90; } if (n && s / n < .15) boxed(q, o.a, o.n++); } return o;
+}
 function values(dt) {
   clock += dt; const glide = 1 - Math.exp(-dt / .18), to = {};
   let e = 1; if (morph) { morph.t += dt; e = Math.min(1, morph.t / morph.time); if (!morph.even) e = ease(e); }
@@ -1374,7 +1432,7 @@ async function camera(again) {
   try {
     const got = await navigator.mediaDevices.getUserMedia({ video: ask, audio: false }); if (!wantCamera) { got.getTracks().forEach(t => t.stop()); return; }
     stream = got; const track = got.getVideoTracks()[0]; track.onended = lost; if (filmUrl) { URL.revokeObjectURL(filmUrl); filmUrl = ''; }
-    video.removeAttribute('src'); video.srcObject = got; await video.play(); real(); source = 'camera'; SEES.wipe(); lastMoved = performance.now(); engine.forget(); retry = 0;
+    video.removeAttribute('src'); video.srcObject = got; await video.play(); real(); source = 'camera'; SEES.wipe(); lastMoved = performance.now(); engine.forget(); STEADY.forget(); retry = 0;
     const id = track.getSettings?.().deviceId; if (id) S.camera = id; if (PHONES.open) stay(1); await cameras(); say('Learning the empty scene. Stay out of the picture for three seconds.'); setTimeout(() => { if (source === 'camera') say('Camera is on. Nothing leaves this device.'); }, 4000);
   } catch (e) {
     if (again && e.name !== 'NotAllowedError') { lost(); return; }
@@ -1390,7 +1448,7 @@ async function cameras() { try { const list = (await navigator.mediaDevices.enum
 function film(file) {
   if (!file) return; if (!file.type.startsWith('video/')) { say('That is not a film.', 1); return; }
   wantCamera = false; stopStream(); if (filmUrl) URL.revokeObjectURL(filmUrl); video.srcObject = null; filmUrl = video.src = URL.createObjectURL(file);
-  video.play().then(() => { real(); source = 'film'; SEES.wipe(); engine.forget(); say('Playing ' + file.name + ', round and round.'); face(); }).catch(() => { source = 'street'; say('This browser can’t play that film. Try an MP4.', 1); face(); });
+  video.play().then(() => { real(); source = 'film'; SEES.wipe(); engine.forget(); STEADY.forget(); say('Playing ' + file.name + ', round and round.'); face(); }).catch(() => { source = 'street'; say('This browser can’t play that film. Try an MP4.', 1); face(); });
 }
 // ---- phones as cameras
 { const g = $('mini').getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 30, 30); g.fillStyle = '#000'; [[3, 3], [18, 3], [3, 18]].forEach(([x, y]) => { g.fillRect(x, y, 9, 9); g.fillStyle = '#fff'; g.fillRect(x + 2, y + 2, 5, 5); g.fillStyle = '#000'; g.fillRect(x + 3, y + 3, 3, 3); }); [[15, 15], [21, 15], [18, 18], [24, 18], [15, 21], [21, 21], [18, 24], [24, 24], [13, 4], [14, 9], [4, 14], [9, 15]].forEach(([x, y]) => g.fillRect(x, y, 3, 3)); } // a little drawing of a code until there is a real one
@@ -1410,7 +1468,7 @@ function facePhones() {
   $('scantip').textContent = ready ? 'Scan it with the phone’s camera and press Start there. Best in the same Wi-Fi. Up to six phones. The picture goes straight to this computer; a public service (PeerJS) only helps the phone find this page.' : 'Getting ready…';
   const sign = l.map(q => q.n + (q.ready ? 1 : 0) + (q.away ? 1 : 0) + (q.lost ? 1 : 0) + (PHONES.scene.includes(q) ? 1 : 0)).join() + S.phones.how + PHONES.scene.length; if (facePhones.sign !== sign) { facePhones.sign = sign; $('phonelist').replaceChildren(...l.map(q => { const d = el('div', 'aphone'), t = el('span', '', 'Phone ' + q.n + ' '), a = el('button', '', 'Show'), b = el('button', '', 'Let go'), shows = PHONES.scene.includes(q); t.append(el('small', '', !q.ready ? 'connecting' : q.lost ? 'coming back?' : q.away ? 'asleep' : shows ? 'on the picture' : 'ready')); a.type = b.type = 'button'; a.disabled = !q.ready || q.away; a.setAttribute('aria-pressed', shows && q.ready && !q.away); a.onclick = () => { if (S.phones.how === 2) S.phones.how = 0; PHONES.pick(q); masters.forEach(m => m.draw()); save(); }; b.onclick = () => PHONES.drop(q); d.append(t, a, b); return d; })); if (l.length) { const d = el('div', 'aphone'), a = el('button', '', 'Show'), main = !PHONES.scene.length; a.type = 'button'; a.setAttribute('aria-pressed', main); a.onclick = () => PHONES.pick(null); d.append(el('span', '', source === 'street' ? 'Made-up street' : source === 'film' ? 'Film' : 'Main camera'), a); $('phonelist').append(d); } }
 }
-function street() { SEES.wipe(); wantCamera = false; clearTimeout(lost.timer); stopStream(); video.pause(); source = 'street'; engine.forget(); say('A made-up street, to try things out.'); face(); }
+function street() { SEES.wipe(); wantCamera = false; clearTimeout(lost.timer); stopStream(); video.pause(); source = 'street'; engine.forget(); STEADY.forget(); say('A made-up street, to try things out.'); face(); }
 
 // ---- the picture size
 let ratio = 16 / 9; const sourceRatio = () => source === 'street' ? 16 / 9 : video.videoWidth ? clamp(video.videoWidth / video.videoHeight, .5, 2) : ratio;
@@ -1443,9 +1501,10 @@ function step(dt, now) {
   MIDNIGHT.sound(S.midnight); watch(dt);
   if (heard.drop && S.music.on && S.music.drop && S.party.on && !twelve) left = 0; // the party's look changes at the drop too
   const v = values(dt); seen += dt; const crowned = !!(S.music.on && heard.on && S.music.crown), sparkle = !!(S.music.on && heard.on && jobs() && heard.calm < .5);
-  const need = { things: ['swap', 'squares', 'crowd', 'threads', 'paths', 'closeups'].some(k => S.on[k] || v[k] > 0) || S.music.on && (S.music.people || S.music.jobs || S.music.crown) > 0 || (S.watch && S.rules.some(r => r.see !== 'hands')), bodies: ['bodies', 'masks'].some(k => S.on[k] || v[k] > 0) || (S.on.paths || v.paths > 0) && S.set['paths.from'] === 3 || (S.watch && S.rules.some(r => r.see === 'hands')) || !!(S.booth.on && S.booth.hands) || crowned, faces: !!(S.on.masks || v.masks > 0), odd: v['masks.odd'], shapes: S.by > 0 || twelve || S.on.swap || v.swap > 0 };
+  const need = { things: ['vanish', 'swap', 'squares', 'crowd', 'threads', 'paths', 'closeups'].some(k => S.on[k] || v[k] > 0) || S.music.on && (S.music.people || S.music.jobs || S.music.crown) > 0 || (S.watch && S.rules.some(r => r.see !== 'hands')), bodies: ['bodies', 'masks'].some(k => S.on[k] || v[k] > 0) || (S.on.paths || v.paths > 0) && S.set['paths.from'] === 3 || (S.watch && S.rules.some(r => r.see === 'hands')) || !!(S.booth.on && S.booth.hands) || crowned, faces: !!(S.on.masks || v.masks > 0), odd: v['masks.odd'], shapes: S.by > 0 || twelve || S.on.swap || v.swap > 0 };
   if (fresh || made) SEES.look(src, w, h, dt, seen, need, made ? STREET.people : null, say); if (SEES.mask?.fresh) { engine.setShapes(SEES.mask); SEES.mask.fresh = false; }
   if (crowned || sparkle || STAR.busy) { const folk = SEES.folk; if (crowned && (fresh || made)) STAR.watch(src, w, h, dt, folk, heard); STAR.step(dt, folk, heard, { crown: crowned, sparks: sparkle, headOf: SEES.headOf, wide: w / h }); }
+  v.help = v.how > .5 && (fresh || !roomHelp.last) ? roomHelp.last = roomHelp(src, w, h, dt, SEES.mask, SEES.things.filter(q => q.kind === 'person' && q.a > .3)) : v.how > .5 ? { ...roomHelp.last, move: null, lost: false } : null;
   engine.frame(src, w, h, fresh, dt, v, (where, W, H, moments, fit) => { fitted = fit; let c = SEES.paint(where, W, H, moments, fit, S.mirror, v, src, w, h); if (where === 'top' && STAR.busy) { if (!c) { c = topSheet; if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } c.getContext('2d').clearRect(0, 0, W, H); } STAR.paint(c.getContext('2d'), W, H, x => { x = (x - .5) / fit[0]; return (S.mirror ? .5 - x : .5 + x) * W; }, y => ((y - .5) / fit[1] + .5) * H, seen, heard, SEES.edge); } if (where === 'glitch' && S.ghosts.on) { if (!c) { c = ghostSheet; if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } c.getContext('2d').clearRect(0, 0, W, H); } const x = c.getContext('2d'); x.save(); const n = GHOSTS.paint(x, W, H, dt, S); x.restore(); if (!n && c === ghostSheet) c = null; } if (where === 'top' && twelve) { if (!c) { c = topSheet; if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } c.getContext('2d').clearRect(0, 0, W, H); } MIDNIGHT.paint(c.getContext('2d'), W, H, dt, S.midnight, src, w, h, SEES.mask, made ? STREET.people : SEES.things.filter(q => q.kind === 'person'), x => { x = (x - .5) / fit[0]; return (S.mirror ? .5 - x : .5 + x) * W; }, y => ((y - .5) / fit[1] + .5) * H); } return c; });
   if (S.ghosts.on && source !== 'none') GHOSTS.remember(dt, S, engine.state.boot > 0 ? 0 : engine.state.busy, engine.peek);
   BOOTH.after(dt, S, canvas, SEES.handsUp() > 0, developed);
@@ -1579,7 +1638,7 @@ $('addrule').onclick = () => { if (S.rules.length < 12) S.rules.push({ see: 'p2'
 $('camera').onclick = () => { retry = 0; clearTimeout(lost.timer); camera(); }; $('film').onclick = () => $('file').click(); $('file').onchange = e => { film(e.target.files[0]); e.target.value = ''; }; $('street').onclick = street; $('phones').onclick = () => phones(); $('phonesoff').onclick = leavePhones; $('phonesfold').onclick = () => { unfolded = false; facePhones(); $('phones').focus(); }; addEventListener('keydown', e => { if (e.key === 'Escape' && unfolded && !document.body.classList.contains('full')) { unfolded = false; facePhones(); $('phones').focus(); } }); $('newcode').onclick = () => { PHONES.renew(); say('Making a new code. The old one no longer works.'); }; $('copylink').onclick = () => navigator.clipboard.writeText(PHONES.link()).then(() => say('Link copied.'), () => say(PHONES.link())); $('second').onclick = async () => { if (SCREEN.on) { SCREEN.close(); return; } if (inClaude) { say('The second screen works on the website: gdinello.github.io/camera-control', 1); return; } if (await SCREEN.open()) say('Move the new window to the projector and click in it to fill the screen.'); else say('The browser blocked the new window. Allow pop-ups for this page, then press again.', 1); }; SCREEN.changed = () => { $('second').setAttribute('aria-pressed', SCREEN.on); if (SCREEN.on && !loop2.on) { loop2.on = true; loop2(); } }; SCREEN.wake = awake; $('innerfilm').onclick = () => $('file2').click(); $('file2').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; const q = dressed.film || document.createElement('video'); q.muted = q.loop = q.playsInline = true; q.setAttribute('playsinline', ''); if (q.src) URL.revokeObjectURL(q.src); q.src = URL.createObjectURL(f); q.play().then(() => { dressed.film = q; S.set['swap.kind'] = 2; S.at = null; say('People are now a window onto ' + f.name + '.'); face(); save(); }).catch(() => say('This browser can’t play that film. Try an MP4.', 1)); }; $('which').onchange = e => { S.camera = e.target.value; camera(); };
 $('rec').onclick = record; $('shot').onclick = snapshot; $('fullb').onclick = () => full(true); $('leave').onclick = () => full(false); $('party').onclick = () => setParty(!S.party.on); $('dice').onclick = () => take(surprise(), null); $('alloff').onclick = () => { S.watch = 0; S.bw = 0; if (S.ghosts.on) { S.ghosts.on = 0; GHOSTS.stop(); } if (S.party.on) setParty(false); if (MIDNIGHT.trying) MIDNIGHT.stop(); morphTo({ amt: {}, set: { ...S.set }, bw: 0 }, .6); S.at = null; face(); save(); };
 $('keep').onclick = () => { keeping = !keeping; faceScenes(); if (keeping) say('Now press a number to keep this look there.'); };
-$('bw').onclick = () => { S.bw = S.bw ? 0 : 1; face(); save(); }; $('mirror').onclick = () => { S.mirror = S.mirror ? 0 : 1; engine.forget(); face(); save(); }; $('show').onclick = () => { showPeople = !showPeople; face(); }; $('learn').onclick = () => { engine.learn(); say('Learning the empty scene. Stay out of the picture for three seconds.'); };
+$('bw').onclick = () => { S.bw = S.bw ? 0 : 1; face(); save(); }; $('mirror').onclick = () => { S.mirror = S.mirror ? 0 : 1; engine.forget(); STEADY.forget(); face(); save(); }; $('show').onclick = () => { showPeople = !showPeople; face(); }; $('learn').onclick = () => { engine.learn(); say('Learning the empty scene. Stay out of the picture for three seconds.'); };
 $('shape').onchange = e => { S.shape = e.target.value; resize(); save(); }; $('quality').onchange = e => { S.quality = e.target.value; slowFor = 0; resize(); save(); };
 addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return; const k = e.key.toLowerCase(); if (k === 'escape' && document.body.classList.contains('full')) full(false); else if (k === 'f') full(!document.body.classList.contains('full')); else if (k === 'r') record(); else if (k === 's') snapshot(); else if (k === 'p') setParty(!S.party.on); else if (k === 'm') setMusic(!S.music.on); else if (k === 'd') $('dice').click(); });
 addEventListener('dragover', e => e.preventDefault()); addEventListener('drop', e => { e.preventDefault(); film(e.dataTransfer.files[0]); });
