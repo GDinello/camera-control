@@ -2,7 +2,7 @@
 const $ = id => document.getElementById(id), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const sec = v => v < 10 ? v.toFixed(1) + ' s' : v < 90 ? Math.round(v) + ' s' : (v / 60).toFixed(1) + ' min', pct = v => Math.round(v * 100) + ' %', sign = v => (v > 0 ? '+' : '') + Math.round(v * 100);
 const R = (label, min, max, def, show, curve = 1) => ({ label, min, max, def, show, curve }), C = (label, names, def = 0) => ({ label, names, def });
-const WHERE = ['Everything', 'People', 'Surroundings'];
+const INOUT = ['On top', 'In the glitch'], WHERE = ['Everything', 'People', 'Surroundings'];
 // The twelve effects. Every setting is a slider (R) or a choice (C).
 const FX = {
   slow: { name: 'Slow', group: 'time', tip: 'Time runs slower than life. Two moments melt into each other, so it can go on for ever.', set: { reach: R('How far back', .1, 1, .8, pct) } },
@@ -21,7 +21,14 @@ const FX = {
   mirrors: { name: 'Mirrors', group: 'shape', tip: 'A kaleidoscope made of the street.', set: { kind: C('Kind', ['Star', 'Two halves', 'Tiles']), pieces: R('Pieces', 2, 10, 3, v => Math.round(v)), turn: R('Turn', -1, 1, .1, sign), near: R('Closer', .5, 3, .9, v => 'x ' + v.toFixed(1)) } },
   drawn: { name: 'Drawn', group: 'shape', tip: 'Only the outlines, as if somebody drew the street by hand.', set: { look: C('With', ['Ink', 'Neon', 'Chalk']), thick: R('Thickness', .6, 4, 1.4, v => v.toFixed(1)), on: C('On', WHERE) } },
   dots: { name: 'Dots', group: 'shape', tip: 'Printed like an old newspaper, or shown on a wall of light bulbs.', set: { look: C('Look', ['Black print', 'Colour print', 'Light bulbs']), size: R('Size', 0, 1, .4, pct), on: C('On', WHERE) } },
-  squares: { name: 'Squares', group: 'vision', tip: 'The machine looks for people and 79 other kinds of thing, such as dogs, bicycles, bags and bottles, and writes down what it believes it sees. It can’t tell who somebody is.', set: { names: C('Names', ['Name', 'Name and %', 'Made up'], 1), look: C('Look', ['Squares', 'Corners', 'Filled']), colour: C('Colour', ['By kind', 'White', 'Green', 'Red']), sure: R('Only when sure', .2, .9, .35, pct), place: C('Where', ['On top', 'In the glitch']) } }
+  squares: { name: 'Squares', group: 'vision', tip: 'The machine looks for people and 79 other kinds of thing, such as dogs, bicycles, bags and bottles, and writes down what it believes it sees. It can’t tell who somebody is.', set: { crazy: R('Names', 0, 1, 0, v => v < .01 ? 'serious' : v > .99 ? 'crazy' : Math.round(v * 100) + ' % crazy'), percent: C('How sure', ['Hide', 'Show'], 1), look: C('Look', ['Squares', 'Corners', 'Filled']), colour: C('Colour', ['By kind', 'White', 'Green', 'Red']), sure: R('Only when sure', .2, .9, .35, pct), place: C('Where', INOUT) } },
+  bodies: { name: 'Bodies', group: 'vision', tip: 'Draws the bones of everybody it finds.', set: { look: C('Look', ['Bones', 'Dots', 'Ribbons', 'Stick figures only']), trail: R('Leaves a trail', 0, 12, 1.5, sec, 1.6), colour: C('Colour', ['Each their own', 'White', 'By speed']), place: C('Where', INOUT) } },
+  cutouts: { name: 'Cut-outs', group: 'vision', tip: 'Cuts the people out of the picture and puts them somewhere else.', set: { behind: C('Behind them', ['Black', 'White', 'Slow colours', 'Six seconds ago']), fill: C('People', ['As they are', 'White', 'Colours', 'Shadows']) } },
+  crowd: { name: 'Crowd', group: 'vision', tip: 'The more people it sees, the stronger every other effect. An empty street rests.', set: { full: R('Full strength at', 1, 15, 4, v => Math.round(v) + (Math.round(v) === 1 ? ' person' : ' people')) } },
+  threads: { name: 'Threads', group: 'vision', tip: 'Ties people together while they are near each other.', set: { who: C('Between', ['People', 'Everything']), look: C('Look', ['Lines', 'Loose strings', 'Distances']), far: R('Reaches', .1, 1.2, .5, pct), place: C('Where', INOUT) } },
+  paths: { name: 'Paths', group: 'vision', tip: 'Draws the way everybody walked, like a map of the street.', set: { keep: R('Stays for', 3, 300, 40, sec, 2.5), wide: R('Width', 0, 1, .4, pct), look: C('Look', ['Lines', 'Footsteps']), place: C('Where', INOUT) } },
+  closeups: { name: 'Close-ups', group: 'vision', tip: 'A wall of little screens, one for everybody in the picture, like in a control room.', set: { many: R('At most', 1, 6, 4, v => Math.round(v)), look: C('Shows', ['The whole figure', 'The upper part']), what: C('Of', ['People', 'Everything']), place2: C('Side', ['One side', 'Other side']), place: C('Where', INOUT) } },
+  masks: { name: 'Masks', group: 'vision', tip: 'Everybody wears one, also in their echoes and trails. A costume, not a protection: it can miss somebody.', set: { look: C('Mask', ['Bar', 'Dot', 'Mosaic', 'Smile']), size: R('Size', .6, 2.5, 1.1, v => 'x ' + v.toFixed(1)) } }
 };
 const GROUPS = { time: 'Time', traces: 'Traces', colour: 'Colour', shape: 'Shape', vision: 'Machine vision' }, KEYS = Object.keys(FX);
 const ALL = []; for (const k of KEYS) for (const s in FX[k].set) ALL.push([k, s, k + '.' + s, FX[k].set[s]]);
@@ -41,23 +48,33 @@ const SCENES = [
   scene('Wet street', { ripples: .9, slow: .35 }, { 'ripples.shine': .7 }),
   scene('Rose window', { mirrors: 1, trails: .8 }, { 'trails.look': 1, 'trails.length': 7 }),
   scene('Neon people', { drawn: 1, echoes: .8 }, { 'drawn.look': 1, 'drawn.thick': 1.8, 'echoes.apart': .4 }),
+  scene('Bone dance', { bodies: 1, cutouts: 1 }, { 'bodies.trail': 4, 'cutouts.fill': 3 }),
+  scene('Control room', { closeups: 1, squares: .9, paths: .8 }, { 'squares.look': 1, 'squares.colour': 2 }),
+  scene('All connected', { threads: 1, echoes: .6, masks: 1 }, { 'threads.look': 1, 'masks.look': 1, 'echoes.look': 2 }),
+  scene('Paper people', { cutouts: 1, echoes: 1, masks: 1 }, { 'cutouts.behind': 2, 'cutouts.fill': 1, 'echoes.look': 3, 'echoes.apart': .5, 'masks.look': 3 }),
+  scene('Ribbon street', { bodies: 1, vanish: .8, feedback: .5 }, { 'bodies.look': 2, 'bodies.trail': 5, 'bodies.place': 1, 'feedback.look': 3, 'feedback.zoom': .25, 'feedback.drift': .3 }),
   scene('Old paper', { dots: 1, stay: .8, slow: .3 }, { 'dots.size': .3, 'stay.every': 3, 'stay.fade': 40 })
 ];
 const EVERY = [15, 30, 60, 120, 300, 600], EVERYNAMES = ['15 s', '30 s', '1 min', '2 min', '5 min', '10 min'];
-const MASTER = { strength: R('Strength', 0, 2, 1, v => 'x ' + v.toFixed(1)), memory: R('Memory', 3, 30, 8, sec, 1.6), sense: R('Finds people', 0, 1, .55, pct), forget: R('Forgets what stands still', 8, 300, 45, sec, 2) };
+const MASTER = { strength: R('Strength', 0, 2, 1, v => 'x ' + v.toFixed(1)), memory: R('Memory', 3, 30, 8, sec, 1.6), sense: R('Finds people', 0, 1, .55, pct), forget: R('Forgets what stands still', 8, 300, 45, sec, 2), by: C('Finds people by', ['Movement', 'Recognition', 'Both'], 2) };
+const MUSIC = { much: R('How much', 0, 1, .6, pct), sense: R('Sensitivity', 0, 1, .55, pct), gate: R('Gate', 0, 1, .15, pct), follow: C('Follows', ['Bass', 'Everything', 'Highs']), next: C('New look in party mode', ['By time', '32 hits', '64 hits', '128 hits']) };
+const THINGS = ['dog', 'cat', 'bird', 'bicycle', 'car', 'motorcycle', 'bus', 'truck', 'skateboard', 'umbrella', 'backpack', 'handbag', 'suitcase', 'bottle', 'wine glass', 'cup', 'cell phone', 'laptop', 'book', 'chair', 'couch', 'potted plant', 'teddy bear', 'pizza', 'cake', 'banana', 'sports ball', 'tie'];
+const SIGHTS = { p1: '1 person or more', p2: '2 people or more', p3: '3 people or more', p4: '4 people or more', p6: '6 people or more', p9: '9 people or more', hands: 'both hands up', none: 'nobody for 20 s', none60: 'nobody for 1 min' }; THINGS.forEach(t => SIGHTS['t ' + t] = (/^[aeiou]/.test(t) ? 'an ' : 'a ') + t);
 const PARTY = { every: C('Changes every', EVERYNAMES, 2), morph: R('Morphs for', 2, 60, 12, sec, 1.7), from: C('Chooses from', ['Scenes', 'My own', 'Surprises', 'All of them'], 3), wander: R('Wanders in between', 0, 1, .4, pct) };
 
 const defaults = () => { const s = {}; ALL.forEach(([, , id, d]) => s[id] = d.def); return s; };
-const S = { amt: {}, on: {}, set: defaults(), bw: 0, mine: [null, null, null, null, null, null], open: 'echoes', at: 0, party: { on: 0 }, camera: '', shape: '16:9', quality: 'normal', mirror: 0 };
-KEYS.forEach(k => { S.amt[k] = .6; S.on[k] = 0; }); for (const k in MASTER) S[k] = MASTER[k].def; for (const k in PARTY) S.party[k] = PARTY[k].def;
+const S = { amt: {}, on: {}, set: defaults(), bw: 0, mine: [null, null, null, null, null, null], open: 'echoes', at: null, party: { on: 0 }, music: { on: 0 }, watch: 0, rules: [{ see: 'p4', show: 'The crowd' }, { see: 'hands', show: 'Bone dance' }, { see: 't dog', show: 'Machine eyes' }, { see: 'none60', show: 'Only traces' }], camera: '', shape: '16:9', quality: 'normal', mirror: 0 };
+KEYS.forEach(k => { S.amt[k] = .6; S.on[k] = 0; }); for (const k in MASTER) S[k] = MASTER[k].def; for (const k in PARTY) S.party[k] = PARTY[k].def; for (const k in MUSIC) S.music[k] = MUSIC[k].def;
 const STORE = 'slow-street-1';
 const num = (v, d, old) => typeof v !== 'number' || !isFinite(v) ? old : d.names ? clamp(Math.round(v), 0, d.names.length - 1) : clamp(v, d.min, d.max);
-const cleanScene = q => { if (!q || typeof q !== 'object' || !q.amt) return null; const o = { name: String(q.name || ''), amt: {}, set: {}, bw: q.bw ? 1 : 0 }; KEYS.forEach(k => { if (q.amt[k] > 0) o.amt[k] = clamp(+q.amt[k] || 0, 0, 1); }); ALL.forEach(([, , id, d]) => { if (q.set && id in q.set) o.set[id] = num(q.set[id], d, d.def); }); return o; };
+const older = set => { if (set && 'squares.names' in set) { set['squares.crazy'] = set['squares.names'] === 2 ? 1 : 0; set['squares.percent'] = set['squares.names'] === 1 ? 1 : 0; delete set['squares.names']; } }; // looks kept before the bar
+const cleanScene = q => { if (!q || typeof q !== 'object' || !q.amt) return null; older(q.set); const o = { name: String(q.name || ''), amt: {}, set: {}, bw: q.bw ? 1 : 0 }; KEYS.forEach(k => { if (q.amt[k] > 0) o.amt[k] = clamp(+q.amt[k] || 0, 0, 1); }); ALL.forEach(([, , id, d]) => { if (q.set && id in q.set) o.set[id] = num(q.set[id], d, d.def); }); return o; };
 try {
   const q = JSON.parse(localStorage.getItem(STORE) || 'null');
-  if (q) { KEYS.forEach(k => { S.amt[k] = num(q.amt?.[k], { min: 0, max: 1 }, .6); S.on[k] = q.on?.[k] ? 1 : 0; }); ALL.forEach(([, , id, d]) => S.set[id] = num(q.set?.[id], d, d.def)); for (const k in MASTER) S[k] = num(q[k], MASTER[k], S[k]); for (const k in PARTY) S.party[k] = num(q.party?.[k], PARTY[k], S.party[k]); S.bw = q.bw ? 1 : 0; S.mirror = q.mirror ? 1 : 0; if (Array.isArray(q.mine)) S.mine = S.mine.map((_, i) => cleanScene(q.mine[i])); if (FX[q.open]) S.open = q.open; S.at = q.at ?? null; S.camera = String(q.camera || ''); if (['16:9', '4:3', '1:1', '4:5', '9:16'].includes(q.shape)) S.shape = q.shape; if (['light', 'normal', 'high'].includes(q.quality)) S.quality = q.quality; }
-  else Object.assign(S, load(SCENES[0]), { at: 0 });
-} catch (e) { Object.assign(S, load(SCENES[0])); }
+  if (q) { older(q.set); KEYS.forEach(k => { S.amt[k] = num(q.amt?.[k], { min: 0, max: 1 }, .6); S.on[k] = q.on?.[k] ? 1 : 0; }); ALL.forEach(([, , id, d]) => S.set[id] = num(q.set?.[id], d, d.def)); for (const k in MASTER) S[k] = num(q[k], MASTER[k], S[k]); for (const k in PARTY) S.party[k] = num(q.party?.[k], PARTY[k], S.party[k]); if (q.music) { for (const k in MUSIC) S.music[k] = num(q.music[k], MUSIC[k], S.music[k]); S.music.on = q.music.on ? 1 : 0; S.party.on = q.party?.on ? 1 : 0; } S.watch = q.watch ? 1 : 0; if (Array.isArray(q.rules)) S.rules = q.rules.filter(r => r && SIGHTS[r.see]).slice(0, 12).map(r => ({ see: r.see, show: String(r.show) })); S.bw = q.bw ? 1 : 0; S.mirror = q.mirror ? 1 : 0; if (Array.isArray(q.mine)) S.mine = S.mine.map((_, i) => cleanScene(q.mine[i])); if (FX[q.open]) S.open = q.open; S.at = q.at ?? null; S.camera = String(q.camera || ''); if (['16:9', '4:3', '1:1', '4:5', '9:16'].includes(q.shape)) S.shape = q.shape; if (['light', 'normal', 'high'].includes(q.quality)) S.quality = q.quality; }
+} catch (e) {}
+let again = false; try { again = sessionStorage.getItem(STORE) === '1'; sessionStorage.setItem(STORE, '1'); } catch (e) {}
+if (!again) { KEYS.forEach(k => S.on[k] = 0); S.bw = S.watch = S.party.on = S.music.on = 0; S.at = null; S.open = KEYS.includes(S.open) ? S.open : 'echoes'; } // opened anew: the plain picture. Only a reload of the same page goes on where it was, so a party survives one
 function load(q) { const o = { amt: {}, on: {}, set: { ...defaults(), ...q.set }, bw: q.bw || 0 }; KEYS.forEach(k => { o.on[k] = q.amt[k] > 0 ? 1 : 0; o.amt[k] = q.amt[k] || .6; }); return o; }
 let saving = 0; const save = () => { clearTimeout(saving); saving = setTimeout(() => { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) {} }, 400); };
 
@@ -65,7 +82,7 @@ addEventListener('pagehide', () => { try { localStorage.setItem(STORE, JSON.stri
 
 // ---- from the settings to what is on the picture: quick glide by hand, long morph between scenes
 const cur = {}; KEYS.forEach(k => cur[k] = 0); ALL.forEach(([, , id]) => cur[id] = S.set[id]); cur.bw = S.bw;
-let morph = null, clock = 0;
+let morph = null, clock = 0, crowded = 1; const QUICK = ['ripples', 'feedback', 'split', 'melt', 'trails', 'echoes', 'mirrors']; // the rest changes large areas, so it only swells slowly with the music
 const wanted = k => S.on[k] ? S.amt[k] : 0, ease = x => x * x * (3 - 2 * x);
 function morphTo(q, time) { morph = { from: { ...cur }, t: 0, time: Math.max(.6, time) }; Object.assign(S, load(q)); }
 function values(dt) {
@@ -85,14 +102,17 @@ function values(dt) {
   ALL.forEach(([k, , id, d]) => { cur[id] = d.names || cur[k] < .005 ? to[id] : cur[id] + (to[id] - cur[id]) * glide; });
   if (morph && morph.t >= morph.time) morph = null;
   const v = { ...cur, mirror: S.mirror, memory: S.memory, limit: .3 * Math.pow(.12, S.sense), forget: S.forget, show: showPeople ? 1 : 0 };
-  KEYS.forEach((k, i) => { const sway = S.party.on ? 1 + S.party.wander * .45 * Math.sin(clock / (7 + i * 1.7) + i * 2) : 1; v[k] = clamp(cur[k] * S.strength * sway, 0, 1); if (v[k] < .002) v[k] = 0; });
+  const M = S.music, h = HEARS.state, m = M.on && HEARS.state.on ? M.much : 0, n = SEES.count('person'), full = Math.round(cur['crowd.full']); crowded += ((cur.crowd > .002 && source !== 'none' ? Math.min(1, n / full) : 1) - crowded) * (1 - Math.exp(-dt / 1.5)); const many = 1 - clamp(cur.crowd, 0, 1) * (1 - crowded);
+  v.how = source === 'street' ? 0 : SEES.mask ? S.by : 0;
+  KEYS.forEach((k, i) => { const sway = S.party.on ? 1 + S.party.wander * .45 * Math.sin(clock / (7 + i * 1.7) + i * 2) : 1; v[k] = clamp(cur[k] * S.strength * sway * (FX[k].group === 'vision' ? 1 : many) * (FX[k].group === 'vision' ? 1 : QUICK.includes(k) ? 1 - m * .75 + m * 1.1 * h.quick : 1 - m * .6 + m * .85 * h.slow), 0, 1); if (v[k] < .002) v[k] = 0; });
+  if (m) { const q = m * h.quick; v['feedback.zoom'] = v['feedback.zoom'] * (1 + 2 * q) + .25 * q; v['split.apart'] *= 1 + 1.6 * q; v['melt.pull'] *= 1 + 1.8 * q; v['mirrors.near'] *= 1 + .22 * q; v['drawn.thick'] *= 1 + 1.2 * q; v['paths.wide'] = Math.min(1, v['paths.wide'] + .6 * q); v['squares.sure'] = Math.max(.2, v['squares.sure'] - .1 * q); if (h.hit) { v.kick = m; v.stamp = v.stay > 0 && h.hits % 4 === 0; } }
   return v;
 }
 
 // ---- party mode: a new scene every now and then, by itself
 let left = 0, lastPick = -1;
 function surprise() {
-  const some = (a, b) => a + Math.random() * (b - a), n = 2 + (Math.random() < .5), pool = KEYS.slice().sort(() => Math.random() - .5), q = { name: 'Surprise', amt: {}, set: {} };
+  const some = (a, b) => a + Math.random() * (b - a), n = 2 + (Math.random() < .5), pool = KEYS.filter(k => k !== 'crowd').sort(() => Math.random() - .5).slice(0, 12).sort(() => Math.random() - .5), q = { name: 'Surprise', amt: {}, set: {} };
   pool.slice(0, n).forEach(k => { q.amt[k] = some(.4, .95); for (const s in FX[k].set) { const d = FX[k].set[s]; q.set[k + '.' + s] = d.names ? Math.floor(Math.random() * d.names.length) : clamp(d.def + (d.max - d.min) * some(-.22, .22), d.min, d.max); } });
   if (q.amt.vanish && !q.amt.trails && !q.amt.echoes && !q.amt.stay) { q.amt.trails = .9; q.set['trails.look'] = Math.floor(Math.random() * 3); }
   if (q.amt.acid) q.amt.acid *= .85; return q;
@@ -106,6 +126,16 @@ function nextByItself() {
   const wait = EVERY[S.party.every]; morphTo(pick.q, Math.min(S.party.morph, wait * .8)); S.at = lastPick = pick.at; left = wait; face(); save();
 }
 function setParty(on) { S.party.on = on ? 1 : 0; left = on ? 3 : 0; awake(); face(); save(); }
+
+// ---- when it sees: the street chooses the look
+let beats = 0, silent = 0, held = 0, ruled = -1; const since = [];
+const seesIt = r => r.see[0] === 'p' ? SEES.count('person') >= +r.see.slice(1) : r.see === 'hands' ? SEES.handsUp() > 0 : r.see === 'none' ? SEES.empty > 20 : r.see === 'none60' ? SEES.empty > 60 : SEES.count(r.see.slice(2)) > 0;
+const byName = name => { if (name === 'Surprise') return { q: surprise(), at: null }; const i = SCENES.findIndex(q => q.name === name); if (i >= 0) return { q: SCENES[i], at: i }; const m = /^Own (\d)$/.exec(name); return m && S.mine[m[1] - 1] ? { q: S.mine[m[1] - 1], at: 'm' + (m[1] - 1) } : null; };
+function watch(dt) {
+  if (!S.watch) return; held -= dt; S.rules.forEach((r, i) => since[i] = seesIt(r) ? (since[i] || 0) + dt : Math.max(0, (since[i] || 0) - dt * 2)); if (held > 0) return;
+  const i = S.rules.findIndex((r, i) => since[i] > .8); if (i < 0) { ruled = -1; return; } if (i === ruled) return; const pick = byName(S.rules[i].show); ruled = i; if (!pick) return; // one look at a time, for at least 20 seconds
+  morphTo(pick.q, Math.min(S.party.morph, 8)); S.at = pick.at; held = 20; if (S.party.on) { left = Math.max(20, EVERY[S.party.every]); beats = 0; } face(); save();
+}
 
 // ---- the camera, a film, or the made-up street
 const video = document.createElement('video'); video.muted = true; video.playsInline = true; video.loop = true; video.setAttribute('playsinline', '');
@@ -144,7 +174,7 @@ function street() { SEES.wipe(); wantCamera = false; clearTimeout(lost.timer); s
 // ---- the picture size
 const SHAPES = { '16:9': 16 / 9, '4:3': 4 / 3, '1:1': 1, '4:5': .8, '9:16': 9 / 16 }, phone = matchMedia('(pointer:coarse) and (max-width:900px)').matches;
 const SIZES = { light: [854, 60, .56], normal: [1280, phone ? 64 : 96, phone ? .4 : .5], high: [1920, 110, .5] };
-function resize() { const [long, layers, share] = SIZES[S.quality], r = SHAPES[S.shape], even = n => Math.round(n / 2) * 2; engine.size(r >= 1 ? long : even(long * r), r >= 1 ? even(long / r) : long, layers, share); $('stage').style.setProperty('--shape', r); $('stage').classList.toggle('tall', r < 1); }
+function resize() { const [long, layers, share] = SIZES[S.quality], r = SHAPES[S.shape], even = n => Math.round(n / 2) * 2; engine.size(r >= 1 ? long : even(long * r), r >= 1 ? even(long / r) : long, layers, share); $('stage').style.setProperty('--shape', r); setTimeout(() => SEES.scale = canvas.clientWidth / canvas.width, 50); $('stage').classList.toggle('tall', r < 1); }
 
 // ---- every frame
 const canvas = $('picture'); let engine = null, showPeople = false, before = 0, slowFor = 0, shot = null, ticks = 0, streetTime = 12, seen = 0;
@@ -156,17 +186,20 @@ function step(dt, now) {
     if (source === 'camera' && stream && now - lastMoved > 8000) { lastMoved = now; lost(); }
     if (!w) { w = 16; h = 9; fresh = false; }
   }
-  if (S.party.on) { left -= dt; if (left <= 0) nextByItself(); }
+  const heard = HEARS.hear(dt, seen, S.music.on, S.music), byHits = S.party.on && heard.on && S.music.next > 0; if (heard.hit && byHits && ++beats >= [0, 32, 64, 128][S.music.next]) left = 0;
+  if (S.party.on) { left -= dt; if (byHits && beats < [0, 32, 64, 128][S.music.next] && left <= 0 && silent < 45) left = .5; if (left <= 0) { beats = 0; nextByItself(); } } silent = heard.hit ? 0 : silent + dt;
+  watch(dt);
   const v = values(dt); seen += dt;
-  if (v.squares > 0) { if (source !== 'street') SEES.start(say); SEES.look(src, w, h, dt, seen, source === 'street' ? STREET.people : null); } else if (SEES.things.length) SEES.wipe();
-  engine.frame(src, w, h, fresh, dt, v, (W, H, moments, fit) => SEES.paint(W, H, moments, seen, fit, S.mirror, v));
+  const need = { things: ['squares', 'crowd', 'threads', 'paths', 'closeups'].some(k => S.on[k] || v[k] > 0) || (S.watch && S.rules.some(r => r.see !== 'hands')), bodies: ['bodies', 'masks'].some(k => S.on[k] || v[k] > 0) || (S.watch && S.rules.some(r => r.see === 'hands')), shapes: S.by > 0 };
+  if (fresh || source === 'street') SEES.look(src, w, h, dt, seen, need, source === 'street' ? STREET.people : null, say); if (SEES.mask?.fresh) { engine.setShapes(SEES.mask); SEES.mask.fresh = false; }
+  engine.frame(src, w, h, fresh, dt, v, (where, W, H, moments, fit) => SEES.paint(where, W, H, moments, fit, S.mirror, v, src, w, h));
 }
 function loop(now) {
   requestAnimationFrame(loop); const gap = now - before; if (gap < 30) return; before = now;
   if (engine.gl.isContextLost()) return;
   try { step(Math.min(.12, gap / 1000), now); } catch (e) { console.error(e); if (!loop.told) { loop.told = 1; say('Something went wrong in the picture: ' + e.message, 1); } }
   if (shot) { const f = shot; shot = null; canvas.toBlob(f, 'image/png'); }
-  if (++ticks % 12 === 0) { $('busy').style.width = Math.min(100, engine.state.busy * 160) + '%'; if (S.party.on) $('left').textContent = morph ? 'morphing' : 'next in ' + sec(Math.max(0, left)); if (recorder) $('rec').textContent = 'Stop ' + clockText((now - recStart) / 1000); }
+  if (++ticks % 12 === 0) { SEES.scale = Math.max(.1, Math.min(canvas.clientWidth / canvas.width, canvas.clientHeight / canvas.height)); $('watchset').hidden || [...document.querySelectorAll('.rule b')].forEach((b, i) => { const r = S.rules[i]; if (r) b.textContent = !S.watch ? '' : i === ruled ? 'shows' : r.see[0] === 'p' ? 'now: ' + SEES.count('person') : since[i] > .3 ? 'sees it' : 'waits'; }); if (!$('musicset').hidden) { const h = HEARS.state; $('loud').style.width = h.raw * 100 + '%'; $('loud').style.opacity = h.open ? 1 : .35; $('gateline').style.left = S.music.gate * 100 + '%'; $('hit').classList.toggle('lit', h.quick > .55); } $('busy').style.width = Math.min(100, engine.state.busy * 160) + '%'; if (S.party.on) $('left').textContent = morph ? 'morphing' : 'next in ' + sec(Math.max(0, left)); if (recorder) $('rec').textContent = 'Stop ' + clockText((now - recStart) / 1000); }
   // too heavy for this computer (or it got hot): go one size down rather than stutter all night
   slowFor = gap > 75 && gap < 1000 ? slowFor + gap : Math.max(0, slowFor - gap * .5); if (slowFor > 9000 && S.quality !== 'light' && !recorder && !self.noAuto) { slowFor = 0; S.quality = S.quality === 'high' ? 'normal' : 'light'; resize(); face(); save(); say('Picture made smaller so that it runs smoothly.'); }
 }
@@ -231,14 +264,14 @@ function settings() { if (shown !== S.open) { shown = S.open; const f = FX[S.ope
 let keeping = false;
 const take = (q, at) => { morphTo(q, 1.2); S.at = at; if (S.party.on) left = EVERY[S.party.every]; const first = KEYS.find(k => S.on[k]); if (first && !S.on[S.open]) S.open = first; face(); save(); };
 SCENES.forEach((q, i) => { const b = el('button', '', q.name); b.type = 'button'; b.onclick = () => take(q, i); $('scenes').append(b); });
-S.mine.forEach((_, i) => { const b = el('button', '', i + 1); b.type = 'button'; b.onclick = () => { if (keeping) { const q = { name: 'Own ' + (i + 1), amt: {}, set: { ...S.set }, bw: S.bw }; KEYS.forEach(k => { if (S.on[k]) q.amt[k] = S.amt[k]; }); S.mine[i] = q; keeping = false; S.at = 'm' + i; say('Kept as ' + (i + 1) + ', in this browser.'); face(); save(); } else if (S.mine[i]) take(S.mine[i], 'm' + i); else say('Number ' + (i + 1) + ' is empty. Press Keep, then a number.'); }; $('mine').append(b); });
+S.mine.forEach((_, i) => { const b = el('button', '', i + 1); b.type = 'button'; b.onclick = () => { if (keeping) { const q = { name: 'Own ' + (i + 1), amt: {}, set: { ...S.set }, bw: S.bw }; KEYS.forEach(k => { if (S.on[k]) q.amt[k] = S.amt[k]; }); S.mine[i] = q; keeping = false; S.at = 'm' + i; rules(); say('Kept as ' + (i + 1) + ', in this browser.'); face(); save(); } else if (S.mine[i]) take(S.mine[i], 'm' + i); else say('Number ' + (i + 1) + ' is empty. Press Keep, then a number.'); }; $('mine').append(b); });
 function faceScenes() { [...$('scenes').children].forEach((b, i) => b.setAttribute('aria-pressed', S.at === i)); [...$('mine').children].forEach((b, i) => { b.setAttribute('aria-pressed', S.at === 'm' + i); b.classList.toggle('empty', !S.mine[i]); b.setAttribute('aria-label', 'My own ' + (i + 1) + (S.mine[i] ? '' : ', empty')); }); $('keep').setAttribute('aria-pressed', keeping); $('mine').classList.toggle('keeping', keeping); }
 function face() {
   KEYS.forEach(k => { const { t, c, f, v } = tiles[k], on = S.on[k], a = S.amt[k], key = on + '|' + Math.round(a * 50) + '|' + (S.set[k + '.look'] ?? S.set[k + '.colours'] ?? S.set[k + '.shape'] ?? ''); t.classList.toggle('on', !!on); t.classList.toggle('open', S.open === k); f.style.width = on ? a * 100 + '%' : 0; v.textContent = on ? Math.round(a * 100) : 'off'; t.setAttribute('aria-valuenow', on ? Math.round(a * 100) : 0); t.setAttribute('aria-valuetext', v.textContent); if (t.key !== key) { t.key = key; drawTile(c.getContext('2d'), k, on ? a : .6, S.set); } });
   settings(); faceScenes();
   [['camera', source === 'camera' || (wantCamera && !!lost.timer && source === 'camera')], ['film', source === 'film'], ['street', source === 'street']].forEach(([i, on]) => $(i).setAttribute('aria-pressed', on));
   $('party').setAttribute('aria-pressed', !!S.party.on); $('left').textContent = S.party.on ? $('left').textContent : 'off'; $('partyset').hidden = !S.party.on;
-  $('bw').setAttribute('aria-pressed', !!S.bw); $('mirror').setAttribute('aria-pressed', !!S.mirror); $('show').setAttribute('aria-pressed', showPeople); $('shape').value = S.shape; $('quality').value = S.quality; $('shape').disabled = $('quality').disabled = !!recorder;
+  $('watch').setAttribute('aria-pressed', !!S.watch); $('watchset').hidden = !S.watch; $('watch').querySelector('b').textContent = S.watch ? 'on' : 'off'; $('music').setAttribute('aria-pressed', !!S.music.on); $('musicset').hidden = !S.music.on; $('music').querySelector('b').textContent = S.music.on ? 'listening' : 'off'; $('bw').setAttribute('aria-pressed', !!S.bw); $('mirror').setAttribute('aria-pressed', !!S.mirror); $('show').setAttribute('aria-pressed', showPeople); $('shape').value = S.shape; $('quality').value = S.quality; $('shape').disabled = $('quality').disabled = !!recorder;
   $('rec').textContent = recorder ? 'Stop' : 'Record'; $('rec').classList.toggle('going', !!recorder); if (masters) masters.forEach(m => m.draw());
 }
 let masters = null;
@@ -249,16 +282,24 @@ function start() {
 }
 start();
 masters = [];
-const add = (to, o, defs, k) => { const c = control(k, defs[k], () => o[k], v => { o[k] = v; if (k === 'every' && S.party.on) left = Math.min(left, EVERY[v]); save(); }); masters.push(c); $(to).append(c); };
-add('master', S, MASTER, 'strength'); ['memory', 'sense', 'forget'].forEach(k => add('deep', S, MASTER, k)); ['every', 'morph', 'from', 'wander'].forEach(k => add('partyset', S.party, PARTY, k));
+const add = (to, o, defs, k) => { const c = control(to + '-' + k, defs[k], () => o[k], v => { o[k] = v; if (k === 'every' && S.party.on) left = Math.min(left, EVERY[v]); save(); }); masters.push(c); $(to).append(c); };
+add('master', S, MASTER, 'strength'); ['by', 'memory', 'sense', 'forget'].forEach(k => add('deep', S, MASTER, k)); ['every', 'morph', 'from', 'wander'].forEach(k => add('partyset', S.party, PARTY, k));
+Object.keys(MUSIC).forEach(k => add('musicset', S.music, MUSIC, k));
+async function setMusic(on) { if (on) { try { await HEARS.start(); S.music.on = 1; say('Listening. The sound stays on this device and nothing is played.'); } catch (e) { S.music.on = 0; say(e.name === 'NotAllowedError' ? 'The microphone was not allowed. Allow it in the browser’s address bar, then press Music again.' : 'No microphone could be used (' + (e.name || e.message) + ').', 1); } } else { S.music.on = 0; HEARS.stop(); } face(); save(); }
+$('music').onclick = () => setMusic(!S.music.on); $('watch').onclick = () => { S.watch = S.watch ? 0 : 1; ruled = -1; held = 0; since.length = 0; face(); save(); };
+function rules() {
+  const pick = (names, now, f, name) => { const s = el('select'); s.setAttribute('aria-label', name); names.forEach(([v, t]) => s.append(new Option(t, v, false, v === now))); s.onchange = () => { f(s.value); ruled = -1; save(); }; return s; };
+  $('rules').replaceChildren(...S.rules.map((r, i) => { const d = el('div', 'rule'), x = el('button', '', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Remove'); x.onclick = () => { S.rules.splice(i, 1); since.length = 0; ruled = -1; rules(); save(); }; d.append(pick(Object.entries(SIGHTS), r.see, v => r.see = v, 'When it sees'), el('span', '', 'show'), pick([...SCENES.map(q => [q.name, q.name]), ...S.mine.map((q, j) => q && ['Own ' + (j + 1), 'My own ' + (j + 1)]).filter(Boolean), ['Surprise', 'A surprise']], r.show, v => r.show = v, 'Show'), el('b'), x); return d; }));
+}
+$('addrule').onclick = () => { if (S.rules.length < 12) S.rules.push({ see: 'p2', show: 'Surprise' }); rules(); save(); }; rules();
 $('camera').onclick = () => { retry = 0; clearTimeout(lost.timer); camera(); }; $('film').onclick = () => $('file').click(); $('file').onchange = e => { film(e.target.files[0]); e.target.value = ''; }; $('street').onclick = street; $('which').onchange = e => { S.camera = e.target.value; camera(); };
 $('rec').onclick = record; $('shot').onclick = snapshot; $('fullb').onclick = () => full(true); $('leave').onclick = () => full(false); $('party').onclick = () => setParty(!S.party.on); $('dice').onclick = () => take(surprise(), null); $('alloff').onclick = () => { morphTo({ amt: {}, set: { ...S.set }, bw: 0 }, .6); S.at = null; face(); save(); };
 $('keep').onclick = () => { keeping = !keeping; faceScenes(); if (keeping) say('Now press a number to keep this look there.'); };
 $('bw').onclick = () => { S.bw = S.bw ? 0 : 1; touched(); }; $('mirror').onclick = () => { S.mirror = S.mirror ? 0 : 1; engine.forget(); face(); save(); }; $('show').onclick = () => { showPeople = !showPeople; face(); }; $('learn').onclick = () => { engine.learn(); say('Learning the empty scene. Stay out of the picture for three seconds.'); };
 $('shape').onchange = e => { S.shape = e.target.value; resize(); save(); }; $('quality').onchange = e => { S.quality = e.target.value; slowFor = 0; resize(); save(); };
-addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return; const k = e.key.toLowerCase(); if (k === 'escape' && document.body.classList.contains('full')) full(false); else if (k === 'f') full(!document.body.classList.contains('full')); else if (k === 'r') record(); else if (k === 's') snapshot(); else if (k === 'p') setParty(!S.party.on); else if (k === 'd') $('dice').click(); });
+addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return; const k = e.key.toLowerCase(); if (k === 'escape' && document.body.classList.contains('full')) full(false); else if (k === 'f') full(!document.body.classList.contains('full')); else if (k === 'r') record(); else if (k === 's') snapshot(); else if (k === 'p') setParty(!S.party.on); else if (k === 'm') setMusic(!S.music.on); else if (k === 'd') $('dice').click(); });
 addEventListener('dragover', e => e.preventDefault()); addEventListener('drop', e => { e.preventDefault(); film(e.dataTransfer.files[0]); });
 canvas.addEventListener('dblclick', () => full(!document.body.classList.contains('full')));
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); say('The graphics card took a break. Starting again…', 1); }); canvas.addEventListener('webglcontextrestored', () => { start(); say('Running again.'); });
 if (S.party.on) left = 5;
-if (engine) { face(); awake(); requestAnimationFrame(loop); if (!inClaude && navigator.permissions) navigator.permissions.query({ name: 'camera' }).then(p => p.state === 'granted' && S.party.on && camera()).catch(() => {}); }
+if (engine) { if (S.music.on) { S.music.on = 0; navigator.permissions?.query({ name: 'microphone' }).then(p => p.state === 'granted' && setMusic(true)).catch(() => {}); } face(); awake(); requestAnimationFrame(loop); if (!inClaude && navigator.permissions) navigator.permissions.query({ name: 'camera' }).then(p => p.state === 'granted' && S.party.on && camera()).catch(() => {}); }

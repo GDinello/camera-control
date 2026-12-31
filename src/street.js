@@ -12,7 +12,7 @@ const STREET = (() => {
     c.fillStyle = p.coat; c.beginPath(); const low = p.long ? hip + 17 * u : hip + 3 * u; c.moveTo(x - 7 * u, neck + 2 * u); c.quadraticCurveTo(x, neck - 3 * u, x + 7 * u, neck + 2 * u); c.lineTo(x + (p.long ? 12 : 9) * u, low); c.lineTo(x - (p.long ? 12 : 9) * u, low); c.closePath(); c.fill();
     limb(c, x, neck + 6 * u, x + dir * a * 8 * u, hip - 14 * u, x + dir * (a * 14 + 3) * u, hip + 1 * u, 5.5 * u, p.coat);
     if (p.bag) { c.fillStyle = p.leg; c.fillRect(x - dir * 12 * u - 5 * u, hip - 14 * u, 11 * u, 15 * u); }
-    const foot = k => { const f = Math.max(0, Math.cos(k === a ? gait : gait + Math.PI)); return [[x, hip], [x + dir * (k * 9 + 5 * f + 1) * u, y - 24 * u], [x + dir * (k * 18 - 3 * f) * u, y - 6 * f * u]]; }, arm = k => [[x, neck + 6 * u], [x + dir * k * 8 * u, hip - 14 * u], [x + dir * (k * 14 + 3) * u, hip + u]]; p.bones = { lines: [foot(a), foot(b), arm(a), arm(b), [[x + dir * 1.5 * u, neck - 9 * u], [x, neck + 6 * u], [x, hip]]] };
+    const foot = k => { const f = Math.max(0, Math.cos(k === a ? gait : gait + Math.PI)); return [[x, hip], [x + dir * (k * 9 + 5 * f + 1) * u, y - 24 * u], [x + dir * (k * 18 - 3 * f) * u, y - 6 * f * u]]; }, arm = k => [[x, neck + 6 * u], [x + dir * k * 8 * u, hip - 14 * u], [x + dir * (k * 14 + 3) * u, hip + u]]; const pt = ([x, y]) => ({ x: x / W, y: y / H, v: 1 }), L = [foot(a), foot(b), arm(a), arm(b)], off = (q, d) => pt([q[0] + d * u, q[1]]), nose = [x + dir * 1.5 * u, neck - 9 * u], P = Array(33).fill(pt(nose)); P[2] = off(nose, 2.5); P[5] = off(nose, -2.5); P[7] = off(nose, 6); P[8] = off(nose, -6); [[11, 2, 0], [13, 2, 1], [15, 2, 2], [12, 3, 0], [14, 3, 1], [16, 3, 2], [23, 0, 0], [25, 0, 1], [27, 0, 2], [24, 1, 0], [26, 1, 1], [28, 1, 2]].forEach(([k, l, j]) => P[k] = off(L[l][j], k === 11 ? 5 : k === 12 ? -5 : k === 23 ? 3 : k === 24 ? -3 : 0)); P[31] = off(L[0][2], dir * 6); P[32] = off(L[1][2], dir * 6); p.pts = P; p.bones = { lines: [foot(a), foot(b), arm(a), arm(b), [[x + dir * 1.5 * u, neck - 9 * u], [x, neck + 6 * u], [x, hip]]] };
     c.fillStyle = p.skin; c.beginPath(); c.ellipse(x + dir * 1.5 * u, neck - 9 * u, 6.2 * u, 7.6 * u, 0, 0, 7); c.fill();
     c.fillStyle = p.leg; c.beginPath(); c.arc(x - dir * .8 * u, neck - 11 * u, 7 * u, Math.PI * (dir > 0 ? .75 : 1.02), Math.PI * (dir > 0 ? 1.98 : 2.25)); c.fill();
   }
@@ -33,7 +33,7 @@ const STREET = (() => {
     for (const p of walkers) {
       let way = t * p.speed + p.start, still = 0; const turn = 1500;
       if (p.stop) { const round = turn / p.speed + 7, q = ((t + p.start / p.speed) % round), mid = 700 / p.speed; way = q < mid ? q * p.speed : q < mid + 7 ? 700 : (q - 7) * p.speed; still = q >= mid && q < mid + 7 ? 1 : 0; }
-      const x = way % turn - 270; this.people.push({ get bones() { return p.bones; }, kind: 'person', sure: .62 + .35 * rnd(p.start), x: ((p.dir > 0 ? x : W - x) - p.size * .2) / W, y: (p.y - p.size) / H, w: p.size * .4 / W, h: p.size * 1.03 / H }); person(c, p.dir > 0 ? x : W - x, p.y, p.size, p, still ? .35 : way / (p.size * .098), p.dir);
+      const x = way % turn - 270; this.people.push({ get pts() { return p.pts; }, kind: 'person', sure: .62 + .35 * rnd(p.start), x: ((p.dir > 0 ? x : W - x) - p.size * .2) / W, y: (p.y - p.size) / H, w: p.size * .4 / W, h: p.size * 1.03 / H }); person(c, p.dir > 0 ? x : W - x, p.y, p.size, p, still ? .35 : way / (p.size * .098), p.dir);
     }
   } };
 })();

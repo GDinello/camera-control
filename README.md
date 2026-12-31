@@ -2,15 +2,17 @@
 
 A camera watches people pass by, and the picture answers slowly: slow time, echoes, trails, video feedback, melting, colour glitches, ripples, mirrors and machine vision. For a window on the street, or a party at home.
 
-Everything runs in your browser. No picture ever leaves your device, and the app never tells who somebody is.
+Everything runs in your browser. No picture or sound ever leaves your device, and the app never tells who somebody is.
 
 ## Using it
-- **Camera**, a **Film** of your own, or the **Made-up street** to try things out. Keep the camera still and stay out of the picture for the first three seconds: the app learns the empty scene and counts whatever differs from it as people.
+- **Camera**, a **Film** of your own, or the **Made-up street** to try things out. Keep the camera still and stay out of the picture for the first three seconds: the app learns the empty scene and counts whatever differs from it as people. It also recognizes people by their shape, so standing still doesn't hide them.
 - **Tiles**: drag one for its amount, press it to switch it on or off. Its settings appear beside the picture.
 - **Scenes** are ready mixtures. **Keep**, then a number, stores your own in this browser. **Surprise me** rolls one.
 - **Party** changes and morphs from look to look by itself, for hours.
-- **Record** saves a video, **Save picture** a PNG. Keys: F full screen, R record, S save picture, P party, D surprise.
-- **Squares** loads the machine's eyes the first time, about 21 MB.
+- **Music** listens to the room through the microphone and lets the effects move with it. Nothing is played or kept.
+- **When it sees** lets the street choose the look: four people, a dog, both hands up, or nobody at all.
+- **Machine vision**: squares with names (from serious to crazy), bones, cut-outs, threads, paths, close-ups, masks, and effects that grow with the crowd. It loads 15 to 35 MB the first time.
+- **Record** saves a video, **Save picture** a PNG. Keys: F full screen, R record, S save picture, P party, M music, D surprise.
 
 There is no strobe, and the brightness of the whole picture can't jump. Small spots can still flicker where somebody moves quickly.
 

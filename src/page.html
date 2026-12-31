@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Camera-control</title>
-<meta name="claude:search" content="A live camera picture of people passing by, treated slowly: echoes, time slices, trails, video feedback, melting, vanishing people, colour delay, broken blocks, ripples, mirrors, drawing, print dots, and machine vision squares that name what they see. Illustrated effect tiles, ready scenes, a party mode that morphs between them by itself, full screen and recording. A dark video art and glitch tool with orange, yellow and pink controls.">
+<meta name="claude:search" content="A live camera picture of people passing by, treated slowly: echoes, time slices, trails, video feedback, melting, vanishing people, colour delay, broken blocks, ripples, mirrors, drawing, print dots, and machine vision: squares that name what they see, bones, cut-outs, close-ups. It can react to music. Illustrated effect tiles, ready scenes, a party mode that morphs between them by itself, full screen and recording. A dark video art and glitch tool with orange, yellow and pink controls.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Instrument+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap">
 <style>
@@ -19,7 +19,7 @@ header{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px
 h1{font:800 27px/1 var(--title);margin:0 14px 0 0;letter-spacing:-.01em}h2{font:700 15px/1 var(--title);margin:0;color:var(--c)}
 #say{flex:1 1 220px;color:var(--soft);font-size:14px}#say.bad{color:#ffb199}#which{max-width:190px}
 main{display:grid;grid-template-columns:minmax(0,1fr) 436px;gap:16px;align-items:start}
-.left{grid-column:1;display:grid;gap:10px}#settings{grid-column:1;align-self:start}main>.right{grid-column:2;grid-row:1/3}main{grid-template-rows:auto 1fr}
+.left{grid-column:1;display:grid;gap:10px}#settings{grid-column:1;align-self:start}main>.right{grid-column:2;grid-row:1/4}main{grid-template-rows:auto auto 1fr}
 #stage{position:relative;background:var(--deep);border-radius:12px;overflow:hidden;display:grid;place-items:center;max-height:calc(100vh - 340px);max-height:calc(100dvh - 340px);aspect-ratio:var(--shape)}
 #stage.tall{aspect-ratio:auto;height:calc(100dvh - 340px)}
 #picture{display:block;width:100%;height:100%;object-fit:contain}
@@ -43,12 +43,12 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 436px;gap:16px;align-items
 .seg{display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end}.seg button{min-height:32px;padding:0 9px;font-size:13px;background:var(--bg)}.seg button[aria-pressed=true]{background:var(--c)}
 #scenes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}#scenes button{padding:4px 5px;min-height:42px;line-height:1.1;font-size:13px}
 #mine{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;flex:1}#mine button{padding:0;font-family:var(--num)}#mine .empty{color:#8d766b;border-style:dashed}#mine.keeping button{border-color:var(--hot)}
-#party{min-height:46px;display:flex;justify-content:space-between;align-items:center;font:700 16px var(--title)}#party b{font:500 13px var(--num)}
+.extra{grid-column:1;align-self:start;display:grid;gap:10px;--c:#d6ef62}#party,.switch{min-height:46px;display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;font:700 16px var(--title)}#hear{position:relative;flex:1;height:14px;border-radius:9px;background:var(--bg);overflow:hidden}#loud{height:100%;width:0;background:var(--c)}#gateline{position:absolute;top:0;bottom:0;width:2px;background:#fff}#hit{font:500 13px var(--num);padding:2px 9px;border-radius:9px;background:var(--bg);color:var(--soft)}#hit.lit{background:var(--c);color:#120b0a}.rule{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) 62px 38px;gap:7px;align-items:center;font-size:14px;color:var(--soft)}.rule b{font:500 12.5px var(--num);color:var(--c)}.rule button{padding:0}.rule select{width:100%;background-color:var(--bg)}#party b,.switch b{font:500 13px var(--num)}
 summary{cursor:pointer;font:700 15px var(--title);min-height:26px}details .controls{margin-top:8px}
 #meter{height:8px;border-radius:9px;background:var(--bg);overflow:hidden}#busy{height:100%;width:0;background:var(--hot)}
 label{display:flex;gap:6px;align-items:center;color:var(--soft);font-size:14px}
-@media(max-width:1000px){main{display:flex;flex-direction:column;align-items:stretch;gap:12px}main>.right{display:contents}#settings{order:1;align-self:stretch}#master,#master~*{order:2}.left{position:sticky;top:0;z-index:3;background:var(--bg);padding-block:6px}#stage{justify-self:center;width:100%}#stage{max-height:46dvh}#stage.tall{height:46dvh}}
-@media(max-width:480px){body{padding-inline:12px}.tiles{gap:5px}.tile{font-size:11.5px;padding-inline:5px}.tile canvas{width:calc(100% + 10px);margin-inline:-5px}.tile b{font-size:11.5px}h1{width:100%}#scenes{grid-template-columns:repeat(3,minmax(0,1fr))}#stage{max-height:38dvh}.tall#stage{height:38dvh}.left .row{gap:6px}.left button{padding:0 10px}label.opt{flex:1 1 40%;margin:0}.opt select{flex:1}}
+@media(max-width:1000px){main{display:flex;flex-direction:column;align-items:stretch;gap:12px}main>.right{display:contents}#settings{order:1;align-self:stretch}.extra{order:2;align-self:stretch}#master,#master~*{order:2}.left{position:sticky;top:0;z-index:3;background:var(--bg);padding-block:6px}#stage{justify-self:center;width:100%}#stage{max-height:46dvh}#stage.tall{height:46dvh}}
+@media(max-width:480px){body{padding-inline:12px}.tiles{gap:5px}.tile{font-size:11.5px;padding-inline:5px}.tile canvas{width:calc(100% + 10px);margin-inline:-5px}.tile b{font-size:11.5px}h1{width:100%}#scenes{grid-template-columns:repeat(3,minmax(0,1fr))}#stage{max-height:38dvh}.tall#stage{height:38dvh}.left .row{gap:6px}.left button{padding:0 10px}  .rule{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 34px}.rule span{display:none}.rule b{grid-row:2;grid-column:1/3}.rule b:empty{display:none}label.opt{flex:1 1 40%;margin:0}.opt select{flex:1}}
 @media(prefers-reduced-motion:no-preference){.tile canvas{transition:filter .2s}}
 </style>
 </head>
@@ -68,6 +68,8 @@ label{display:flex;gap:6px;align-items:center;color:var(--soft);font-size:14px}
 <label class="opt">Quality <select id="quality"><option value="light">Light</option><option value="normal">Normal</option><option value="high">High</option></select></label></div>
 </div>
 <section id="settings" class="panel"><h2 id="setname"></h2><p id="settip"></p><div id="sets" class="controls"></div></section>
+<section class="extra"><button id="music" class="switch" type="button"><span>Music: react to the sound in the room</span><b>off</b></button><div id="musicset" class="panel controls" hidden><div class="row" style="flex-wrap:nowrap"><div id="hear" title="What it hears. The line is the Gate."><div id="loud"></div><i id="gateline"></i></div><span id="hit">hit</span></div></div>
+<button id="watch" class="switch" type="button"><span>When it sees: the street chooses the look</span><b>off</b></button><div id="watchset" class="panel controls" hidden><p>The first line that is true wins, and stays for at least 20 seconds.</p><div id="rules" class="controls"></div><div class="row"><button id="addrule" type="button">Add one</button></div></div></section>
 <div class="right">
 <button id="party" type="button"><span>Party: change by itself</span><b id="left">off</b></button>
 <div id="partyset" class="panel controls" hidden></div>
@@ -77,11 +79,11 @@ label{display:flex;gap:6px;align-items:center;color:var(--soft);font-size:14px}
 <div id="master" class="controls"></div>
 <div class="row"><button id="bw" type="button">Black &amp; white</button><button id="mirror" type="button">Mirror</button><button id="alloff" type="button">All off</button></div>
 <details class="panel" id="finding"><summary>Finding the people</summary><div class="controls">
-<p>The app learns the empty scene, and whatever differs from it counts as people. Keep the camera still.</p>
+<p>By movement: whatever differs from the empty scene counts as people, so the camera has to stand still. By recognition: it knows what people look like, also when they stand still or the camera moves.</p>
 <div id="meter" title="How much of the picture is people"><div id="busy"></div></div>
 <div class="row"><button id="show" type="button">Show who is found</button><button id="learn" type="button">Learn the empty scene</button></div>
 <div id="deep" class="controls"></div></div></details>
-<p style="margin:0;color:var(--soft);font-size:13px">Drag a tile to set its amount, press it to switch it on or off. Keys: F full screen, R record, S save picture, P party, D surprise. Nothing is uploaded.</p>
+<p style="margin:0;color:var(--soft);font-size:13px">Drag a tile to set its amount, press it to switch it on or off. Keys: F full screen, R record, S save picture, P party, M music, D surprise. Nothing is uploaded, and the machine never tells who somebody is.</p>
 </div>
 </main>
 <script>{

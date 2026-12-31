@@ -25,14 +25,16 @@ void main(){vec2 p=(uv-.5)*fit;if(mirror>.5)p.x=-p.x;o=vec4(texture(raw,p+.5).rg
 small:`uniform sampler2D cam,prev;uniform vec2 px;
 void main(){float s=0.;for(int y=-2;y<=2;y++)for(int x=-2;x<=2;x++)s+=lum(texture(cam,uv+vec2(x,y)*px*1.2).rgb);o=vec4(s/25.,texture(prev,uv).r,0.,1.);}`,
 // the empty scene: creeps towards the camera in tiny steps, so passers-by leave no mark in it
-scene:`uniform sampler2D cam,prev;uniform float soft,stepsize;
-void main(){vec3 b=texture(prev,uv).rgb,d=texture(cam,uv).rgb-b;o=vec4(b+(soft>0.?d*soft:clamp(d*.5,-stepsize,stepsize)),1.);}`,
+// where people are recognized, nothing is learnt; where recognition says nobody, it learns quickly
+scene:`uniform sampler2D cam,prev,mask;uniform float soft,stepsize,known,first,quick;
+void main(){vec3 b=texture(prev,uv).rgb,d=texture(cam,uv).rgb-b;float who=first>.5?0.:smoothstep(.1,.5,texture(mask,uv).b)*known;o=vec4(b+(soft>0.?d*soft:known>.5&&quick>0.?d*quick:clamp(d*.5,-stepsize,stepsize))*(1.-who),1.);}`,
 // who is different from the empty scene
-mask:`uniform sampler2D cam,scene,prev;uniform vec2 px;uniform float limit,blend,ready;
+// r = people, g = found by movement, b = found by recognition. how: 0 movement, 1 recognition, 2 both
+mask:`uniform sampler2D cam,scene,prev,shapes;uniform vec2 px,fit;uniform float limit,blend,ready,mirror,how;
 void main(){vec3 d=vec3(0.);for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 q=uv+vec2(x,y)*px;d+=texture(cam,q).rgb-texture(scene,q).rgb;}
-d=abs(d)/9.;float m=smoothstep(limit,limit*1.7+.02,max(d.r,max(d.g,d.b)));float n=0.;
-for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++)n+=texture(prev,uv+vec2(x,y)*px).r;n/=9.;
-o=vec4(mix(n,m,blend)*ready,0.,0.,1.);}`,
+d=abs(d)/9.;float m=smoothstep(limit,limit*1.7+.02,max(d.r,max(d.g,d.b)));vec3 n=vec3(0.);vec2 p=(uv-.5)*fit;if(mirror>.5)p.x=-p.x;p+=.5;float k=how>.5?smoothstep(.25,.7,texture(shapes,vec2(p.x,1.-p.y)).r):0.;
+for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++)n+=texture(prev,uv+vec2(x,y)*px).rgb;n/=9.;
+float g=mix(n.g,m,blend)*ready,b=mix(n.b,k,blend);o=vec4(how<.5?g:how<1.5?b:max(g,b),g,b,1.);}`,
 // which way things move, in picture widths a second
 flow:`uniform sampler2D small,prev;uniform vec2 px;uniform float dt,fresh;
 void main(){vec2 f=vec2(0.);for(int y=-2;y<=2;y++)for(int x=-2;x<=2;x++)f+=texture(prev,uv+vec2(x,y)*px*1.5).rg;f/=25.;
@@ -59,10 +61,11 @@ trails:`uniform sampler2D now,prev;uniform float decay,look,t,dt;uniform vec2 wi
 void main(){vec4 p=wind==vec2(0.)?texture(prev,uv):texture(prev,uv-wind*dt);p.a*=decay;vec4 n=texture(now,uv);float m=smoothstep(.25,.75,n.a);
 vec3 c=n.rgb;if(look>.5&&look<1.5)c=hsv(t/8.,.85,.35+.9*lum(n.rgb));o=mix(p,vec4(c,1.),m);}`,
 // lays people, copies, stamps and trails over the scene
-mix:GLSL_PAST+`uniform sampler2D now,melt,trails,stay,scene;uniform float d1,d2,w,amelt,avanish,edge,atrails,tlook,astay,aecho,copies,apart,elook;uniform vec2 px;
+mix:GLSL_PAST+`uniform sampler2D now,melt,trails,stay,scene;uniform float d1,d2,w,amelt,avanish,edge,atrails,tlook,astay,aecho,copies,apart,elook,cut,behind,fill,t;uniform vec2 px;
 vec3 fire(float a){return clamp(vec3(a*2.4,a*a*1.7,pow(a,5.)*1.1),0.,1.);}
 void main(){vec4 s=texture(now,uv);if(amelt>0.)s=mix(s,texture(melt,uv),amelt*(1.-.6*smoothstep(.2,.7,s.a)));
-float who=s.a,seen=who*(1.-avanish);vec3 c=mix(s.rgb,texture(scene,uv).rgb,avanish*smoothstep(.05,.45,who));float a=seen;float front=1.-smoothstep(.2,.7,who)*(1.-avanish);
+float who=s.a,seen=who*(1.-avanish);vec3 c=mix(s.rgb,texture(scene,uv).rgb,avanish*smoothstep(.05,.45,who));float a=seen;
+if(cut>0.){vec3 z=behind<.5?vec3(.03,.02,.03):behind<1.5?vec3(.95,.93,.9):behind<2.5?hsv(t/60.+uv.y*.22+uv.x*.1,.75,.62):past(uv,min(6.,have*every*.8)).rgb*vec3(.55,.6,.9);float in_=smoothstep(.3,.62,who);c=mix(c,z,cut*(1.-in_));if(fill>.5)c=mix(c,fill<1.5?vec3(.97,.95,.92):fill<2.5?hsv(uv.x*.8+t/40.,.8,.4+.8*lum(s.rgb)):vec3(.03,.02,.03),cut*in_*(1.-avanish));}float front=1.-smoothstep(.2,.7,who)*(1.-avanish);
 if(astay>0.){vec4 q=texture(stay,uv);float k=q.a*astay*front;c=mix(c,q.rgb,k);a=max(a,k);}
 if(atrails>0.){vec4 q=texture(trails,uv);float k=q.a*atrails*front;
 if(tlook>1.5&&tlook<2.5)c=mix(c,1.-(1.-c)*(1.-fire(q.a)),atrails*front);else if(tlook>2.5)c*=1.-k*.93;else c=mix(c,q.rgb,k);a=max(a,k);}
@@ -79,9 +82,9 @@ if(drift>0.)f.rgb=clamp(hue(f.rgb,drift),0.,1.);
 if(look<.5)o=mix(x,f,k);else if(look<1.5)o=max(x,f*k);else if(look<2.5)o=vec4(min(x.rgb,1.-(1.-f.rgb)*k),max(x.a,f.a*k));
 else{float m=smoothstep(.02,.4,f.a)*k*(1.-smoothstep(.2,.7,x.a));o=vec4(mix(x.rgb,f.rgb,m),max(x.a,f.a*k));}}`,
 // rings on water: r = height, g = height before. Whoever moves pushes it.
-water:`uniform sampler2D prev,mask,maskold;uniform vec2 px;uniform float calm;
+water:`uniform sampler2D prev,mask,maskold;uniform vec2 px;uniform float calm,kick;
 void main(){vec2 s=texture(prev,uv).rg;float n=texture(prev,uv+vec2(px.x,0.)).r+texture(prev,uv-vec2(px.x,0.)).r+texture(prev,uv+vec2(0.,px.y)).r+texture(prev,uv-vec2(0.,px.y)).r;
-float v=(s.r-s.g)*.985+(n-4.*s.r)*.2,h=mix(s.r,n*.25,.06)*calm+v*calm;float d=0.;for(int y=-2;y<=2;y++)for(int x=-2;x<=2;x++){vec2 q=uv+vec2(x,y)*px*2.5;d+=texture(mask,q).r-texture(maskold,q).r;}h+=d*.0034;o=vec4(clamp(h,-2.,2.),s.r,0.,1.);}`,
+float v=(s.r-s.g)*.985+(n-4.*s.r)*.2,h=mix(s.r,n*.25,.06)*calm+v*calm;float d=0.;for(int y=-2;y<=2;y++)for(int x=-2;x<=2;x++){vec2 q=uv+vec2(x,y)*px*2.5;d+=texture(mask,q).r-texture(maskold,q).r;}h+=d*.0034;if(kick>0.)h-=smoothstep(.3,.8,texture(mask,uv).r)*kick*.35;o=vec4(clamp(h,-2.,2.),s.r,0.,1.);}`,
 shape:`uniform sampler2D pic,water;uniform float aripple,shine,akal,kind,pieces,turn,near,adrawn,ink,thick,don,adots,size,print,oon,aspect;uniform vec2 px,wpx;
 float ok(float on,float a){return on<.5?1.:on<1.5?smoothstep(.08,.45,a):1.-smoothstep(.08,.45,a);}
 float l(vec2 p){return lum(texture(pic,p).rgb);}
@@ -168,12 +171,15 @@ function makeEngine(canvas) {
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, over); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, what); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
     gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE); draw('paste', to, { over, much }); gl.disable(gl.BLEND);
   }
+  const shapes = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, shapes); smooth(gl.TEXTURE_2D); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 1, 1, 0, gl.RED, gl.UNSIGNED_BYTE, new Uint8Array(1));
+  function setShapes(m) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, shapes); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, m.w, m.h, 0, gl.RED, gl.UNSIGNED_BYTE, m.data); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); }
   let B = null, W = 0, H = 0, N = 0;
   function size(w, h, layers, share) { // new picture size: everything remembered starts again
     if (B) { for (const k in B) { const b = B[k]; if (b.layer) { gl.deleteTexture(b.tex); b.layer.forEach(f => gl.deleteFramebuffer(f.fb)); } else (b.all || [b]).forEach(q => { gl.deleteTexture(q.tex); gl.deleteFramebuffer(q.fb); }); } }
     W = canvas.width = w; H = canvas.height = h; N = layers;
     const long = Math.max(w, h), s = n => [Math.max(2, Math.round(w * n / long)), Math.max(2, Math.round(h * n / long))];
     B = { cam: target(w, h, BYTE), small: pair(...s(160), HALF), scene: pair(w, h, HALF), mask: pair(...s(320), HALF, true), flow: pair(...s(160), HALF), stay: pair(w, h, HALF), now: target(w, h, BYTE), melt: pair(w, h, HALF), trails: pair(w, h, HALF), mixed: target(w, h, BYTE), water: pair(...s(320), HALF), shape: target(w, h, BYTE), fb: pair(w, h, HALF), look: target(w, h, BYTE, true), guard: pair(1, 1, HALF), mean: target(1, 1, BYTE) };
+    B.mask.all.forEach(q => { gl.bindTexture(gl.TEXTURE_2D, q.tex); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, 0); }); // its small copies are only fresh when the average is taken
     const hw = Math.round(w * share), hh = Math.round(h * share), tex = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.RGBA8, hw, hh, N); smooth(gl.TEXTURE_2D_ARRAY);
     B.hist = { tex, layer: Array.from({ length: N }, (_, i) => { const fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, tex, 0, i); return { fb, w: hw, h: hh }; }) };
@@ -188,12 +194,13 @@ function makeEngine(canvas) {
     M.t = (M.t + dt) % 4096; M.frames++; const t = M.t, aspect = W / H;
     if (fresh) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, raw); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); }
     const sa = sw / sh, fit = sa > aspect ? [aspect / sa, 1] : [1, sa / aspect]; draw('crop', B.cam, { raw, fit, mirror: v.mirror });
+    const worn = sheet && sheet('camera', W, H, [[0, 1]], fit); if (worn) paste(worn, B.cam, 1); // masks sit on the camera picture itself, so every echo wears them too
     if (fresh) { B.small.swap(); draw('small', B.small.now, { cam: B.cam, prev: B.small.old, px: [1 / B.small.now.w, 1 / B.small.now.h] }); }
     // the empty scene
     M.boot -= dt; M.sceneWait += dt; const rate = .5 / v.forget;
-    if (M.boot > 0 || rate * M.sceneWait >= .002) { B.scene.swap(); draw('scene', B.scene.now, { cam: B.cam, prev: B.scene.old, soft: M.frames < 3 ? 1 : M.boot > 0 ? 1 - Math.exp(-M.sceneWait / .6) : 0, stepsize: rate * M.sceneWait }); M.sceneWait = 0; }
+    if (M.boot > 0 || rate * M.sceneWait >= .002) { B.scene.swap(); draw('scene', B.scene.now, { cam: B.cam, prev: B.scene.old, mask: B.mask.now, known: v.how > .5 ? 1 : 0, first: M.frames < 3 ? 1 : 0, quick: v.how === 1 ? 1 - Math.exp(-M.sceneWait / 3) : 0, soft: M.frames < 3 ? 1 : M.boot > 0 ? 1 - Math.exp(-M.sceneWait / .6) : 0, stepsize: rate * M.sceneWait }); M.sceneWait = 0; }
     const small = [1 / B.mask.now.w, 1 / B.mask.now.h];
-    B.mask.swap(); draw('mask', B.mask.now, { cam: B.cam, scene: B.scene.now, prev: B.mask.old, px: small, limit: v.limit, blend: 1 - Math.exp(-dt / .07), ready: Math.min(1, Math.max(0, -M.boot * 2)) });
+    B.mask.swap(); draw('mask', B.mask.now, { cam: B.cam, scene: B.scene.now, prev: B.mask.old, shapes, fit, mirror: v.mirror, how: v.how, px: small, limit: v.limit, blend: 1 - Math.exp(-dt / .07), ready: Math.min(1, Math.max(0, -M.boot * 2)) });
     B.flow.swap(); draw('flow', B.flow.now, { small: B.small.now, prev: B.flow.old, px: [1 / B.flow.now.w, 1 / B.flow.now.h], dt: Math.max(dt, .02), fresh: fresh ? 1 : 0 });
     // remember
     const every = v.memory / (N - 2); M.since += dt; let writes = 0;
@@ -209,18 +216,18 @@ function makeEngine(canvas) {
     const wipe = b => b.all.forEach(q => { gl.bindFramebuffer(gl.FRAMEBUFFER, q.fb); gl.clear(gl.COLOR_BUFFER_BIT); });
     // people who stay
     if (woke('stay')) { wipe(B.stay); M.press = .3; M.fade = 0; }
-    if (M.was.stay) { M.press -= dt; M.fade += dt / v['stay.fade']; const press = M.press <= 0; if (press || M.fade > .006) { B.stay.swap(); draw('stay', B.stay.now, { cam: B.cam, mask: B.mask.now, prev: B.stay.old, press: press ? 1 : 0, fade: M.fade }); M.fade = 0; if (press) M.press = v['stay.every']; } }
+    if (M.was.stay) { M.press -= dt; if (v.stamp) M.press = 0; M.fade += dt / v['stay.fade']; const press = M.press <= 0; if (press || M.fade > .006) { B.stay.swap(); draw('stay', B.stay.now, { cam: B.cam, mask: B.mask.now, prev: B.stay.old, press: press ? 1 : 0, fade: M.fade }); M.fade = 0; if (press) M.press = v['stay.every']; } }
     const melted = woke('melt');
     if (M.was.melt) { B.melt.swap(); draw('melt', B.melt.now, { now: B.now, flow: B.flow.now, prev: B.melt.old, dt, pull: v['melt.pull'], heal: melted ? 1 : 1 - Math.exp(-dt / v['melt.heal']) }); }
     if (woke('trails')) { wipe(B.trails); M.decay = 1; }
     if (M.was.trails) { M.decay *= Math.exp(-3 * dt / v['trails.length']); const d = M.decay < .99 ? M.decay : 1; if (d < 1) M.decay = 1; B.trails.swap(); draw('trails', B.trails.now, { now: B.now, prev: B.trails.old, decay: d, look: v['trails.look'], t, dt, wind: [v['trails.side'] * .25, v['trails.rise'] * .25] }); }
     const full = [1 / W, 1 / H];
-    draw('mix', B.mixed, { ...past, now: B.now, melt: B.melt.now, trails: B.trails.now, stay: B.stay.now, scene: B.scene.now, d1, d2, w, amelt: M.was.melt ? Math.min(1, v.melt * 1.4) : 0, avanish: v.vanish, edge: v['vanish.edge'], atrails: M.was.trails ? v.trails : 0, tlook: v['trails.look'], astay: M.was.stay ? v.stay : 0, aecho: v.echoes, copies: v['echoes.copies'], apart: v['echoes.apart'], elook: v['echoes.look'], px: small });
-    const squares = sheet && v.squares > 0 ? sheet(W, H, w > .999 ? [[d1, 1]] : [[d1, w], [d2, 1 - w]], fit) : null; if (squares && v['squares.place'] > .5) paste(squares, B.mixed, v.squares);
+    draw('mix', B.mixed, { ...past, now: B.now, melt: B.melt.now, trails: B.trails.now, stay: B.stay.now, scene: B.scene.now, d1, d2, w, amelt: M.was.melt ? Math.min(1, v.melt * 1.4) : 0, avanish: v.vanish, edge: v['vanish.edge'], atrails: M.was.trails ? v.trails : 0, tlook: v['trails.look'], astay: M.was.stay ? v.stay : 0, aecho: v.echoes, copies: v['echoes.copies'], apart: v['echoes.apart'], elook: v['echoes.look'], px: small, cut: v.cutouts, behind: v['cutouts.behind'], fill: v['cutouts.fill'], t });
+    const moments = w > .999 ? [[d1, 1]] : [[d1, w], [d2, 1 - w]], inside = sheet && sheet('glitch', W, H, moments, fit); if (inside) paste(inside, B.mixed, 1);
     const k = v.feedback > .002 ? Math.exp(-dt / (.05 + 5 * v.feedback ** 2)) : 0;
     B.fb.swap(); draw('feedback', B.fb.now, { pic: B.mixed, prev: B.fb.old, k, look: v['feedback.look'], zoom: Math.exp(v['feedback.zoom'] * dt * .5), turn: v['feedback.turn'] * dt * .5, drift: v['feedback.drift'] * dt * 2.5, slide: [v['feedback.side'] * dt * .25, 0], aspect });
-    if (woke('ripples')) { wipe(B.water); M.wave = 0; }
-    if (M.was.ripples) { M.wave += dt; if (M.wave > .03) { M.wave = Math.min(.03, M.wave - .033); B.water.swap(); draw('water', B.water.now, { prev: B.water.old, mask: B.mask.now, maskold: B.mask.old, px: [1 / B.water.now.w, 1 / B.water.now.h], calm: Math.exp(-.033 * 3 / v['ripples.calm']) }); } }
+    if (woke('ripples')) { wipe(B.water); M.wave = 0; } if (v.kick) M.kick = v.kick;
+    if (M.was.ripples) { M.wave += dt; if (M.wave > .03) { M.wave = Math.min(.03, M.wave - .033); B.water.swap(); draw('water', B.water.now, { prev: B.water.old, mask: B.mask.now, maskold: B.mask.old, px: [1 / B.water.now.w, 1 / B.water.now.h], calm: Math.exp(-.033 * 3 / v['ripples.calm']), kick: M.kick || 0 }); M.kick = 0; } }
     let pic = B.fb.now;
     if (v.ripples + v.mirrors + v.drawn + v.dots > 0) {
       M.turn = ((M.turn || 0) + dt * v['mirrors.turn'] * .5) % (2 * Math.PI); pic = B.shape;
@@ -228,14 +235,14 @@ function makeEngine(canvas) {
     }
     const breath = Math.sin(2 * Math.PI * (M.breath = ((M.breath || 0) + dt / Math.max(4, v['pulse.breath'])) % 1));
     draw('look', B.look, { ...past, pic, blocks: v.blocks, size: v['blocks.size'], steps: M.steps = (M.steps + dt / Math.max(1, v['blocks.every'])) % 4096, tint: v['blocks.tint'], old: v['blocks.old'], bon: v['blocks.on'], acid: v.acid, pal: v['acid.colours'], bands: v['acid.bands'], flowed: M.flowed = (M.flowed + dt * Math.min(.12, v['acid.flow'] * .12)) % 20, aon: v['acid.on'], dark: Math.max(0, breath) * .72 * v.pulse, light: Math.max(0, -breath) * .8 * v.pulse, bw: v.bw, aspect, memory: got });
-    if (squares && v['squares.place'] <= .5) paste(squares, B.look, v.squares);
+    const above = sheet && sheet('top', W, H, moments, fit); if (above) paste(above, B.look, 1);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, B.look.tex); gl.generateMipmap(gl.TEXTURE_2D);
     B.guard.swap(); draw('guard', B.guard.now, { pic: B.look, prev: B.guard.old, most: .5 * dt });
     draw('final', null, { pic: B.look, guard: B.guard.now, mask: B.mask.now, show: v.show, t });
     if (M.frames % 12 === 0) { // how much of the picture moves; when nearly all of it does, the light changed: learn the scene again
-      gl.bindTexture(gl.TEXTURE_2D, B.mask.now.tex); gl.generateMipmap(gl.TEXTURE_2D); draw('mean', B.mean, { pic: B.mask.now });
-      const px = new Uint8Array(4); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); M.busy = px[0] / 255; M.big = M.busy > .7 ? M.big + 12 * dt : 0; if (M.big > 4) { M.big = 0; M.boot = 2.5; }
+      gl.bindTexture(gl.TEXTURE_2D, B.mask.now.tex); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, 1000); gl.generateMipmap(gl.TEXTURE_2D); draw('mean', B.mean, { pic: B.mask.now }); gl.bindTexture(gl.TEXTURE_2D, B.mask.now.tex); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, 0);
+      const px = new Uint8Array(4); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); M.busy = px[0] / 255; M.big = px[1] > 178 ? M.big + 12 * dt : 0; if (M.big > 4) { M.big = 0; M.boot = 2.5; }
     }
   }
-  return { gl, frame, size, state: M, learn() { M.boot = 3; }, forget() { M.have = 0; M.since = 1e9; M.boot = 3; M.frames = 0; M.was = {}; }, float: !!FLOAT };
+  return { gl, frame, setShapes, size, state: M, learn() { M.boot = 3; }, forget() { M.have = 0; M.since = 1e9; M.boot = 3; M.frames = 0; M.was = {}; }, float: !!FLOAT };
 }
