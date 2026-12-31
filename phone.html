@@ -17,7 +17,7 @@ video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;background:
 button{font:600 17px "Instrument Sans",system-ui,sans-serif;color:var(--ink);background:var(--panel);border:1.5px solid var(--line);border-radius:12px;min-height:52px;padding:0 20px;touch-action:manipulation}
 #go{background:var(--hot);border-color:var(--hot);color:#1b0f0b;width:100%}
 #live{position:relative;display:grid;gap:10px}#live .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-#state{justify-self:start;background:#17100fe0;border:1.5px solid var(--line);border-radius:12px;padding:9px 14px;margin:0}#state.on{background:var(--hot);border-color:var(--hot);color:#1b0f0b;font-weight:600}
+#state{justify-self:start;background:#17100fe0;border:1.5px solid var(--line);border-radius:12px;padding:9px 14px;margin:0}#why{background:#17100fe0;border-radius:12px;padding:9px 14px;margin:0;font-size:14px;color:var(--soft)}#state.on{background:var(--hot);border-color:var(--hot);color:#1b0f0b;font-weight:600}
 </style>
 </head>
 <body>
@@ -27,8 +27,9 @@ button{font:600 17px "Instrument Sans",system-ui,sans-serif;color:var(--ink);bac
 <p id="note" role="alert" hidden></p>
 <button id="go" type="button">Start my camera</button></section>
 <video id="me" playsinline muted autoplay hidden></video>
-<section id="live" hidden><p id="state" role="status">Connecting…</p><div class="row"><button id="flip" type="button">Turn camera</button><button id="stop" type="button">Stop</button></div></section>
+<section id="live" hidden><p id="state" role="status">Connecting…</p><p id="why" hidden></p><div class="row"><button id="flip" type="button">Turn camera</button><button id="stop" type="button">Stop</button></div></section>
 <script src="phones/peerjs.min.js"></script>
+<script src="phones/ways.js"></script>
 <script>
 const $ = q => document.getElementById(q), host = location.hash.slice(1), good = /^cc-[a-z2-9]{16}$/.test(host);
 let stream = null, peer = null, call = null, conn = null, on = false, back = true, timer = 0, tries = 0, heard = 0, lock = null, turning = false;
@@ -45,13 +46,13 @@ function end(text) { on = false; clearTimeout(timer); try { conn?.send({ bye: 1 
 $('stop').onclick = () => end('Stopped. Your camera is off.');
 function again(text) { if (!on) return; state(text); clearTimeout(timer); timer = setTimeout(join, Math.min(15, 2 + tries++ * 2) * 1000); }
 function join() {
-  if (!on) return; clearTimeout(timer); const old = peer; peer = null; old?.destroy(); heard = 0; const p = peer = new Peer({ debug: 0, ...(self.PEERAT || {}) }), mine = () => p === peer && on;
+  if (!on) return; clearTimeout(timer); const old = peer; peer = null; old?.destroy(); heard = 0; const p = peer = new Peer({ debug: 0, config: WAYS.config, ...(self.PEERAT || {}) }), mine = () => p === peer && on;
   p.on('open', () => { if (!mine()) return; conn = p.connect(host, { reliable: true, metadata: { phone: token } });
-    conn.on('data', m => { if (!mine() || !m) return; heard = 1; clearTimeout(timer); tries = 0; if (m.bye) end('The screen has let your camera go. Thank you!'); else if (m.no) end('Six phones are connected already. Try again later.'); else state(m.on ? 'You are on the screen now' : 'Connected as phone ' + m.n + '. Another phone is showing.', m.on); });
+    conn.on('data', m => { if (!mine() || !m) return; heard = 1; $('why').hidden = true; clearTimeout(timer); tries = 0; if (m.bye) end('The screen has let your camera go. Thank you!'); else if (m.no) end('Six phones are connected already. Try again later.'); else state(m.on ? 'You are on the screen now' : 'Connected as phone ' + m.n + '. Another phone is showing.', m.on); });
     conn.on('open', () => { if (!mine()) return; call = p.call(host, stream, { metadata: { phone: token } }); call.on('close', () => mine() && again('Connection lost. Trying again…')); const pc = call.peerConnection; pc?.addEventListener('connectionstatechange', () => { if (pc.connectionState === 'connected') { const s = pc.getSenders().find(s => s.track); try { const q = s.getParameters(); if (q.encodings?.length) { q.encodings[0].maxBitrate = 3e6; s.setParameters(q).catch(() => {}); } } catch (e) {} } if (pc.connectionState === 'failed' && mine()) again('Connection lost. Trying again…'); }); });
     conn.on('close', () => mine() && again('Connection lost. Trying again…')); });
   p.on('error', e => { if (!mine()) return; again(e.type === 'peer-unavailable' ? 'The screen is not there right now. Trying again…' : 'No way through yet. Trying again…'); });
-  clearTimeout(timer); timer = setTimeout(() => { if (mine() && !heard) again('No way through yet. Join the same Wi-Fi as the screen: scan the first code, if one is shown. Trying again…'); }, 15000);
+  clearTimeout(timer); timer = setTimeout(async () => { if (!mine() || heard) return; const d = await WAYS.tell(conn?.peerConnection); if (!mine() || heard) return; $('why').hidden = false; $('why').textContent = 'The screen was found, but the two devices can’t reach each other. Check that both are in the same Wi-Fi, that no VPN is on, and that it is not a guest network that keeps devices apart. On a Mac, the browser needs System Settings > Privacy & Security > Local Network. (' + d + ')'; again('No way through yet. Trying again…'); }, 20000);
 }
 async function swap() { if (turning) return; turning = true; try { stream.getTracks().forEach(t => t.stop()); const s = await eye(); if (!on) { s.getTracks().forEach(t => t.stop()); return; } stream = s; await call?.peerConnection?.getSenders().find(q => q.track?.kind === 'video' || !q.track)?.replaceTrack(s.getVideoTracks()[0]); } catch (e) { state('The camera did not start (' + e.name + '). Press Turn camera again.'); } finally { turning = false; } }
 $('flip').onclick = () => { back = !back; swap(); };

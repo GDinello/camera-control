@@ -2,34 +2,36 @@
 // PeerJS and its public server only help the two find each other; pictures don't stay there. Everything here is off until Phones is pressed.
 const PHONES = (() => {
   const MOST = 6, sheet = document.createElement('canvas'), x = sheet.getContext('2d'), dim = document.createElement('canvas'), dx = dim.getContext('2d'); dim.width = dim.height = 24; sheet.width = 1280; sheet.height = 720;
-  let peer = null, id = '', list = [], open = false, tell = () => {}, changed = () => {}, tries = 0, timer = 0, now = null, was = null, k = 1, turn = 0, key = '', settle = 0, libs = null;
+  let peer = null, id = '', list = [], open = false, tell = () => {}, changed = () => {}, tries = 0, timer = 0, now = null, was = null, k = 1, turn = 0, key = '', settle = 0, libs = null, trouble = '';
   const load = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('a part of the page could not be loaded')); document.head.append(s); });
   const fresh = () => 'cc-' + [...crypto.getRandomValues(new Uint8Array(16))].map(n => 'abcdefghjkmnpqrstuvwxyz23456789'[n % 31]).join('');
   const live = () => list.filter(q => q.ready && !q.away);
   const send = (q, m) => { try { if (q.conn?.open) q.conn.send(m); } catch (e) {} };
-  function link() { const u = new URL('phone.html', location.href.split('#')[0]); u.search = ''; u.hash = id; return u.href; }
+  function link() { const u = new URL('phone.html', location.href.split('#')[0]); u.search = '3'; u.hash = id; return u.href; }
   // what a phone understands as "join this Wi-Fi"; signs with a meaning of their own get a \ in front
   const wifi = (name, pass) => { const e = s => s.replace(/([\\;,:"])/g, '\\$1'); return name ? 'WIFI:T:' + (pass ? 'WPA' : 'nopass') + ';S:' + e(name) + ';' + (pass ? 'P:' + e(pass) + ';' : '') + ';' : ''; };
   function code(c, text) { qrcode.stringToBytes = s => [...new TextEncoder().encode(s)]; const q = qrcode(0, 'M'); q.addData(text || link(), 'Byte'); q.make(); const n = q.getModuleCount(), s = 8, g = c.getContext('2d'); c.width = c.height = (n + 8) * s; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#000'; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (q.isDark(i, j)) g.fillRect((j + 4) * s, (i + 4) * s, s, s); }
   async function start(say, change) {
-    tell = say; changed = change; if (open) return; open = true; libs = libs || Promise.all([load('phones/peerjs.min.js'), load('phones/qrcode.js')]);
-    try { await libs; } catch (e) { libs = null; open = false; throw e; } if (!open) return;
+    tell = say; changed = change; if (open) return; open = true; libs = libs || Promise.all([load('phones/peerjs.min.js'), load('phones/qrcode.js'), load('phones/ways.js')]);
+    try { await libs; await meet(); } catch (e) { libs = null; open = false; throw e; } if (!open) return;
     try { id = sessionStorage.getItem('camera-control-code') || ''; } catch (e) {} if (!/^cc-[a-z2-9]{16}$/.test(id)) id = fresh(); tries = 0; join();
   }
   function join() { // meet the go-between; phones already here stay here even if it goes away
     if (!open) return; try { sessionStorage.setItem('camera-control-code', id); } catch (e) {} if (peer) { const p = peer; peer = null; p.destroy(); }
-    const p = peer = new Peer(id, { debug: 0, ...(self.PEERAT || {}) }), again = () => { if (p !== peer || !open) return; clearTimeout(timer); timer = setTimeout(() => { if (p !== peer) return; if (p.destroyed) { list = list.filter(q => { if (q.call?.open) return true; q.video.srcObject = null; return false; }); join(); } else if (p.disconnected) p.reconnect(); }, Math.min(30, 2 * 2 ** tries++) * 1000); };
+    const p = peer = new Peer(id, { debug: 0, config: WAYS.config, ...(self.PEERAT || {}) }), again = () => { if (p !== peer || !open) return; clearTimeout(timer); timer = setTimeout(() => { if (p !== peer) return; if (p.destroyed) { list = list.filter(q => { if (q.call?.open) return true; q.video.srcObject = null; return false; }); join(); } else if (p.disconnected) p.reconnect(); }, Math.min(30, 2 * 2 ** tries++) * 1000); };
     p.on('open', () => { tries = 0; changed(); }); p.on('disconnected', () => { changed(); again(); });
     p.on('error', e => { if (p !== peer) return; if (e.type === 'unavailable-id') { if (tries > 4) id = fresh(); } else if (e.type === 'browser-incompatible') tell('This browser can’t receive phones.', 1); else if (/network|server|socket/.test(e.type) && !live().length) tell('The service that helps phones find this page does not answer. Trying again by itself.', 1); again(); changed(); });
-    p.on('connection', c => { c.on('open', () => { const q = list.find(q => q.token === c.metadata?.phone); if (q) { q.conn = c; told = ''; } else c.waiting = true; waiting.set(c.metadata?.phone, c); }); c.on('data', m => { const q = list.find(q => q.conn === c); if (q && m?.bye) drop(q); }); });
+    p.on('connection', c => { setTimeout(async () => { if (p !== peer || c.open || live().length || !c.peerConnection) return; trouble = await WAYS.tell(c.peerConnection); changed(); }, 9000); c.on('open', () => { trouble = ''; const q = list.find(q => q.token === c.metadata?.phone); if (q) { q.conn = c; told = ''; } else c.waiting = true; waiting.set(c.metadata?.phone, c); }); c.on('data', m => { const q = list.find(q => q.conn === c); if (q && m?.bye) drop(q); }); });
     p.on('call', c => { const token = String(c.metadata?.phone || c.peer).slice(0, 40); let q = list.find(q => q.token === token);
       if (!q && list.length >= MOST) { const w = waiting.get(token); try { w?.send({ no: 'full' }); } catch (e) {} c.close(); return; }
       if (!q) { const used = list.map(q => q.n); let n = 1; while (used.includes(n)) n++; const v = document.createElement('video'); v.muted = v.playsInline = v.autoplay = true; q = { token, n, video: v, ready: false, away: false, at: -1, moved: performance.now(), a: 0 }; list.push(q); list.sort((a, b) => a.n - b.n); } else if (q.call && q.call !== c) { const old = q.call; q.call = null; old.close(); }
       q.call = c; q.conn = waiting.get(token) || q.conn; q.moved = performance.now(); c.answer(); c.on('stream', s => { if (q.call !== c || q.video.srcObject === s) return; q.video.srcObject = s; q.video.play().catch(() => {}); }); c.on('close', () => { if (q.call === c) drop(q, true); }); c.on('error', () => { if (q.call === c) drop(q, true); }); changed(); });
   }
   const waiting = new Map(); let told = '';
+  // with leave to use a camera, a browser shows its address in the home network instead of hiding it, and the two meet more easily
+  async function meet() { try { const p = await navigator.permissions.query({ name: 'camera' }); if (p.state === 'granted') return; } catch (e) {} try { (await navigator.mediaDevices.getUserMedia({ video: true })).getTracks().forEach(t => t.stop()); } catch (e) {} }
   function drop(q, quiet) { if (!quiet) send(q, { bye: 1 }); list = list.filter(o => o !== q); waiting.delete(q.token); const c = q.call, d = q.conn; q.call = null; setTimeout(() => { c?.close(); d?.close(); q.video.srcObject = null; }, quiet ? 0 : 300); if (was === q) was = null; if (now === q) { now = null; } changed(); }
-  function stop() { open = false; clearTimeout(timer); [...list].forEach(q => drop(q)); const p = peer; peer = null; setTimeout(() => p?.destroy(), 500); now = was = null; }
+  function stop() { open = false; trouble = ''; clearTimeout(timer); [...list].forEach(q => drop(q)); const p = peer; peer = null; setTimeout(() => p?.destroy(), 500); now = was = null; }
   function renew() { [...list].forEach(q => drop(q)); waiting.clear(); id = fresh(); tries = 0; setTimeout(join, 400); } // the old code stops working
   function pick(q) { if (!q || q === now) return; was = now; now = q; k = was ? 0 : 1; turn = 0; }
   function put(v, X, Y, W, H) { // fills its place; a picture of a very different shape stands whole before a blurred copy of itself
@@ -53,5 +55,5 @@ const PHONES = (() => {
     else { if (was && k < 1) put(was.video, 0, 0, W, H); if (now) { x.globalAlpha = was ? k * k * (3 - 2 * k) : 1; put(now.video, 0, 0, W, H); x.globalAlpha = 1; } }
     return [true, cut];
   }
-  return { start, stop, draw, pick, drop, renew, code, wifi, link, sheet, live, get list() { return list; }, get now() { return now; }, get ready() { return !!peer?.open; }, get open() { return open; }, shape(S) { const l = live(), v = l.length === 1 ? l[0].video : null; return v?.videoWidth ? Math.max(.5, Math.min(2, v.videoWidth / v.videoHeight)) : 16 / 9; } };
+  return { start, stop, draw, pick, drop, renew, code, wifi, link, sheet, live, get list() { return list; }, get now() { return now; }, get ready() { return !!peer?.open; }, get open() { return open; }, get trouble() { return trouble; }, shape(S) { const l = live(), v = l.length === 1 ? l[0].video : null; return v?.videoWidth ? Math.max(.5, Math.min(2, v.videoWidth / v.videoHeight)) : 16 / 9; } };
 })();
