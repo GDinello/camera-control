@@ -63,3 +63,9 @@ With Music on, every hit moves the people themselves, also when no effect is on.
 ## Masks: faces that match
 
 **Masks** turns everybody into a creature of their own (drawn in `faces.js`) that makes the face its person makes: happy, in love (a kiss, or two heads together), sad, angry, surprised, neutral, silly (a wink), sleepy, sly, laughing, starry-eyed, shouting, scared, disgusted, thinking (looking up) or with the lips zipped. Now and then it does what it wants: cool, dizzy, sick, melting, drunk, listening to music, dead or a robot. MediaPipe Face Landmarker (3.7 MB more) reads expressions, not feelings, on the device. The app learns each resting face, and every other look is a close one, for faces across the room. In Party, Squares and Masks are fully on or off.
+
+## The whole song
+
+- **The drop** (`song` in hears.js): when the bass has gone for a while but the music goes on, the picture gets slow, dark and pale; when the bass comes back, everybody bursts (shader `drop`). At most once in eight seconds.
+- **Instruments**: bass moves the bodies, the snare cuts the picture, hi-hats make sparks, voices open the masks' mouths. Without an audible bass, every hit moves the people.
+- **Best dancer** (star.js): compares a tiny copy of the picture with the one before and gives the crown to whoever moves most in time. Nothing is kept and nobody is recognized.

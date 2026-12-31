@@ -112,6 +112,18 @@ o=vec4(c,al);}`,
 // more moves for the music. Here people are taken out of the picture (the empty room is behind them) and put back in another way.
 // kind: 0 slices 1 pieces 2 statues 3 rewind 4 jelly 5 jump 6 little army 7 big pixels 8 flower 9 the room bends 10 swap sides 11 stage light
 // k: the push of the hit, 0..1. much: how wild. show: fades a move in and out. ago: seconds since the last beats
+drop:`uniform sampler2D pic,now;uniform float calm,boom,run,cut,seed,aspect,n;uniform vec4 hub,a[6];
+// the song as a whole. calm: a break, the picture gets quiet. boom, run: the drop, everybody bursts out of themselves. cut: the snare slices the picture
+float rnd(float x){return fract(sin(x*91.7+seed*13.1)*4375.85);}
+float who(vec2 p){return p.x<0.||p.y<0.||p.x>1.||p.y>1.?0.:smoothstep(.3,.65,texture(now,p).a);}
+void main(){vec2 p=uv,m=hub.xy+hub.zw*vec2(.5,.5);if(cut>0.){float b=floor(p.y*7.+rnd(1.)*.9),r=rnd(b+2.);if(r>.45)p.x=clamp(p.x+(r>.72?1.:-1.)*cut*(.05+.09*rnd(b+20.)),0.,1.);}
+vec2 e=(p-m)*vec2(aspect,1.);float d=length(e),w=0.;vec2 q=p;if(boom>0.){w=exp(-pow((d-run*.9)/.11,2.))*boom;q=clamp(p-e/max(d,.001)/vec2(aspect,1.)*w*.09,0.,1.);}
+vec4 s=texture(pic,q);vec3 c=s.rgb;float al=s.a;
+if(boom>0.){float me=who(p);c.r=mix(c.r,texture(pic,clamp(q+vec2(w*.012,0.),0.,1.)).r,step(.001,w));c.b=mix(c.b,texture(pic,clamp(q-vec2(w*.012,0.),0.,1.)).b,step(.001,w));
+for(int r=3;r>=1;r--)for(int i=0;i<6;i++){if(float(i)>=n)break;vec2 h=a[i].xy+a[i].zw*vec2(.5,.45);float g=1.+run*float(r)*1.1;vec2 z=h+(p-h)/g,b=abs(z-a[i].xy-a[i].zw*.5)/a[i].zw;float bx=1.-smoothstep(.5,.62,max(b.x,b.y));if(bx<=0.)continue;float k=bx*who(z)*(1.-me)*min(1.,boom*1.5)*(.8-.15*float(r));vec3 t=texture(pic,z).rgb;c=mix(c,mix(t,hsv(float(r)*.17+float(i)*.13-.1,.8,.35+.9*lum(t)),.6),k);al=max(al,k);}
+float ray=0.;for(int i=1;i<=14;i++)ray+=who(m+(p-m)*(1.-float(i)/15.*.8));c+=mix(vec3(1.,.55,.2),vec3(1.,.3,.55),.5+.5*sin(atan(e.y,e.x)*9.))*ray/14.*boom*.4*(1.-me)*smoothstep(1.1,.1,d);}
+if(calm>0.){float far=smoothstep(.15,1.,length((p-m)*vec2(aspect,1.)));c=mix(c,vec3(lum(c))*vec3(.86,.93,1.08),calm*.78);c*=1.-calm*(.12+.5*far);}
+o=vec4(c,al);}`,
 moves:GLSL_PAST+`uniform sampler2D pic,now,scene;uniform float kind,k,much,show,side,seed,run,flip,aspect,n;uniform vec4 a[6],ago,hub;uniform vec2 px;
 float dice(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float who(vec2 p){return p.x<0.||p.y<0.||p.x>1.||p.y>1.?0.:smoothstep(.3,.65,texture(now,p).a);}
@@ -256,7 +268,7 @@ function makeEngine(canvas) {
     if (B) { for (const k in B) { const b = B[k]; if (b.layer) { gl.deleteTexture(b.tex); b.layer.forEach(f => gl.deleteFramebuffer(f.fb)); } else (b.all || [b]).forEach(q => { gl.deleteTexture(q.tex); gl.deleteFramebuffer(q.fb); }); } }
     W = canvas.width = w; H = canvas.height = h; N = layers;
     const long = Math.max(w, h), s = n => [Math.max(2, Math.round(w * n / long)), Math.max(2, Math.round(h * n / long))];
-    B = { cam: target(w, h, BYTE), worn: target(w, h, BYTE), peek: target(...s(320), BYTE), small: pair(...s(160), HALF), scene: pair(w, h, HALF), still: pair(...s(320), HALF), known: target(...s(320), HALF, true), empty: target(w, h, BYTE), mask: pair(...s(320), HALF, true), flow: pair(...s(160), HALF), stay: pair(w, h, HALF), now: target(w, h, BYTE), melt: pair(w, h, HALF), mosh: pair(w, h, BYTE), trails: pair(w, h, HALF), mixed: target(w, h, BYTE), dance: target(w, h, BYTE), moves: target(w, h, BYTE), water: pair(...s(320), HALF), shape: target(w, h, BYTE), fb: pair(w, h, HALF), look: target(w, h, BYTE, true), guard: pair(1, 1, HALF), mean: target(1, 1, BYTE) };
+    B = { cam: target(w, h, BYTE), worn: target(w, h, BYTE), peek: target(...s(320), BYTE), small: pair(...s(160), HALF), scene: pair(w, h, HALF), still: pair(...s(320), HALF), known: target(...s(320), HALF, true), empty: target(w, h, BYTE), mask: pair(...s(320), HALF, true), flow: pair(...s(160), HALF), stay: pair(w, h, HALF), now: target(w, h, BYTE), melt: pair(w, h, HALF), mosh: pair(w, h, BYTE), trails: pair(w, h, HALF), mixed: target(w, h, BYTE), dance: target(w, h, BYTE), moves: target(w, h, BYTE), drop: target(w, h, BYTE), water: pair(...s(320), HALF), shape: target(w, h, BYTE), fb: pair(w, h, HALF), look: target(w, h, BYTE, true), guard: pair(1, 1, HALF), mean: target(1, 1, BYTE) };
     B.mask.all.forEach(q => { gl.bindTexture(gl.TEXTURE_2D, q.tex); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, 0); }); // its small copies are only fresh when the average is taken
     const hw = Math.round(w * share), hh = Math.round(h * share), tex = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.RGBA8, hw, hh, N); smooth(gl.TEXTURE_2D_ARRAY);
@@ -314,8 +326,9 @@ function makeEngine(canvas) {
     const D = v.dance, danced = D && D.on, moved = D && D.show > 0; let played = B.mixed;
     if (moved) draw('moves', played = B.moves, { ...past, pic: B.mixed, now: B.now, scene: B.empty, kind: D.kind, k: D.push, much: D.much, show: D.show * D.show * (3 - 2 * D.show), side: D.side, seed: D.seed, run: D.since, flip: D.flip, aspect, n: D.n, px: small, 'a[0]': D.a, ago: D.ago, hub: D.hub });
     if (danced) draw('dance', B.dance, { pic: played, now: B.now, two: D.two, drag: D.drag, grow: D.grow, wave: D.wave, run: D.run, side: D.side, lift: D.lift, tone: D.tone, tint: D.tint, punch: D.punch, aspect, n: D.n, 'a[0]': D.a });
+    const Q = v.drop; if (danced) played = B.dance; if (Q) { draw('drop', B.drop, { pic: played, now: B.now, calm: Q.calm, boom: Q.boom, run: Q.run, cut: Q.cut, seed: Q.seed, aspect, hub: D.hub, n: D.n, 'a[0]': D.a }); played = B.drop; }
     const k = v.feedback > .002 ? Math.exp(-dt / (.05 + 5 * v.feedback ** 2)) : 0;
-    B.fb.swap(); draw('feedback', B.fb.now, { pic: danced ? B.dance : played, prev: B.fb.old, k, look: v['feedback.look'], zoom: Math.exp(v['feedback.zoom'] * dt * .5), turn: v['feedback.turn'] * dt * .5, drift: v['feedback.drift'] * dt * 2.5, slide: [v['feedback.side'] * dt * .25, 0], aspect });
+    B.fb.swap(); draw('feedback', B.fb.now, { pic: played, prev: B.fb.old, k, look: v['feedback.look'], zoom: Math.exp(v['feedback.zoom'] * dt * .5), turn: v['feedback.turn'] * dt * .5, drift: v['feedback.drift'] * dt * 2.5, slide: [v['feedback.side'] * dt * .25, 0], aspect });
     if (woke('ripples')) { wipe(B.water); M.wave = 0; } if (v.kick) M.kick = v.kick;
     if (M.was.ripples) { M.wave += dt; if (M.wave > .03) { M.wave = Math.min(.03, M.wave - .033); B.water.swap(); draw('water', B.water.now, { prev: B.water.old, mask: B.mask.now, maskold: B.mask.old, px: [1 / B.water.now.w, 1 / B.water.now.h], calm: Math.exp(-.033 * 3 / v['ripples.calm']), kick: M.kick || 0 }); M.kick = 0; } }
     let pic = B.fb.now;
