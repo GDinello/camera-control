@@ -53,5 +53,5 @@ The old picture stays and the measured movement pushes it around in blocks, by w
 
 ## Gentle party, phones in the corner
 
-- **Effects at most** (30 % at first) limits what Party chooses. Only hits of the music may jump above it, and what covers the whole picture rises slowly. Machine vision set to "Stays as I set it" and the last minute of Midnight are not limited.
+- **Effects at most** (30 % at first) limits what Party chooses. **Traces at most** (70 % at first) is the higher limit for Trails, Melt, Vanish and Datamosh. Only hits of the music may jump above it, and what covers the whole picture rises slowly. Machine vision set to "Stays as I set it" and the last minute of Midnight are not limited.
 - **Phones** is the small QR code in the top right corner. Press it to unfold the large code, the Wi-Fi and the list of phones. Folding it keeps the phones connected; "Switch off" disconnects them.
