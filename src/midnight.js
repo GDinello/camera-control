@@ -1,10 +1,11 @@
 // Midnight: the last minute counts down in the picture while the effects grow wilder; at twelve everybody bursts into slow sparks.
 // It goes by the clock of this device. A try-out runs the last twenty seconds at once.
 const MIDNIGHT = (() => {
-  let sparks = [], next = 0, trial = 0, shownFor = -1; const AFTER = 75, small = document.createElement('canvas'), sc = small.getContext('2d', { willReadFrequently: true }), ease = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
-  const target = (hhmm, from = Date.now()) => { const [h, m] = hhmm.split(':').map(Number), d = new Date(from); d.setHours(h, m, 0, 0); if (d.getTime() < from - 1000 * AFTER) d.setDate(d.getDate() + 1); return d.getTime(); };
+  let sparks = [], next = 0, trial = 0, shift = 0; const AFTER = 75, small = document.createElement('canvas'), sc = small.getContext('2d', { willReadFrequently: true }), ease = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+  const clock = () => Date.now() + shift, year = t => new Date(t + 182 * 864e5).getFullYear(); // the new year that is nearest: 2027 all through New Year's Eve, and in the first months of 2027
+  const target = (hhmm, from = clock()) => { const [h, m] = hhmm.split(':').map(Number), d = new Date(from); d.setHours(h, m, 0, 0); if (d.getTime() < from - 1000 * AFTER) d.setDate(d.getDate() + 1); return d.getTime(); };
   // seconds until twelve (negative afterwards), or null when nothing is happening
-  function left(m) { const now = Date.now(); if (trial) { const s = (trial - now) / 1000; if (s > -AFTER * .5) return { s, span: 20, after: AFTER * .5 }; trial = 0; sparks = []; } if (!m.on) return null; const s = (m.when - now) / 1000; return { s, span: 60, after: AFTER }; }
+  function left(m) { const now = clock(); if (trial) { const s = (trial - now) / 1000; if (s > -AFTER * .5) return { s, span: 20, after: AFTER * .5 }; trial = 0; sparks = []; } if (!m.on) return null; const s = (m.when - now) / 1000; return { s, span: 60, after: AFTER }; }
   const busy = m => { const l = left(m); return !!l && l.s < l.span + 8 && l.s > -l.after; };
   // how wild: raises effects that are weak or off, never lowers any
   function wild(v, m) {
@@ -29,9 +30,30 @@ const MIDNIGHT = (() => {
     else {
       const age = -l.s; if (age >= next && age < l.after - 9) { burst(src, sw, sh, mask, boxes, next ? 260 : 1100, X, Y, W, H); next = age + (next ? 2.4 : 3.5); }
       c.globalCompositeOperation = 'lighter'; c.lineCap = 'round'; const drag = Math.exp(-dt * .75), g = 26 * Math.max(W, H) / 1280; for (const p of sparks) { p.age += dt; if (p.age < 0) continue; p.vx *= drag; p.vy = p.vy * drag + g * dt; p.x += p.vx * dt; p.y += p.vy * dt; const k = p.age / p.life; if (k >= 1) continue; c.globalAlpha = Math.min(1, p.age / .25) * (1 - k) * .9; c.strokeStyle = p.col; c.lineWidth = p.size * (1 - k * .5); c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x - p.vx * .16, p.y - p.vy * .16 - .5); c.stroke(); } sparks = sparks.filter(p => p.age < p.life);
-      c.globalCompositeOperation = 'source-over'; const word = m.word || String(new Date((trial || m.when) + 3600000).getFullYear()), a = ease(age / 1.2) * ease((l.after - age) / 6) * (age > 14 ? .75 : 1), s = fit(c, word, W * (W < H ? .76 : .86), Math.min(W, H) * .5); write(c, word, W / 2, H * .5, s * .5, a);
+      c.globalCompositeOperation = 'source-over'; const word = m.word || String(year(trial || m.when)), a = ease(age / 1.2) * ease((l.after - age) / 6) * (age > 14 ? .75 : 1), s = fit(c, word, W * (W < H ? .76 : .86), Math.min(W, H) * .5); write(c, word, W / 2, H * .5, s * .5, a);
     }
     c.restore();
   }
-  return { target, left, busy, wild, paint, try() { trial = Date.now() + 20500; sparks = []; next = 0; }, stop() { trial = 0; sparks = []; }, get trying() { return !!trial; }, get sparks() { return sparks.length; } };
+  // ---- the sound: made here, never loud. Whatever is played goes through a soft ceiling at 0.25, and the voices are so quiet that their average stays under -24 dB
+  let ctx = null, out = null, last = null; const NOTES = [0, 3, 5, 7, 10, 12, 15, 17, 19, 22];
+  function chain(c, volume) { const g = c.createGain(), lim = c.createWaveShaper(), n = 2049, curve = new Float32Array(n); for (let i = 0; i < n; i++) curve[i] = .245 * Math.tanh((i / 1024 - 1) / .245); lim.curve = curve; g.gain.value = Math.min(1, volume); g.connect(lim); lim.connect(c.destination); return g; }
+  function tone(c, to, f, at, len, a, bend = 1, soft = .004) { const o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(f, at); if (bend !== 1) o.frequency.exponentialRampToValueAtTime(f * bend, at + Math.min(len, .16)); g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(a, at + soft); g.gain.exponentialRampToValueAtTime(.0001, at + len); o.connect(g); g.connect(to); o.start(at); o.stop(at + len + .02); }
+  let hiss = null; function noise(c, to, at, len, a, f, q, swell, f2) { if (!hiss || hiss.sampleRate !== c.sampleRate) { hiss = c.createBuffer(1, c.sampleRate * 2, c.sampleRate); const d = hiss.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } const s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = hiss; s.loop = true; b.type = 'bandpass'; b.frequency.setValueAtTime(f, at); if (f2) b.frequency.exponentialRampToValueAtTime(f2, at + len); b.Q.value = q; g.gain.setValueAtTime(.0001, at); if (swell) { g.gain.exponentialRampToValueAtTime(a, at + len - .05); g.gain.linearRampToValueAtTime(0, at + len); } else { g.gain.linearRampToValueAtTime(a, at + .003); g.gain.exponentialRampToValueAtTime(.0001, at + len); } s.connect(b); b.connect(g); g.connect(to); s.start(at); s.stop(at + len + .02); }
+  const bell = (c, to, f, at, len, a) => { tone(c, to, f, at, len, a); tone(c, to, f * 2.01, at, len * .6, a * .4); tone(c, to, f * 3.9, at, len * .3, a * .22); };
+  // the sound of one second: k = the number that appears, 0 = twelve o'clock. kind 0 bells, 1 drums
+  function voice(c, to, kind, k, at) {
+    if (k > 10) { if (kind) noise(c, to, at, .05, .2, k % 2 ? 5200 : 3800, 2); else bell(c, to, k % 10 ? 988 : 1319, at, .22, k % 10 ? .07 : .1); return; }
+    if (k > 0) { const near = (10 - k) / 9, f = 220 * Math.pow(2, NOTES[10 - k] / 12); if (k === 10) noise(c, to, at, 10, .07, 300, 1.2, true, 4200);
+      if (kind) { const hit = (t, a) => { tone(c, to, 150, t, .28, a, .36); noise(c, to, t, .09, a * .5, 1900, .8); }; hit(at, .18 + .07 * near); if (k <= 4) hit(at + .5, .11); if (k <= 2) { hit(at + .25, .08); hit(at + .75, .08); } } else { bell(c, to, f * 2, at, .9, .105 + .045 * near); tone(c, to, 110, at, .22, .09, .5); } return; }
+    tone(c, to, 120, at, 1.1, .17, .33); noise(c, to, at, 2.6, .07, 2600, .5); [220, 277.2, 329.6, 440, 554.4, 659.3, 987.8].forEach((f, i) => tone(c, to, f, at + i * .035, 7.5 - i * .5, .026, 1, .05));
+    for (let i = 0; i < 46; i++) { const f = 880 * Math.pow(2, [0, 2, 4, 7, 9, 12, 14, 16][Math.floor(Math.random() * 8)] / 12), t = at + .2 + 12 * Math.pow(Math.random(), 1.4); bell(c, to, f * (Math.random() < .3 ? 2 : 1), t, .7, .016); } // sparks
+  }
+  // browsers let a page sound only after a touch, so every touch while Midnight is on wakes it
+  function wake() { try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state !== 'running') ctx.resume().catch(() => {}); } catch (e) {} return ctx; }
+  function hush() { last = null; if (out) { const g = out; out = null; g.gain.setTargetAtTime(0, ctx.currentTime, .03); setTimeout(() => g.disconnect(), 400); } }
+  function sound(m) { const l = left(m); if (!l || l.s > l.span + 1 || l.s < -14) { if (out) hush(); return; } if (m.sound === 2 || !ctx) { if (out) hush(); return; } if (ctx.state !== 'running') { ctx.resume().catch(() => {}); return; }
+    if (!out) out = chain(ctx, m.volume); out.gain.setTargetAtTime(m.volume, ctx.currentTime, .05); const k = Math.floor(l.s); if (k < 0 || k === last || k > l.span) return; last = k; if (k > 10 && m.numbers === 1) return; voice(ctx, out, m.sound, k, ctx.currentTime + l.s - k); }
+  // a device's clock can be off: ask the server this page came from what time it is, and go by that if they differ by more than two seconds
+  async function checkClock() { try { const a = Date.now(), r = await fetch(location.href.split('#')[0], { method: 'HEAD', cache: 'no-store' }), b = Date.now(), d = Date.parse(r.headers.get('date')); if (d && b - a < 4000) { const off = d + 500 - (a + b) / 2; shift = Math.abs(off) > 2000 && Math.abs(off) < 36e5 ? off : 0; return shift; } } catch (e) {} return 0; }
+  return { target, left, busy, wild, paint, chain, voice, sound, wake, year, clock, checkClock, try() { trial = clock() + 20500; sparks = []; next = 0; last = null; }, stop() { trial = 0; sparks = []; hush(); }, get trying() { return !!trial; }, get sparks() { return sparks.length; } };
 })();
