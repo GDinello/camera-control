@@ -1,4 +1,6 @@
-# Camera-control
+# Chaos Camera
+
+Its address and repository are still called camera-control.
 
 A camera watches people pass by, and the picture answers slowly: slow time, echoes, trails, video feedback, melting, colour glitches, ripples, mirrors and machine vision. For a window on the street, or a party at home.
 

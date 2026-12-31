@@ -326,13 +326,13 @@ async function keepFile(blob, name) {
   if (phone && navigator.canShare) { const f = new File([blob], name, { type: blob.type }); if (navigator.canShare({ files: [f] })) try { await navigator.share({ files: [f] }); say('Done with ' + name); return; } catch (e) { if (e.name === 'AbortError' && blob.type.startsWith('image/')) { say('Not saved.'); return; } } } // the phone's own sheet, with Save to Photos
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); say('Saved ' + name);
 }
-const snapshot = () => shot = b => b && keepFile(b, 'Camera-control ' + stamp() + '.png');
+const snapshot = () => shot = b => b && keepFile(b, 'Chaos Camera ' + stamp() + '.png');
 function record() {
   if (recorder) { recorder.stop(); return; }
   const type = self.MediaRecorder && ['video/mp4;codecs=avc1.640028', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t)); if (!type || !canvas.captureStream) { say('This browser can’t record. Try Chrome or Safari.', 1); return; }
   const parts = [], tape = canvas.captureStream(30); let r; try { r = new MediaRecorder(tape, { mimeType: type, videoBitsPerSecond: S.quality === 'high' ? 16e6 : 9e6 }); } catch (e) { say('Recording did not start.', 1); return; }
   r.ondataavailable = e => e.data.size && parts.push(e.data); r.onerror = () => say('The recording broke off.', 1);
-  r.onstop = () => { recorder = null; tape.getTracks().forEach(t => t.stop()); face(); if (parts.length) keepFile(new Blob(parts, { type: type.split(';')[0] }), 'Camera-control ' + stamp() + (type.includes('mp4') ? '.mp4' : '.webm')); };
+  r.onstop = () => { recorder = null; tape.getTracks().forEach(t => t.stop()); face(); if (parts.length) keepFile(new Blob(parts, { type: type.split(';')[0] }), 'Chaos Camera ' + stamp() + (type.includes('mp4') ? '.mp4' : '.webm')); };
   r.start(1000); recorder = r; recStart = performance.now(); face();
 }
 

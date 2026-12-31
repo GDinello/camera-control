@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Camera-control"><link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png">
-<title>Camera-control</title>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Chaos Camera"><link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png">
+<title>Chaos Camera</title>
 <meta name="claude:search" content="A live camera picture of people passing by, treated slowly: echoes, time slices, trails, video feedback, melting, vanishing people, colour delay, broken blocks, ripples, mirrors, drawing, print dots, and machine vision: squares that name what they see, bones, cut-outs, close-ups. It can react to music. Illustrated effect tiles, ready scenes, a party mode that morphs between them by itself, full screen and recording. A dark video art and glitch tool with orange, yellow and pink controls.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Instrument+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap">
@@ -69,7 +69,7 @@ label{display:flex;gap:6px;align-items:center;color:var(--soft);font-size:14px}
 </head>
 <body>
 <header>
-<h1>Camera-control</h1>
+<h1>Chaos Camera</h1>
 <button id="camera" type="button">Camera</button><select id="which" aria-label="Which camera" hidden></select>
 <button id="film" type="button">Film</button><button id="street" type="button">Made-up street</button><input id="file" type="file" accept="video/*" hidden>
 <span id="say" role="status">A made-up street, to try things out. Press Camera to use your own.</span>
@@ -1128,7 +1128,7 @@ const PHONES = (() => {
 function twoCodes(box, net) { const [w, c] = box.children; w.hidden = !net; if (net) PHONES.code(w.firstElementChild, net); PHONES.code(c.firstElementChild); w.lastElementChild.textContent = '1. Join the Wi-Fi'; c.lastElementChild.textContent = net ? '2. Be the camera' : 'Scan to be the camera'; }
 const SCREEN = (() => {
   let win = null, c = null, x = null, code = null, count = null, changed = () => {}, wake = () => {};
-  const PAGE = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Camera-control, the picture</title><style>html,body{margin:0;height:100%;background:#000;overflow:hidden;font:500 17px "Instrument Sans",system-ui,sans-serif;color:#fbeee3}canvas#p{position:fixed;inset:0;width:100%;height:100%;object-fit:contain}#tip{position:fixed;left:50%;top:7%;transform:translateX(-50%);background:#17100fdd;border:0;border-radius:12px;padding:14px 20px;color:inherit;font:inherit;cursor:pointer;text-align:center}#codes{position:fixed;right:3vmin;bottom:3vmin;display:flex;gap:2vmin}#codes>div{background:#fff;color:#000;border-radius:14px;padding:10px 10px 12px;text-align:center;font-weight:600}#codes canvas{display:block;margin:0 auto 6px;width:26vmin;height:26vmin}#n{position:fixed;inset:0;display:grid;place-items:center;font:800 46vmin/1 Syne,sans-serif;color:#fff3dc;-webkit-text-stroke:.02em #120b0a;pointer-events:none}[hidden]{display:none!important}.still{cursor:none}</style></head><body><canvas id="p"></canvas><div id="n" hidden></div><div id="codes" hidden><div id="wifi" hidden><canvas></canvas><span></span></div><div id="code"><canvas></canvas><span></span></div></div><button id="tip">Move this window to the projector, then click here to fill the screen</button><script>
+  const PAGE = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Chaos Camera, the picture</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@500&display=swap"><style>html,body{margin:0;height:100%;background:#000;overflow:hidden;font:500 17px "Instrument Sans",system-ui,sans-serif;color:#fbeee3}canvas#p{position:fixed;inset:0;width:100%;height:100%;object-fit:contain}#tip{position:fixed;left:50%;top:7%;transform:translateX(-50%);background:#17100fdd;border:0;border-radius:12px;padding:14px 20px;color:inherit;font:inherit;cursor:pointer;text-align:center}#codes{position:fixed;right:3vmin;bottom:3vmin;display:flex;gap:2vmin}#codes>div{background:#fff;color:#000;border-radius:14px;padding:10px 10px 12px;text-align:center;font-weight:600}#codes canvas{display:block;margin:0 auto 6px;width:26vmin;height:26vmin}#n{position:fixed;inset:0;display:grid;place-items:center;font:800 46vmin/1 Syne,sans-serif;color:#fff3dc;-webkit-text-stroke:.02em #120b0a;pointer-events:none}[hidden]{display:none!important}.still{cursor:none}</style></head><body><canvas id="p"></canvas><div id="n" hidden></div><div id="codes" hidden><div id="wifi" hidden><canvas></canvas><span></span></div><div id="code"><canvas></canvas><span></span></div></div><button id="tip">Move this window to the projector, then click here to fill the screen</button><script>
 const tip=document.getElementById('tip'),full=()=>{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.().catch(()=>{})};tip.onclick=e=>{e.stopPropagation();full()};ondblclick=full;onkeydown=e=>{if(e.key==='f'||e.key==='F')full()};document.onfullscreenchange=()=>tip.hidden=!!document.fullscreenElement;let t;const still=()=>{document.body.classList.remove('still');clearTimeout(t);t=setTimeout(()=>document.body.classList.add('still'),2000)};onmousemove=still;still();
 setInterval(()=>{try{if(opener&&opener.SCREENTAKE)opener.SCREENTAKE(window)}catch(e){}},700);<\/script></body></html>`; // finds the controls again when their page is reloaded
   function hold(w) { win = w; const d = w.document; c = d.getElementById('p'); x = c.getContext('2d', { alpha: false }); code = d.getElementById('codes'); count = d.getElementById('n'); code.made = ''; changed(); wake(); }
@@ -1472,13 +1472,13 @@ async function keepFile(blob, name) {
   if (phone && navigator.canShare) { const f = new File([blob], name, { type: blob.type }); if (navigator.canShare({ files: [f] })) try { await navigator.share({ files: [f] }); say('Done with ' + name); return; } catch (e) { if (e.name === 'AbortError' && blob.type.startsWith('image/')) { say('Not saved.'); return; } } } // the phone's own sheet, with Save to Photos
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); say('Saved ' + name);
 }
-const snapshot = () => shot = b => b && keepFile(b, 'Camera-control ' + stamp() + '.png');
+const snapshot = () => shot = b => b && keepFile(b, 'Chaos Camera ' + stamp() + '.png');
 function record() {
   if (recorder) { recorder.stop(); return; }
   const type = self.MediaRecorder && ['video/mp4;codecs=avc1.640028', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t)); if (!type || !canvas.captureStream) { say('This browser can’t record. Try Chrome or Safari.', 1); return; }
   const parts = [], tape = canvas.captureStream(30); let r; try { r = new MediaRecorder(tape, { mimeType: type, videoBitsPerSecond: S.quality === 'high' ? 16e6 : 9e6 }); } catch (e) { say('Recording did not start.', 1); return; }
   r.ondataavailable = e => e.data.size && parts.push(e.data); r.onerror = () => say('The recording broke off.', 1);
-  r.onstop = () => { recorder = null; tape.getTracks().forEach(t => t.stop()); face(); if (parts.length) keepFile(new Blob(parts, { type: type.split(';')[0] }), 'Camera-control ' + stamp() + (type.includes('mp4') ? '.mp4' : '.webm')); };
+  r.onstop = () => { recorder = null; tape.getTracks().forEach(t => t.stop()); face(); if (parts.length) keepFile(new Blob(parts, { type: type.split(';')[0] }), 'Chaos Camera ' + stamp() + (type.includes('mp4') ? '.mp4' : '.webm')); };
   r.start(1000); recorder = r; recStart = performance.now(); face();
 }
 
