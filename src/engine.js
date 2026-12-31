@@ -104,6 +104,17 @@ vec2 s=vec2(d+2.*g+j-a-2.*f-h,h+2.*i+j-a-2.*b-d);float m=smoothstep(.1,.55,lengt
 if(ink<.5)z=mix(vec3(.96,.92,.84)*mix(1.,.82+.18*smoothstep(.12,.45,l(p)),.9),vec3(.1,.07,.09),m);else if(ink<1.5)z=hsv(atan(s.y,s.x)/6.2831853+.05,.8,1.)*m*1.2+c.rgb*.07;else z=mix(vec3(.05,.1,.2),vec3(.93,.95,1.),m*.92);
 c.rgb=mix(c.rgb,clamp(z,0.,1.),adrawn*ok(don,c.a));}
 o=c;}`,
+// a small picture for the ghosts: colours, and who is a person as transparency; upside down, because it is read back
+peek:`uniform sampler2D cam,mask;void main(){vec2 p=vec2(uv.x,1.-uv.y);o=vec4(texture(cam,p).rgb,smoothstep(.3,.7,texture(mask,p).r));}`,
+// people wear each other. a = where somebody is, b = whom they wear (x, y, width, height), k = how far into it
+swap:`uniform sampler2D cam,mask,scene,film;uniform float kind,head,n,t,much,aspect,filmfit;uniform vec4 a[6],b[6];uniform float k[6];
+void main(){vec4 c=texture(cam,uv);float m=smoothstep(.35,.65,texture(mask,uv).r);o=vec4(c.rgb,1.);if(m<=0.)return;
+float best=9.,on=0.;vec4 A=vec4(0.,0.,1.,1.),B=vec4(0.);for(int i=0;i<6;i++){if(float(i)>=n)break;vec2 r=(uv-a[i].xy)/a[i].zw-.5;float d=max(abs(r.x),abs(r.y));if(d<.62&&d<best){best=d;A=a[i];B=b[i];on=k[i];}}
+vec2 r=(uv-A.xy)/A.zw;vec3 room=texture(scene,1.-abs(1.-mod(vec2(uv.x+.37+.06*sin(t*.11),uv.y*.9+.05*sin(t*.07)),2.))).rgb;room=mix(vec3(lum(room)),room,1.35)*.92;vec3 z=room;
+if(kind<.5&&on>0.){vec2 p=B.xy+clamp(r,0.,1.)*B.zw,q=B.xy+vec2(.5,.45)*B.zw;for(int i=0;i<9;i++){if(texture(mask,p).r>.6)break;p=mix(p,q,.16);}z=mix(room,texture(cam,p).rgb,on);}
+else if(kind>1.5){vec2 p=(uv-.5)*(filmfit>aspect?vec2(aspect/filmfit,1.):vec2(1.,filmfit/aspect))+.5;z=texture(film,p).rgb;}
+m*=best<9.?1.-smoothstep(.52,.62,best):0.;float h=clamp(.55*A.z*aspect/max(A.w,.01),.13,.52);if(head>.5&&best<9.)m*=1.-smoothstep(1.-h-.04,1.-h+.03,r.y);
+o=vec4(mix(c.rgb,z,m*much),1.);}`,
 paste:`uniform sampler2D over;uniform float much;void main(){vec4 c=texture(over,vec2(uv.x,uv.y));o=vec4(c.rgb,c.a)*much;}`,
 look:GLSL_PAST+`uniform sampler2D pic;uniform float blocks,size,steps,tint,old,bon,acid,pal,bands,flowed,aon,dark,light,bw,aspect,memory;
 vec3 pick(float v){float k=1.-abs(1.-2.*fract(v*.5));
@@ -158,6 +169,7 @@ function makeEngine(canvas) {
     for (const k in u) {
       const [loc, type] = u[k], x = v[k];
       if (type === gl.SAMPLER_2D || type === gl.SAMPLER_2D_ARRAY) { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(type === gl.SAMPLER_2D ? gl.TEXTURE_2D : gl.TEXTURE_2D_ARRAY, x.tex || x); gl.uniform1i(loc, unit++); }
+      else if (k.endsWith('[0]')) type === gl.FLOAT_VEC4 ? gl.uniform4fv(loc, x) : gl.uniform1fv(loc, x);
       else if (type === gl.FLOAT_VEC2) gl.uniform2f(loc, x[0], x[1]);
       else { if (typeof x !== 'number' || x !== x) throw new Error('missing ' + name + '.' + k); gl.uniform1f(loc, x); }
     }
@@ -171,6 +183,8 @@ function makeEngine(canvas) {
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, over); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, what); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
     gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE); draw('paste', to, { over, much }); gl.disable(gl.BLEND);
   }
+  const film = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, film); smooth(gl.TEXTURE_2D);
+  function peek() { if (!B) return null; const p = B.peek, data = new Uint8Array(p.w * p.h * 4); draw('peek', p, { cam: B.cam, mask: B.mask.now }); gl.readPixels(0, 0, p.w, p.h, gl.RGBA, gl.UNSIGNED_BYTE, data); return { w: p.w, h: p.h, data }; }
   const shapes = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, shapes); smooth(gl.TEXTURE_2D); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 1, 1, 0, gl.RED, gl.UNSIGNED_BYTE, new Uint8Array(1));
   function setShapes(m) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, shapes); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, m.w, m.h, 0, gl.RED, gl.UNSIGNED_BYTE, m.data); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); }
   let B = null, W = 0, H = 0, N = 0;
@@ -178,7 +192,7 @@ function makeEngine(canvas) {
     if (B) { for (const k in B) { const b = B[k]; if (b.layer) { gl.deleteTexture(b.tex); b.layer.forEach(f => gl.deleteFramebuffer(f.fb)); } else (b.all || [b]).forEach(q => { gl.deleteTexture(q.tex); gl.deleteFramebuffer(q.fb); }); } }
     W = canvas.width = w; H = canvas.height = h; N = layers;
     const long = Math.max(w, h), s = n => [Math.max(2, Math.round(w * n / long)), Math.max(2, Math.round(h * n / long))];
-    B = { cam: target(w, h, BYTE), small: pair(...s(160), HALF), scene: pair(w, h, HALF), mask: pair(...s(320), HALF, true), flow: pair(...s(160), HALF), stay: pair(w, h, HALF), now: target(w, h, BYTE), melt: pair(w, h, HALF), trails: pair(w, h, HALF), mixed: target(w, h, BYTE), water: pair(...s(320), HALF), shape: target(w, h, BYTE), fb: pair(w, h, HALF), look: target(w, h, BYTE, true), guard: pair(1, 1, HALF), mean: target(1, 1, BYTE) };
+    B = { cam: target(w, h, BYTE), worn: target(w, h, BYTE), peek: target(...s(320), BYTE), small: pair(...s(160), HALF), scene: pair(w, h, HALF), mask: pair(...s(320), HALF, true), flow: pair(...s(160), HALF), stay: pair(w, h, HALF), now: target(w, h, BYTE), melt: pair(w, h, HALF), trails: pair(w, h, HALF), mixed: target(w, h, BYTE), water: pair(...s(320), HALF), shape: target(w, h, BYTE), fb: pair(w, h, HALF), look: target(w, h, BYTE, true), guard: pair(1, 1, HALF), mean: target(1, 1, BYTE) };
     B.mask.all.forEach(q => { gl.bindTexture(gl.TEXTURE_2D, q.tex); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, 0); }); // its small copies are only fresh when the average is taken
     const hw = Math.round(w * share), hh = Math.round(h * share), tex = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.RGBA8, hw, hh, N); smooth(gl.TEXTURE_2D_ARRAY);
@@ -202,21 +216,23 @@ function makeEngine(canvas) {
     const small = [1 / B.mask.now.w, 1 / B.mask.now.h];
     B.mask.swap(); draw('mask', B.mask.now, { cam: B.cam, scene: B.scene.now, prev: B.mask.old, shapes, fit, mirror: v.mirror, how: v.how, px: small, limit: v.limit, blend: 1 - Math.exp(-dt / .07), ready: Math.min(1, Math.max(0, -M.boot * 2)) });
     B.flow.swap(); draw('flow', B.flow.now, { small: B.small.now, prev: B.flow.old, px: [1 / B.flow.now.w, 1 / B.flow.now.h], dt: Math.max(dt, .02), fresh: fresh ? 1 : 0 });
+    // people wear each other: from here on every effect and every memory sees them dressed like that
+    let cam = B.cam; if (v.swap > .002) { const s = v.swapped; if (s.film && s.film.readyState >= 2) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, film); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, s.film); } const kind = v['swap.kind'] === 2 && !(s.film && s.film.readyState >= 2) ? 1 : v['swap.kind']; cam = B.worn; draw('swap', cam, { cam: B.cam, mask: B.mask.now, scene: B.scene.now, film, kind, head: v['swap.head'], n: s.n, t, much: Math.min(1, v.swap * 1.25), aspect, filmfit: s.film && s.film.videoWidth ? s.film.videoWidth / s.film.videoHeight : aspect, 'a[0]': s.a, 'b[0]': s.b, 'k[0]': s.k }); }
     // remember
     const every = v.memory / (N - 2); M.since += dt; let writes = 0;
-    while (M.since >= every && writes++ < 4) { M.head = (M.head + 1) % N; M.have = Math.min(N, M.have + 1); draw('keep', B.hist.layer[M.head], { cam: B.cam, mask: B.mask.now }); M.since -= every; }
+    while (M.since >= every && writes++ < 4) { M.head = (M.head + 1) % N; M.have = Math.min(N, M.have + 1); draw('keep', B.hist.layer[M.head], { cam, mask: B.mask.now }); M.since -= every; }
     if (M.since >= every) M.since = 0;
     // slow time: two reading places run through the memory slower than life, one fades in while the other fades out
     const got = Math.max(0, (M.have - 2) * every), slow = v.slow, reach = got * v['slow.reach'] * Math.min(1, slow * 4), speed = 1 - .93 * slow;
     let d1 = 0, d2 = 0, w = 1;
     if (slow > .002 && reach > .3) { M.phase = (M.phase + dt * (1 - speed) / reach) % 1; const q = (M.phase + .5) % 1; d1 = M.phase * reach; d2 = q * reach; w = Math.sin(Math.PI * M.phase) ** 2; }
-    const past = { hist: B.hist.tex, cam: B.cam, mask: B.mask.now, head: M.head, layers: N, have: M.have, every, since: M.since };
+    const past = { hist: B.hist.tex, cam, mask: B.mask.now, head: M.head, layers: N, have: M.have, every, since: M.since };
     draw('now', B.now, { ...past, small: B.small.now, d1, d2, w, slices: v.slices ** 1.6 * got * .92, shape: v['slices.shape'], bands: v['slices.bands'], flip: v['slices.flip'], split: v.split * v['split.apart'], aspect });
     const woke = k => { const a = v[k] > .002, r = a && !M.was[k]; M.was[k] = a; return r; };
     const wipe = b => b.all.forEach(q => { gl.bindFramebuffer(gl.FRAMEBUFFER, q.fb); gl.clear(gl.COLOR_BUFFER_BIT); });
     // people who stay
     if (woke('stay')) { wipe(B.stay); M.press = .3; M.fade = 0; }
-    if (M.was.stay) { M.press -= dt; if (v.stamp) M.press = 0; M.fade += dt / v['stay.fade']; const press = M.press <= 0; if (press || M.fade > .006) { B.stay.swap(); draw('stay', B.stay.now, { cam: B.cam, mask: B.mask.now, prev: B.stay.old, press: press ? 1 : 0, fade: M.fade }); M.fade = 0; if (press) M.press = v['stay.every']; } }
+    if (M.was.stay) { M.press -= dt; if (v.stamp) M.press = 0; M.fade += dt / v['stay.fade']; const press = M.press <= 0; if (press || M.fade > .006) { B.stay.swap(); draw('stay', B.stay.now, { cam, mask: B.mask.now, prev: B.stay.old, press: press ? 1 : 0, fade: M.fade }); M.fade = 0; if (press) M.press = v['stay.every']; } }
     const melted = woke('melt');
     if (M.was.melt) { B.melt.swap(); draw('melt', B.melt.now, { now: B.now, flow: B.flow.now, prev: B.melt.old, dt, pull: v['melt.pull'], heal: melted ? 1 : 1 - Math.exp(-dt / v['melt.heal']) }); }
     if (woke('trails')) { wipe(B.trails); M.decay = 1; }
@@ -244,5 +260,5 @@ function makeEngine(canvas) {
       const px = new Uint8Array(4); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); M.busy = px[0] / 255; M.big = px[1] > 178 ? M.big + 12 * dt : 0; if (M.big > 4) { M.big = 0; M.boot = 2.5; }
     }
   }
-  return { gl, frame, setShapes, size, state: M, learn() { M.boot = 3; }, forget() { M.have = 0; M.since = 1e9; M.boot = 3; M.frames = 0; M.was = {}; }, float: !!FLOAT };
+  return { gl, frame, peek, setShapes, size, state: M, learn() { M.boot = 3; }, forget() { M.have = 0; M.since = 1e9; M.boot = 3; M.frames = 0; M.was = {}; }, float: !!FLOAT };
 }

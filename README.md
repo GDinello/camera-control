@@ -29,3 +29,10 @@ The source is in `src`: `node src/build.js` puts the parts into `index.html`.
 - **Midnight** counts down the last minute in the picture while the effects grow wilder, then everybody bursts into slow sparks. "Try the last 20 seconds now" shows it at any time. The page has to stay open.
 - Safari on an iPhone keeps its bars in full screen. Share, then Add to Home Screen, opens the app without them.
 - **Clear** takes all effects away, and stops Party and When it sees.
+
+## Photo booth, Ghosts and Body swap
+
+- **Photo booth** counts down and takes one picture, or four in one, with the effects on. The last twelve stay in the page until it is closed; you save or delete each by hand.
+- **Ghosts of the evening** remembers a few seconds of whoever is there and lets them walk through again later. It is off until you switch it on, and closing or reloading the page forgets everybody. Tell your guests when you use it.
+- **Body swap** lets people wear each other, the empty room, or a film.
+- **Midnight** has a quiet countdown sound (bells or drums). Browsers allow sound only after the page was touched once.
