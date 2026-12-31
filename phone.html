@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Be the camera</title>
+<link rel="icon" href="icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Instrument+Sans:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#17100f;--panel:#241a18;--line:#4a3732;--ink:#fbeee3;--soft:#c4aa9c;--hot:#ff7043}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;min-height:100vh;min-height:100dvh;background:var(--bg);color:var(--ink);font:17px/1.45 "Instrument Sans",system-ui,sans-serif;display:grid;align-content:end;padding:calc(18px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom))}
+h1{font:800 32px/1.05 Syne,"Instrument Sans",sans-serif;margin:0 0 12px}p{margin:0 0 12px;max-width:40ch}.soft{color:var(--soft);font-size:15px}
+video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;background:#0e0909}video.selfie{transform:scaleX(-1)}
+button{font:600 17px "Instrument Sans",system-ui,sans-serif;color:var(--ink);background:var(--panel);border:1.5px solid var(--line);border-radius:12px;min-height:52px;padding:0 20px;touch-action:manipulation}
+#go{background:var(--hot);border-color:var(--hot);color:#1b0f0b;width:100%}
+#live{position:relative;display:grid;gap:10px}#live .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#state{justify-self:start;background:#17100fe0;border:1.5px solid var(--line);border-radius:12px;padding:9px 14px;margin:0}#state.on{background:var(--hot);border-color:var(--hot);color:#1b0f0b;font-weight:600}
+</style>
+</head>
+<body>
+<section id="hello"><h1>Be the camera</h1>
+<p>Your phone’s camera shows on the screen of the person whose code you scanned, with strange effects.</p>
+<p class="soft">Only the picture is sent, no sound, and only while this page is open. Whoever runs the screen can record it or save pictures. You can stop at any time.</p>
+<p id="note" role="alert" hidden></p>
+<button id="go" type="button">Start my camera</button></section>
+<video id="me" playsinline muted autoplay hidden></video>
+<section id="live" hidden><p id="state" role="status">Connecting…</p><div class="row"><button id="flip" type="button">Turn camera</button><button id="stop" type="button">Stop</button></div></section>
+<script src="phones/peerjs.min.js"></script>
+<script>
+const $ = q => document.getElementById(q), host = location.hash.slice(1), good = /^cc-[a-z2-9]{16}$/.test(host);
+let stream = null, peer = null, call = null, conn = null, on = false, back = true, timer = 0, tries = 0, heard = 0, lock = null, turning = false;
+let token = ''; try { token = sessionStorage.getItem('phone') || ''; } catch (e) {} if (!token) { token = [...crypto.getRandomValues(new Uint8Array(12))].map(n => n.toString(16).padStart(2, '0')).join(''); try { sessionStorage.setItem('phone', token); } catch (e) {} }
+const note = t => { $('note').hidden = !t; $('note').textContent = t || ''; }, state = (t, lit) => { $('state').textContent = t; $('state').className = lit ? 'on' : ''; };
+async function eye() { const s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: back ? 'environment' : 'user' }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30, max: 30 } } }); const f = s.getVideoTracks()[0].getSettings?.().facingMode; $('me').className = (f ? f === 'user' : !back) ? 'selfie' : ''; $('me').srcObject = s; $('me').play().catch(() => {}); return s; }
+async function awake() { try { if (on && !lock && document.visibilityState === 'visible') { lock = await navigator.wakeLock.request('screen'); lock.onrelease = () => lock = null; } } catch (e) {} }
+$('go').onclick = async () => {
+  if (!good) return; if (!navigator.mediaDevices?.getUserMedia) { note('This browser gives no camera to web pages. Open the link in Safari or Chrome.'); return; } note(''); $('go').disabled = true;
+  try { stream = await eye(); } catch (e) { note(e.name === 'NotAllowedError' ? 'The camera was not allowed. Reload this page and allow it, or allow it in the browser’s settings.' : 'The camera did not start (' + e.name + ').'); $('go').disabled = false; return; }
+  $('go').disabled = false; on = true; tries = 0; $('hello').hidden = true; $('me').hidden = $('live').hidden = false; awake(); join();
+};
+function end(text) { on = false; clearTimeout(timer); try { conn?.send({ bye: 1 }); } catch (e) {} const p = peer; peer = call = conn = null; setTimeout(() => p?.destroy(), 300); stream?.getTracks().forEach(t => t.stop()); stream = null; $('me').srcObject = null; $('me').hidden = $('live').hidden = true; $('hello').hidden = false; note(text); lock?.release().catch(() => {}); lock = null; }
+$('stop').onclick = () => end('Stopped. Your camera is off.');
+function again(text) { if (!on) return; state(text); clearTimeout(timer); timer = setTimeout(join, Math.min(15, 2 + tries++ * 2) * 1000); }
+function join() {
+  if (!on) return; clearTimeout(timer); const old = peer; peer = null; old?.destroy(); heard = 0; const p = peer = new Peer({ debug: 0, ...(self.PEERAT || {}) }), mine = () => p === peer && on;
+  p.on('open', () => { if (!mine()) return; conn = p.connect(host, { reliable: true, metadata: { phone: token } });
+    conn.on('data', m => { if (!mine() || !m) return; heard = 1; clearTimeout(timer); tries = 0; if (m.bye) end('The screen has let your camera go. Thank you!'); else if (m.no) end('Six phones are connected already. Try again later.'); else state(m.on ? 'You are on the screen now' : 'Connected as phone ' + m.n + '. Another phone is showing.', m.on); });
+    conn.on('open', () => { if (!mine()) return; call = p.call(host, stream, { metadata: { phone: token } }); call.on('close', () => mine() && again('Connection lost. Trying again…')); const pc = call.peerConnection; pc?.addEventListener('connectionstatechange', () => { if (pc.connectionState === 'connected') { const s = pc.getSenders().find(s => s.track); try { const q = s.getParameters(); if (q.encodings?.length) { q.encodings[0].maxBitrate = 3e6; s.setParameters(q).catch(() => {}); } } catch (e) {} } if (pc.connectionState === 'failed' && mine()) again('Connection lost. Trying again…'); }); });
+    conn.on('close', () => mine() && again('Connection lost. Trying again…')); });
+  p.on('error', e => { if (!mine()) return; again(e.type === 'peer-unavailable' ? 'The screen is not there right now. Trying again…' : 'No way through yet. Trying again…'); });
+  clearTimeout(timer); timer = setTimeout(() => { if (mine() && !heard) again('No way through yet. Is this phone in the same Wi-Fi as the screen? Trying again…'); }, 15000);
+}
+async function swap() { if (turning) return; turning = true; try { stream.getTracks().forEach(t => t.stop()); const s = await eye(); if (!on) { s.getTracks().forEach(t => t.stop()); return; } stream = s; await call?.peerConnection?.getSenders().find(q => q.track?.kind === 'video' || !q.track)?.replaceTrack(s.getVideoTracks()[0]); } catch (e) { state('The camera did not start (' + e.name + '). Press Turn camera again.'); } finally { turning = false; } }
+$('flip').onclick = () => { back = !back; swap(); };
+document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible' || !on) return; awake(); if (stream?.getVideoTracks()[0]?.readyState === 'ended') swap(); if (!peer || peer.destroyed || call?.peerConnection?.connectionState === 'failed') join(); });
+addEventListener('pagehide', () => { try { conn?.send({ bye: 1 }); } catch (e) {} });
+if (!good) { note('This page needs the code from the screen. Scan it again with your phone’s camera.'); $('go').hidden = true; }
+</script>
+</body>
+</html>

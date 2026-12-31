@@ -31,6 +31,7 @@ html .full #stage,html .full #stage.tall{position:fixed;inset:0;z-index:9;border
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.push{margin-left:auto}
 #count{position:absolute;inset:0;display:grid;place-items:center;font:800 min(38vh,46vw)/1 var(--title);color:#fff3dc;-webkit-text-stroke:.02em #120b0a;pointer-events:none}#snap{position:absolute;bottom:calc(14px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);min-height:46px;padding:0 20px;background:#fff3dc;border-color:#fff3dc;color:#1b0f0b;font-weight:600}
 #fresh{position:absolute;inset:0;margin:auto;width:fit-content;height:fit-content;max-width:94%;display:grid;gap:8px;justify-items:center;background:rgba(14,9,9,.92);border-radius:12px;padding:10px}#freshpic{display:block;max-width:100%;max-height:min(60vh,calc(var(--stageh,60vh) - 90px));border-radius:4px}#fresh button:first-child{background:#fff3dc;border-color:#fff3dc;color:#1b0f0b;font-weight:600}
+#scan{display:grid;grid-template-columns:132px 1fr;gap:12px;align-items:center}#code{width:132px;height:132px;border-radius:8px;background:#fff}#scan .row{margin-top:8px}#phonelist{display:grid;gap:6px}.aphone{display:grid;grid-template-columns:1fr auto auto;gap:7px;align-items:center;font-size:14px}.aphone small{color:var(--soft);font-size:13px}#stagecode{position:absolute;right:10px;bottom:10px;background:#fff;color:#000;border-radius:10px;padding:5px 5px 7px;text-align:center;font-size:12px}#stagecode canvas{display:block;margin:0 auto;width:min(24vmin,34cqh,150px);aspect-ratio:1}.full #stagecode canvas{width:24vmin}.full #stagecode{font-size:15px}
 #strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}.photo{display:grid;grid-template-columns:1fr 1fr;gap:5px}.photo img{grid-column:1/-1;width:100%;height:110px;object-fit:contain;background:var(--bg);border-radius:6px}.photo button{padding:0 6px;min-height:34px;font-size:13px}.photo.saved img{outline:2px solid var(--c)}
 #presets>summary{cursor:pointer;font:700 15px var(--title);padding:9px 12px;border:1.5px solid var(--line);border-radius:9px;background:var(--panel)}#presets>summary b{font:500 13px var(--num);color:var(--soft);float:right}#presets[open]>summary{margin-bottom:8px}
 #rec{border-color:var(--hot);min-width:96px;font-variant-numeric:tabular-nums}#rec.going{background:#e5322d;border-color:#e5322d;color:#fff}
@@ -65,18 +66,18 @@ label{display:flex;gap:6px;align-items:center;color:var(--soft);font-size:14px}
 <header>
 <h1>Camera-control</h1>
 <button id="camera" type="button">Camera</button><select id="which" aria-label="Which camera" hidden></select>
-<button id="film" type="button">Film</button><button id="street" type="button">Made-up street</button><input id="file" type="file" accept="video/*" hidden>
+<button id="film" type="button">Film</button><button id="phones" type="button">Phones</button><button id="street" type="button">Made-up street</button><input id="file" type="file" accept="video/*" hidden>
 <span id="say" role="status">A made-up street, to try things out. Press Camera to use your own.</span>
 <claude-share></claude-share>
 </header>
 <main>
 <div class="left">
-<div id="stage"><canvas id="picture" aria-label="The treated picture"></canvas><div id="nogl" hidden>This browser can’t draw the picture (it needs WebGL 2). Try a current Chrome, Safari or Firefox.</div><button id="leave" type="button">Leave full screen</button><div id="count" aria-live="assertive" hidden></div><button id="snap" type="button" hidden>Take a picture</button><div id="fresh" hidden><img id="freshpic" alt="The picture just taken"><div class="row"><button id="freshsave" type="button">Save</button><button id="freshlater" type="button">Later</button><button id="freshbin" type="button">Delete</button></div></div></div>
-<div class="row"><button id="rec" type="button">Record</button><button id="shot" type="button">Save picture</button><button id="fullb" type="button">Full screen</button><button id="alloff" type="button" title="No effects at all, the plain picture. Party and When it sees stop too.">Clear</button><button id="bw" type="button" title="Black and white, over every effect and preset">B&thinsp;&amp;&thinsp;W</button>
+<div id="stage"><canvas id="picture" aria-label="The treated picture"></canvas><div id="nogl" hidden>This browser can’t draw the picture (it needs WebGL 2). Try a current Chrome, Safari or Firefox.</div><button id="leave" type="button">Leave full screen</button><div id="stagecode" hidden><canvas></canvas><b>Scan to be the camera</b></div><div id="count" aria-live="assertive" hidden></div><button id="snap" type="button" hidden>Take a picture</button><div id="fresh" hidden><img id="freshpic" alt="The picture just taken"><div class="row"><button id="freshsave" type="button">Save</button><button id="freshlater" type="button">Later</button><button id="freshbin" type="button">Delete</button></div></div></div>
+<div class="row"><button id="rec" type="button">Record</button><button id="shot" type="button">Save picture</button><button id="fullb" type="button">Full screen</button><button id="second" type="button" title="A window with only the picture, for a projector. The controls stay here.">Second screen</button><button id="alloff" type="button" title="No effects at all, the plain picture. Party and When it sees stop too.">Clear</button><button id="bw" type="button" title="Black and white, over every effect and preset">B&thinsp;&amp;&thinsp;W</button>
 <label class="push opt"><span>Shape</span> <select id="shape"><option value="Auto">As the camera</option><option>16:9</option><option>4:3</option><option>1:1</option><option>4:5</option><option>9:16</option></select></label>
 <label class="opt"><span>Quality</span> <select id="quality"><option value="light">Light</option><option value="normal">Normal</option><option value="high">High</option></select></label></div>
 </div>
-<div class="under"><section id="settings" class="panel"><h2 id="setname"></h2><p id="settip"></p><div id="sets" class="controls"></div><div class="row"><button id="innerfilm" type="button" hidden style="margin-top:8px">Choose the film they wear</button><input id="file2" type="file" accept="video/*" hidden></div></section>
+<div class="under"><section id="phoneset" class="panel" style="--c:var(--hot)" hidden><h2>Phones as cameras</h2><div id="scan"><canvas id="code" role="img" aria-label="Code to scan with a phone"></canvas><div><p id="scantip"></p><div class="row"><button id="copylink" type="button">Copy the link</button><button id="newcode" type="button" title="Lets all phones go. The old code stops working.">New code</button></div></div></div><div id="phonelist"></div><div id="phonectl" class="controls"></div></section><section id="settings" class="panel"><h2 id="setname"></h2><p id="settip"></p><div id="sets" class="controls"></div><div class="row"><button id="innerfilm" type="button" hidden style="margin-top:8px">Choose the film they wear</button><input id="file2" type="file" accept="video/*" hidden></div></section>
 <section class="extra"><button id="music" class="switch" type="button"><span>Music: react to the sound in the room</span><b>off</b></button><div id="musicset" class="panel controls" hidden><div class="row" style="flex-wrap:nowrap"><div id="hear" title="What it hears. The line is the Gate."><div id="loud"></div><i id="gateline"></i></div><span id="hit">hit</span></div><div id="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><label id="microw" class="opt" hidden>Listens to <select id="mic"></select></label></div>
 <button id="watch" class="switch" type="button"><span>When it sees: the street chooses the look</span><b>off</b></button><div id="watchset" class="panel controls" hidden><p>The first line that is true wins, and stays for at least 20 seconds.</p><div id="rules" class="controls"></div><div class="row"><button id="addrule" type="button">Add one</button></div></div>
 <button id="booth" class="switch" type="button"><span>Photo booth: take pictures, save by hand</span><b>off</b></button><div id="boothset" class="panel controls" hidden><p>Counts down, then takes the picture with its effects. Nothing is saved until you press Save.</p><div class="row"><button id="snap2" type="button">Take a picture</button></div><div id="boothctl" class="controls"></div><div id="strip"></div><p id="stripnote"></p></div>
@@ -790,6 +791,81 @@ const GHOSTS = (() => {
   return { remember, paint, forget, stop, get count() { return clips.length; }, get taking() { return !!take; }, get walking() { return alive.length; }, get size() { return clips.reduce((s, q) => s + q.frames.reduce((a, b) => a + b.size, 0), 0); } };
 })();
 
+// Phones as cameras. A phone scans the code, opens phone.html and sends its camera straight to this page (WebRTC).
+// PeerJS and its public server only help the two find each other; pictures don't stay there. Everything here is off until Phones is pressed.
+const PHONES = (() => {
+  const MOST = 6, sheet = document.createElement('canvas'), x = sheet.getContext('2d'), dim = document.createElement('canvas'), dx = dim.getContext('2d'); dim.width = dim.height = 24; sheet.width = 1280; sheet.height = 720;
+  let peer = null, id = '', list = [], open = false, tell = () => {}, changed = () => {}, tries = 0, timer = 0, now = null, was = null, k = 1, turn = 0, key = '', settle = 0, libs = null;
+  const load = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('a part of the page could not be loaded')); document.head.append(s); });
+  const fresh = () => 'cc-' + [...crypto.getRandomValues(new Uint8Array(16))].map(n => 'abcdefghjkmnpqrstuvwxyz23456789'[n % 31]).join('');
+  const live = () => list.filter(q => q.ready && !q.away);
+  const send = (q, m) => { try { if (q.conn?.open) q.conn.send(m); } catch (e) {} };
+  function link() { const u = new URL('phone.html', location.href.split('#')[0]); u.search = ''; u.hash = id; return u.href; }
+  function code(c) { const q = qrcode(0, 'M'); q.addData(link()); q.make(); const n = q.getModuleCount(), s = 8, g = c.getContext('2d'); c.width = c.height = (n + 8) * s; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#000'; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (q.isDark(i, j)) g.fillRect((j + 4) * s, (i + 4) * s, s, s); }
+  async function start(say, change) {
+    tell = say; changed = change; if (open) return; open = true; libs = libs || Promise.all([load('phones/peerjs.min.js'), load('phones/qrcode.js')]);
+    try { await libs; } catch (e) { libs = null; open = false; throw e; } if (!open) return;
+    try { id = sessionStorage.getItem('camera-control-code') || ''; } catch (e) {} if (!/^cc-[a-z2-9]{16}$/.test(id)) id = fresh(); tries = 0; join();
+  }
+  function join() { // meet the go-between; phones already here stay here even if it goes away
+    if (!open) return; try { sessionStorage.setItem('camera-control-code', id); } catch (e) {} if (peer) { const p = peer; peer = null; p.destroy(); }
+    const p = peer = new Peer(id, { debug: 0, ...(self.PEERAT || {}) }), again = () => { if (p !== peer || !open) return; clearTimeout(timer); timer = setTimeout(() => { if (p !== peer) return; if (p.destroyed) { list = list.filter(q => { if (q.call?.open) return true; q.video.srcObject = null; return false; }); join(); } else if (p.disconnected) p.reconnect(); }, Math.min(30, 2 * 2 ** tries++) * 1000); };
+    p.on('open', () => { tries = 0; changed(); }); p.on('disconnected', () => { changed(); again(); });
+    p.on('error', e => { if (p !== peer) return; if (e.type === 'unavailable-id') { if (tries > 4) id = fresh(); } else if (e.type === 'browser-incompatible') tell('This browser can’t receive phones.', 1); else if (/network|server|socket/.test(e.type) && !live().length) tell('The service that helps phones find this page does not answer. Trying again by itself.', 1); again(); changed(); });
+    p.on('connection', c => { c.on('open', () => { const q = list.find(q => q.token === c.metadata?.phone); if (q) { q.conn = c; told = ''; } else c.waiting = true; waiting.set(c.metadata?.phone, c); }); c.on('data', m => { const q = list.find(q => q.conn === c); if (q && m?.bye) drop(q); }); });
+    p.on('call', c => { const token = String(c.metadata?.phone || c.peer).slice(0, 40); let q = list.find(q => q.token === token);
+      if (!q && list.length >= MOST) { const w = waiting.get(token); try { w?.send({ no: 'full' }); } catch (e) {} c.close(); return; }
+      if (!q) { const used = list.map(q => q.n); let n = 1; while (used.includes(n)) n++; const v = document.createElement('video'); v.muted = v.playsInline = v.autoplay = true; q = { token, n, video: v, ready: false, away: false, at: -1, moved: performance.now(), a: 0 }; list.push(q); list.sort((a, b) => a.n - b.n); } else if (q.call && q.call !== c) { const old = q.call; q.call = null; old.close(); }
+      q.call = c; q.conn = waiting.get(token) || q.conn; q.moved = performance.now(); c.answer(); c.on('stream', s => { if (q.call !== c || q.video.srcObject === s) return; q.video.srcObject = s; q.video.play().catch(() => {}); }); c.on('close', () => { if (q.call === c) drop(q, true); }); c.on('error', () => { if (q.call === c) drop(q, true); }); changed(); });
+  }
+  const waiting = new Map(); let told = '';
+  function drop(q, quiet) { if (!quiet) send(q, { bye: 1 }); list = list.filter(o => o !== q); waiting.delete(q.token); const c = q.call, d = q.conn; q.call = null; setTimeout(() => { c?.close(); d?.close(); q.video.srcObject = null; }, quiet ? 0 : 300); if (was === q) was = null; if (now === q) { now = null; } changed(); }
+  function stop() { open = false; clearTimeout(timer); [...list].forEach(q => drop(q)); const p = peer; peer = null; setTimeout(() => p?.destroy(), 500); now = was = null; }
+  function renew() { [...list].forEach(q => drop(q)); waiting.clear(); id = fresh(); tries = 0; setTimeout(join, 400); } // the old code stops working
+  function pick(q) { if (!q || q === now) return; was = now; now = q; k = was ? 0 : 1; turn = 0; }
+  function put(v, X, Y, W, H) { // fills its place; a picture of a very different shape stands whole before a blurred copy of itself
+    const w = v.videoWidth, h = v.videoHeight; if (!w) return; const a = w / h, b = W / H, off = Math.max(a / b, b / a), s = off < 1.6 ? Math.max(W / w, H / h) : Math.min(W / w, H / h), big = Math.max(W / w, H / h); x.save(); x.beginPath(); x.rect(X, Y, W, H); x.clip();
+    if (off >= 1.6) { const al = x.globalAlpha; dx.drawImage(v, 0, 0, 24, 24); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(dim, X + (W - w * big) / 2, Y + (H - h * big) / 2, w * big, h * big); x.globalAlpha = al * .55; x.fillStyle = '#0b0709'; x.fillRect(X, Y, W, H); x.globalAlpha = al; }
+    x.drawImage(v, X + (W - w * s) / 2, Y + (H - h * s) / 2, w * s, h * s); x.restore();
+  }
+  // how many columns: the one where the phones' pictures lose least
+  function columns(n, W, H, a) { let best = 1, least = 1e9; for (let c = 1; c <= n; c++) { const r = Math.ceil(n / c), b = (W / c) / (H / r), off = Math.max(a / b, b / a) * (1 + (r * c - n) * .15); if (off <= least + 1e-6) { least = off; best = c; } } return best; }
+  // draws the phones into one picture. Gives back [something new, the scene has changed]
+  function draw(dt, S, ratio) {
+    const t = performance.now(), W = ratio >= 1 ? 1280 : Math.round(1280 * ratio / 2) * 2, H = ratio >= 1 ? Math.round(1280 / ratio / 2) * 2 : 1280; let fresh = false; if (sheet.width !== W || sheet.height !== H) { sheet.width = W; sheet.height = H; fresh = true; }
+    for (const q of [...list]) { const v = q.video; if (v.readyState >= 2 && v.currentTime !== q.at) { q.at = v.currentTime; q.moved = t; fresh = true; if (!q.ready || q.away) { q.ready = true; q.away = false; changed(); } } else if (t - q.moved > 4000 && !q.away) { q.away = true; changed(); } if (t - q.moved > 90000) drop(q, true); }
+    const l = live(), n = l.length, many = S.how === 2; turn += dt; if (!n) { now = l[0] || null; }
+    if (!l.includes(now)) { const next = l[0]; if (next) pick(next); } else if (S.how === 1 && n > 1 && turn > S.every) pick(l[(l.indexOf(now) + 1) % n]);
+    if (k < 1) { k = Math.min(1, k + dt / 1.2); fresh = true; }
+    const sign = many ? 'all' + l.map(q => q.n) : 'one' + (now?.n || 0); let cut = false; if (sign !== key) { key = sign; settle = 1.4; fresh = true; } if (settle > 0 && (settle -= dt) <= 0) cut = true;
+    const say = l.map(q => q.n + (many || q === now ? '+' : '-')).join() + n + list.map(q => +!!q.conn?.open).join(''); if (say !== told) { told = say; list.forEach(q => send(q, { on: (many || q === now) && !q.away ? 1 : 0, n: q.n, of: n })); changed(); }
+    if (!fresh) return [false, cut]; x.globalAlpha = 1; x.fillStyle = '#0e0909'; x.fillRect(0, 0, W, H); if (!n) return [true, cut];
+    if (many) { const c = columns(n, W, H, l.reduce((s, q) => s + q.video.videoWidth / q.video.videoHeight, 0) / n), r = Math.ceil(n / c); l.forEach((q, i) => { const row = Math.floor(i / c), inRow = row === r - 1 ? n - c * (r - 1) : c, w = W / inRow; put(q.video, (i % c) * w, row * H / r, w, H / r); }); }
+    else { if (was && k < 1) put(was.video, 0, 0, W, H); if (now) { x.globalAlpha = was ? k * k * (3 - 2 * k) : 1; put(now.video, 0, 0, W, H); x.globalAlpha = 1; } }
+    return [true, cut];
+  }
+  return { start, stop, draw, pick, drop, renew, code, link, sheet, live, get list() { return list; }, get now() { return now; }, get ready() { return !!peer?.open; }, get open() { return open; }, shape(S) { const l = live(), v = l.length === 1 ? l[0].video : null; return v?.videoWidth ? Math.max(.5, Math.min(2, v.videoWidth / v.videoHeight)) : 16 / 9; } };
+})();
+
+// A second window with nothing but the picture, for a projector or a television. The controls stay here.
+const SCREEN = (() => {
+  let win = null, c = null, x = null, code = null, count = null, changed = () => {}, wake = () => {};
+  const PAGE = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Camera-control, the picture</title><style>html,body{margin:0;height:100%;background:#000;overflow:hidden;font:500 17px "Instrument Sans",system-ui,sans-serif;color:#fbeee3}canvas#p{position:fixed;inset:0;width:100%;height:100%;object-fit:contain}#tip{position:fixed;left:50%;bottom:7%;transform:translateX(-50%);background:#17100fdd;border:0;border-radius:12px;padding:14px 20px;color:inherit;font:inherit;cursor:pointer;text-align:center}#code{position:fixed;right:3vmin;bottom:3vmin;background:#fff;color:#000;border-radius:14px;padding:10px 10px 12px;text-align:center;font-weight:600}#code canvas{display:block;margin:0 auto 6px;width:26vmin;height:26vmin}#n{position:fixed;inset:0;display:grid;place-items:center;font:800 46vmin/1 Syne,sans-serif;color:#fff3dc;-webkit-text-stroke:.02em #120b0a;pointer-events:none}[hidden]{display:none!important}.still{cursor:none}</style></head><body><canvas id="p"></canvas><div id="n" hidden></div><div id="code" hidden><canvas></canvas>Scan to be the camera</div><button id="tip">Move this window to the projector, then click here to fill the screen</button><script>
+const tip=document.getElementById('tip'),full=()=>{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.().catch(()=>{})};tip.onclick=e=>{e.stopPropagation();full()};ondblclick=full;onkeydown=e=>{if(e.key==='f'||e.key==='F')full()};document.onfullscreenchange=()=>tip.hidden=!!document.fullscreenElement;let t;const still=()=>{document.body.classList.remove('still');clearTimeout(t);t=setTimeout(()=>document.body.classList.add('still'),2000)};onmousemove=still;still();
+setInterval(()=>{try{if(opener&&opener.SCREENTAKE)opener.SCREENTAKE(window)}catch(e){}},700);<\/script></body></html>`; // finds the controls again when their page is reloaded
+  function hold(w) { win = w; const d = w.document; c = d.getElementById('p'); x = c.getContext('2d', { alpha: false }); code = d.getElementById('code'); count = d.getElementById('n'); code.made = ''; changed(); wake(); }
+  const alive = () => { if (win && win.closed) { win = null; changed(); wake(); } return !!win; };
+  self.SCREENTAKE = w => { if (w !== win && w.document.getElementById('p')) hold(w); };
+  async function open() {
+    const w = self.open('', 'camera-control-picture', 'popup,width=960,height=540'); if (!w) return false; if (!w.document.getElementById('p')) { w.document.open(); w.document.write(PAGE); w.document.close(); } hold(w); w.focus();
+    if ('getScreenDetails' in self && screen.isExtended) try { const all = await self.getScreenDetails(), other = all.screens.find(s => s !== all.currentScreen); if (other && alive()) { w.moveTo(other.availLeft, other.availTop); w.resizeTo(other.availWidth, other.availHeight); w.document.getElementById('tip').textContent = 'Click here to fill the screen'; } } catch (e) {} // not allowed: the window is moved by hand
+    return true;
+  }
+  // straight after each picture is drawn
+  function show(from, number, wantCode) { if (!alive()) return; try { if (c.width !== from.width || c.height !== from.height) { c.width = from.width; c.height = from.height; } x.drawImage(from, 0, 0); count.hidden = !number; if (number && count.textContent !== String(number)) count.textContent = number; code.hidden = !wantCode; if (wantCode && code.made !== PHONES.link()) { code.made = PHONES.link(); PHONES.code(code.firstElementChild); } } catch (e) { win = null; changed(); } }
+  return { open, show, close() { if (alive()) win.close(); win = null; changed(); wake(); }, get on() { return alive(); }, get win() { return win; }, set changed(f) { changed = f; }, set wake(f) { wake = f; } };
+})();
+
 // Settings, tiles, scenes, party mode, camera, recording. The pictures themselves are made in engine.js.
 const $ = id => document.getElementById(id), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const sec = v => v < 10 ? v.toFixed(1) + ' s' : v < 90 ? Math.round(v) + ' s' : (v / 60).toFixed(1) + ' min', pct = v => Math.round(v * 100) + ' %', sign = v => (v > 0 ? '+' : '') + Math.round(v * 100);
@@ -858,18 +934,20 @@ const MUSIC = { much: R('How much', 0, 1, .6, pct), sense: R('Sensitivity', 0, 1
 const THINGS = ['dog', 'cat', 'bird', 'bicycle', 'car', 'motorcycle', 'bus', 'truck', 'skateboard', 'umbrella', 'backpack', 'handbag', 'suitcase', 'bottle', 'wine glass', 'cup', 'cell phone', 'laptop', 'book', 'chair', 'couch', 'potted plant', 'teddy bear', 'pizza', 'cake', 'banana', 'sports ball', 'tie'];
 const SIGHTS = { p1: '1 person or more', p2: '2 people or more', p3: '3 people or more', p4: '4 people or more', p6: '6 people or more', p9: '9 people or more', hands: 'both hands up', none: 'nobody for 20 s', none60: 'nobody for 1 min' }; THINGS.forEach(t => SIGHTS['t ' + t] = (/^[aeiou]/.test(t) ? 'an ' : 'a ') + t);
 const GHOST = { much: R('How much', .1, 1, .55, pct), look: C('Look', ['As they were', 'Pale', 'Blue light', 'Shadows'], 1), many: R('At the same time', 1, 3, 1, v => Math.round(v)), pause: R('Somebody comes every', 5, 180, 25, sec, 1.8), speed: R('They walk', .2, 1, .6, v => v > .97 ? 'as fast' : 'x ' + v.toFixed(1)), every: R('Remembers people every', 20, 600, 90, sec, 1.8) };
+const PHONE = { how: C('Show', ['One phone', 'Change by itself', 'Side by side'], 0), every: R('Changes every', 5, 120, 20, sec), big: C('Code on the picture', ['Hide', 'Show'], 0) };
 const PHOTO = { count: R('Counts down from', 2, 10, 3, v => Math.round(v) + ' s'), takes: C('Takes', ['One picture', 'Four in one']), paper: C('Around it', ['Nothing', 'White paper with the date']), hands: C('Both hands up starts it', ['No', 'Yes']) };
 const PARTY = { every: R('Changes every', 2, 600, 60, sec, 3), morph: R('Morphs for', 1, 60, 12, sec, 1.7), flow: C('Between two looks', ['Rests a while', 'Never rests']), vision: C('Machine vision', ['Changes too', 'Stays as I set it']), from: C('Chooses from', ['Presets', 'My own', 'Surprises', 'All of them'], 3), wander: R('Wanders in between', 0, 1, .4, pct) };
 
 const defaults = () => { const s = {}; ALL.forEach(([, , id, d]) => s[id] = d.def); return s; };
-const S = { amt: {}, on: {}, set: defaults(), bw: 0, mine: [null, null, null, null, null, null], open: 'echoes', at: null, party: { on: 0 }, music: { on: 0 }, ghosts: { on: 0 }, booth: { on: 0 }, midnight: { on: 0, at: '00:00', word: '', numbers: 0, when: 0, sound: 0, volume: .7 }, watch: 0, rules: [{ see: 'p4', show: 'The crowd' }, { see: 'hands', show: 'Bone dance' }, { see: 't dog', show: 'Machine eyes' }, { see: 'none60', show: 'Only traces' }], mic: '', camera: '', shape: 'Auto', known: 3, quality: 'normal', mirror: 0 };
-KEYS.forEach(k => { S.amt[k] = .6; S.on[k] = 0; }); for (const k in MASTER) S[k] = MASTER[k].def; for (const k in PARTY) S.party[k] = PARTY[k].def; for (const k in MUSIC) S.music[k] = MUSIC[k].def; for (const k in GHOST) S.ghosts[k] = GHOST[k].def; for (const k in PHOTO) S.booth[k] = PHOTO[k].def;
+const S = { amt: {}, on: {}, set: defaults(), bw: 0, mine: [null, null, null, null, null, null], open: 'echoes', at: null, party: { on: 0 }, music: { on: 0 }, ghosts: { on: 0 }, booth: { on: 0 }, phones: {}, midnight: { on: 0, at: '00:00', word: '', numbers: 0, when: 0, sound: 0, volume: .7 }, watch: 0, rules: [{ see: 'p4', show: 'The crowd' }, { see: 'hands', show: 'Bone dance' }, { see: 't dog', show: 'Machine eyes' }, { see: 'none60', show: 'Only traces' }], mic: '', camera: '', shape: 'Auto', known: 3, quality: 'normal', mirror: 0 };
+KEYS.forEach(k => { S.amt[k] = .6; S.on[k] = 0; }); for (const k in MASTER) S[k] = MASTER[k].def; for (const k in PHONE) S.phones[k] = PHONE[k].def; for (const k in PARTY) S.party[k] = PARTY[k].def; for (const k in MUSIC) S.music[k] = MUSIC[k].def; for (const k in GHOST) S.ghosts[k] = GHOST[k].def; for (const k in PHOTO) S.booth[k] = PHOTO[k].def;
 const STORE = 'slow-street-1';
 const num = (v, d, old) => typeof v !== 'number' || !isFinite(v) ? old : d.names ? clamp(Math.round(v), 0, d.names.length - 1) : clamp(v, d.min, d.max);
 const older = set => { if (set && 'squares.names' in set) { set['squares.crazy'] = set['squares.names'] === 2 ? 1 : 0; set['squares.percent'] = set['squares.names'] === 1 ? 1 : 0; delete set['squares.names']; } }; // looks kept before the bar
 const cleanScene = q => { if (!q || typeof q !== 'object' || !q.amt) return null; older(q.set); const o = { name: String(q.name || ''), amt: {}, set: {}, bw: q.bw ? 1 : 0 }; KEYS.forEach(k => { if (q.amt[k] > 0) o.amt[k] = clamp(+q.amt[k] || 0, 0, 1); }); ALL.forEach(([, , id, d]) => { if (q.set && id in q.set) o.set[id] = num(q.set[id], d, d.def); }); return o; };
 try {
   const q = JSON.parse(localStorage.getItem(STORE) || 'null');
+  if (q && q.phones) for (const k in PHONE) { const n = Number(q.phones[k]); if (Number.isFinite(n) && (PHONE[k].names ? PHONE[k].names[n] : n >= 5 && n <= 120)) S.phones[k] = n; }
   if (q) { if (q.midnight) { const m = q.midnight; S.midnight = { on: m.on && m.when > Date.now() - 60000 ? 1 : 0, at: /^\d\d:\d\d$/.test(m.at) ? m.at : '00:00', word: String(m.word || '').slice(0, 24), numbers: m.numbers ? 1 : 0, when: +m.when || 0, sound: [0, 1, 2].includes(m.sound) ? m.sound : 0, volume: num(m.volume, { min: 0, max: 1 }, .7) }; } older(q.set); KEYS.forEach(k => { S.amt[k] = num(q.amt?.[k], { min: 0, max: 1 }, .6); S.on[k] = q.on?.[k] ? 1 : 0; }); ALL.forEach(([, , id, d]) => S.set[id] = num(q.set?.[id], d, d.def)); for (const k in MASTER) S[k] = num(q[k], MASTER[k], S[k]); if (!(q.known >= 3)) { if (q.party) q.party.every = [15, 30, 60, 120, 300, 600][q.party.every] || 60; if (q.music && q.music.next) q.music.next += 2; } for (const k in PARTY) S.party[k] = num(q.party?.[k], PARTY[k], S.party[k]); if (q.music) { for (const k in MUSIC) S.music[k] = num(q.music[k], MUSIC[k], S.music[k]); S.music.on = q.music.on ? 1 : 0; S.party.on = q.party?.on ? 1 : 0; } for (const [o, d, s] of [[q.ghosts, GHOST, S.ghosts], [q.booth, PHOTO, S.booth]]) if (o) { for (const k in d) s[k] = num(o[k], d[k], s[k]); s.on = o.on ? 1 : 0; } S.watch = q.watch ? 1 : 0; if (Array.isArray(q.rules)) S.rules = q.rules.filter(r => r && SIGHTS[r.see]).slice(0, 12).map(r => ({ see: r.see, show: RENAMED[r.show] || String(r.show) })); S.bw = q.bw ? 1 : 0; S.mirror = q.mirror ? 1 : 0; if (Array.isArray(q.mine)) S.mine = S.mine.map((_, i) => cleanScene(q.mine[i])); if (FX[q.open]) S.open = q.open; S.at = q.at ?? null; S.camera = String(q.camera || ''); S.mic = String(q.mic || ''); if (q.shape in SHAPES && !(q.shape === '16:9' && !q.known)) S.shape = q.shape; if (['light', 'normal', 'high'].includes(q.quality)) S.quality = q.quality; }
 } catch (e) {}
 let again = false; try { again = sessionStorage.getItem(STORE) === '1'; sessionStorage.setItem(STORE, '1'); } catch (e) {}
@@ -963,7 +1041,7 @@ const say = (text, bad) => { $('say').textContent = text; $('say').className = b
 function stopStream() { if (stream) { stream.getTracks().forEach(t => { t.onended = null; t.stop(); }); stream = null; } }
 async function camera(again) {
   if (!navigator.mediaDevices?.getUserMedia) { wantCamera = false; say('This page may not use a camera here. Open it from a web address that starts with https, or use a film.', 1); return; }
-  wantCamera = true; if (!again) say('Asking for the camera…'); stopStream(); face();
+  leavePhones(); wantCamera = true; if (!again) say('Asking for the camera…'); stopStream(); face();
   const big = S.quality === 'high', a = big ? 1920 : 1280, b = big ? 1080 : 720;
   const ask = { width: { ideal: a }, height: { ideal: b }, frameRate: { ideal: 30 } }; if (S.camera) ask.deviceId = { ideal: S.camera }; else ask.facingMode = { ideal: 'environment' };
   try {
@@ -983,14 +1061,30 @@ function lost() { // unplugged or asleep: keep the last picture alive and try ag
 }
 async function cameras() { try { const list = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput' && d.deviceId); $('which').replaceChildren(...list.map((d, i) => new Option(d.label || 'Camera ' + (i + 1), d.deviceId, false, d.deviceId === S.camera))); $('which').hidden = list.length < 2; } catch (e) {} }
 function film(file) {
-  if (!file) return; if (!file.type.startsWith('video/')) { say('That is not a film.', 1); return; }
+  if (!file) return; leavePhones(); if (!file.type.startsWith('video/')) { say('That is not a film.', 1); return; }
   wantCamera = false; stopStream(); if (filmUrl) URL.revokeObjectURL(filmUrl); video.srcObject = null; filmUrl = video.src = URL.createObjectURL(file);
   video.play().then(() => { source = 'film'; SEES.wipe(); engine.forget(); say('Playing ' + file.name + ', round and round.'); face(); }).catch(() => { source = 'street'; say('This browser can’t play that film. Try an MP4.', 1); face(); });
 }
-function street() { SEES.wipe(); wantCamera = false; clearTimeout(lost.timer); stopStream(); video.pause(); source = 'street'; engine.forget(); say('A made-up street, to try things out.'); face(); }
+// ---- phones as cameras
+const elsewhere = () => inClaude || !location.protocol.startsWith('http');
+const stay = on => { try { on ? sessionStorage.setItem('camera-control-phones', '1') : sessionStorage.removeItem('camera-control-phones'); } catch (e) {} };
+function leavePhones() { stay(0); if (source === 'phones' || PHONES.open) { PHONES.stop(); if (source === 'phones') source = 'street'; $('phoneset').hidden = true; } }
+async function phones() {
+  if (elsewhere()) { say('Phones work on the website: gdinello.github.io/camera-control', 1); return; }
+  if (source === 'phones') return; wantCamera = false; clearTimeout(lost.timer); stopStream(); video.pause(); source = 'phones'; SEES.wipe(); engine.forget(); say('Making a code for the phones…'); face(); awake();
+  try { await PHONES.start(say, facePhones); stay(1); } catch (e) { say('Phones did not start: ' + e.message + '.', 1); street(); }
+}
+let codeMade = '';
+function facePhones() {
+  const on = source === 'phones'; $('phoneset').hidden = !on; if (!on) return; const ready = PHONES.ready, l = PHONES.list, n = PHONES.live().length;
+  $('scan').style.opacity = ready ? 1 : .35; if (ready && codeMade !== PHONES.link()) { codeMade = PHONES.link(); PHONES.code($('code')); PHONES.code($('stagecode').firstElementChild); } if (ready) say(n ? n === 1 ? 'One phone is sending its picture.' : n + ' phones are sending their pictures.' : 'Scan the code with a phone, then press Start there.');
+  $('scantip').textContent = ready ? 'Scan it with the phone’s camera and press Start there. Best in the same Wi-Fi. Up to six phones. The picture is encrypted; a public service (PeerJS) helps the phone find this page.' : 'Getting ready…';
+  const sign = l.map(q => q.n + (q.ready ? 1 : 0) + (q.away ? 1 : 0) + (q === PHONES.now ? 1 : 0)).join() + S.phones.how; if (facePhones.sign !== sign) { facePhones.sign = sign; $('phonelist').replaceChildren(...l.map(q => { const d = el('div', 'aphone'), t = el('span', '', 'Phone ' + q.n + ' '), a = el('button', '', 'Show'), b = el('button', '', 'Let go'), shows = S.phones.how === 2 || q === PHONES.now; t.append(el('small', '', !q.ready ? 'connecting' : q.away ? 'asleep' : shows ? 'on the picture' : 'ready')); a.type = b.type = 'button'; a.disabled = !q.ready || q.away; a.setAttribute('aria-pressed', shows && q.ready && !q.away); a.onclick = () => { if (S.phones.how === 2) S.phones.how = 0; PHONES.pick(q); masters.forEach(m => m.draw()); save(); }; b.onclick = () => PHONES.drop(q); d.append(t, a, b); return d; })); }
+}
+function street() { leavePhones(); SEES.wipe(); wantCamera = false; clearTimeout(lost.timer); stopStream(); video.pause(); source = 'street'; engine.forget(); say('A made-up street, to try things out.'); face(); }
 
 // ---- the picture size
-let ratio = 16 / 9; const sourceRatio = () => source === 'street' ? 16 / 9 : video.videoWidth ? clamp(video.videoWidth / video.videoHeight, .5, 2) : ratio;
+let ratio = 16 / 9; const sourceRatio = () => source === 'street' ? 16 / 9 : source === 'phones' ? PHONES.shape() : video.videoWidth ? clamp(video.videoWidth / video.videoHeight, .5, 2) : ratio;
 const SHAPES = { '16:9': 16 / 9, '4:3': 4 / 3, '1:1': 1, '4:5': .8, '9:16': 9 / 16 }, phone = matchMedia('(pointer:coarse) and (max-width:900px)').matches;
 const SIZES = { light: [854, 60, .56], normal: [1280, phone ? 64 : 96, phone ? .4 : .5], high: [1920, 110, .5] };
 function resize() { const [long, layers, share] = SIZES[S.quality], r = ratio = SHAPES[S.shape] || sourceRatio(), even = n => Math.round(n / 2) * 2; engine.size(r >= 1 ? long : even(long * r), r >= 1 ? even(long / r) : long, layers, share); $('stage').style.setProperty('--shape', r); setTimeout(framed, 50); $('stage').classList.toggle('tall', r < 1); fill(); }
@@ -1007,6 +1101,7 @@ const canvas = $('picture'); let engine = null, showPeople = false, before = 0, 
 function step(dt, now) {
   let src = streetCanvas, w = STREET.W, h = STREET.H, fresh = true;
   if (source === 'street') { streetTime += dt; STREET.paint(streetCtx, streetTime); }
+  else if (source === 'phones') { const [news, cut] = PHONES.draw(dt, S.phones, ratio); src = PHONES.sheet; w = src.width; h = src.height; fresh = news; if (cut) { SEES.wipe(); engine.forget(); } }
   else {
     src = video; w = video.videoWidth; h = video.videoHeight; fresh = video.readyState >= 2 && video.currentTime !== lastTime; if (fresh) { lastTime = video.currentTime; lastMoved = now; }
     if (source === 'camera' && stream && now - lastMoved > 8000) { lastMoved = now; lost(); }
@@ -1023,10 +1118,14 @@ function step(dt, now) {
   if (S.ghosts.on && source !== 'none') GHOSTS.remember(dt, S, engine.state.boot > 0 ? 0 : engine.state.busy, engine.peek);
   BOOTH.after(dt, S, canvas, SEES.handsUp() > 0, developed);
 }
-function loop(now) {
-  requestAnimationFrame(loop); const gap = now - before; if (gap < 30) return; before = now;
+// the second window keeps the picture going when it covers this one
+function loop2() { if (!SCREEN.on) { loop2.on = false; return; } try { SCREEN.win.requestAnimationFrame(loop2); } catch (e) { loop2.on = false; return; } if (performance.now() - before > 60) picture(performance.now()); }
+function loop(now) { requestAnimationFrame(loop); picture(now); }
+function picture(now) {
+  const gap = now - before; if (gap < 30) return; before = now;
   if (engine.gl.isContextLost()) return;
   try { step(Math.min(.12, gap / 1000), now); } catch (e) { console.error(e); if (!loop.told) { loop.told = 1; say('Something went wrong in the picture: ' + e.message, 1); } }
+  const code = source === 'phones' && S.phones.big === 1 && PHONES.ready; SCREEN.show(canvas, BOOTH.number, code); if ($('stagecode').hidden === code) $('stagecode').hidden = !code;
   if (shot) { const f = shot; shot = null; canvas.toBlob(f, 'image/png'); }
   if (S.shape === 'Auto' && !recorder && Math.abs(sourceRatio() - ratio) > .02) { resize(); SEES.wipe(); }
   faceBooth(); if (++ticks % 12 === 0) { $('ghostsnow').textContent = !S.ghosts.on ? 'off' : GHOSTS.count ? GHOSTS.count + ' remembered' : GHOSTS.taking ? 'remembering' : 'waiting for people'; framed(); $('midnightleft').textContent = MIDNIGHT.trying ? 'trying it' : S.midnight.on ? 'in ' + long((S.midnight.when - MIDNIGHT.clock()) / 1000) : 'off'; $('watchset').hidden || [...document.querySelectorAll('.rule b')].forEach((b, i) => { const r = S.rules[i]; if (r) b.textContent = !S.watch ? '' : i === ruled ? 'shows' : r.see[0] === 'p' ? 'now: ' + SEES.count('person') : since[i] > .3 ? 'sees it' : 'waits'; }); if (!$('musicset').hidden) { const h = HEARS.state; $('loud').style.width = h.raw * 100 + '%'; $('loud').style.opacity = h.open ? 1 : .35; $('gateline').style.left = S.music.gate * 100 + '%'; $('hit').classList.toggle('lit', h.quick > .55); $('hit').textContent = h.on && h.sure > .35 ? Math.round(h.tempo) + ' bpm' : 'hit'; [...$('bars').children].forEach((b, i) => b.style.transform = 'scaleY(' + (.04 + .96 * h.bands[i].v).toFixed(2) + ')'); } $('busy').style.width = Math.min(100, engine.state.busy * 160) + '%'; if (S.party.on) $('left').textContent = morph ? 'morphing' : 'next in ' + sec(Math.max(0, left)); if (recorder) $('rec').textContent = 'Stop ' + clockText((now - recStart) / 1000); }
@@ -1056,7 +1155,7 @@ function record() {
 }
 
 // ---- full screen, and staying awake
-let lock = null; async function awake() { const need = S.party.on || S.midnight.on || MIDNIGHT.trying || document.body.classList.contains('full'); try { if (need && !lock && document.visibilityState === 'visible') { lock = await navigator.wakeLock.request('screen'); lock.onrelease = () => lock = null; } else if (!need && lock) { await lock.release(); lock = null; } } catch (e) {} }
+let lock = null; async function awake() { const need = S.party.on || S.midnight.on || MIDNIGHT.trying || SCREEN.on || source === 'phones' || document.body.classList.contains('full'); try { if (need && !lock && document.visibilityState === 'visible') { lock = await navigator.wakeLock.request('screen'); lock.onrelease = () => lock = null; } else if (!need && lock) { await lock.release(); lock = null; } } catch (e) {} }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { awake(); if (source !== 'street') video.play().catch(() => {}); } });
 async function full(on) { document.body.classList.toggle('full', on); try { if (on) await document.documentElement.requestFullscreen?.(); else if (document.fullscreenElement) await document.exitFullscreen(); } catch (e) {} awake(); if (on) idle(); else canvas.focus?.(); if (!on && phone && !document.documentElement.requestFullscreen && !navigator.standalone && !inClaude) say('To lose the browser’s bars too: Share, then Add to Home Screen, and open it from there.'); }
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) { document.body.classList.remove('full'); awake(); } });
@@ -1101,7 +1200,7 @@ function faceScenes() { $('preset').textContent = typeof S.at === 'number' && SC
 function face() {
   KEYS.forEach(k => { const { t, c, f, v } = tiles[k], on = S.on[k], a = S.amt[k], key = on + '|' + Math.round(a * 50) + '|' + (S.set[k + '.look'] ?? S.set[k + '.colours'] ?? S.set[k + '.shape'] ?? ''); t.classList.toggle('on', !!on); t.classList.toggle('open', S.open === k); f.style.width = on ? a * 100 + '%' : 0; v.textContent = on ? Math.round(a * 100) : 'off'; t.setAttribute('aria-valuenow', on ? Math.round(a * 100) : 0); t.setAttribute('aria-valuetext', v.textContent); if (t.key !== key) { t.key = key; drawTile(c.getContext('2d'), k, on ? a : .6, S.set); } });
   settings(); faceScenes();
-  [['camera', source === 'camera' || (wantCamera && !!lost.timer && source === 'camera')], ['film', source === 'film'], ['street', source === 'street']].forEach(([i, on]) => $(i).setAttribute('aria-pressed', on));
+  [['camera', source === 'camera' || (wantCamera && !!lost.timer && source === 'camera')], ['film', source === 'film'], ['phones', source === 'phones'], ['street', source === 'street']].forEach(([i, on]) => $(i).setAttribute('aria-pressed', on));
   $('party').setAttribute('aria-pressed', !!S.party.on); $('left').textContent = S.party.on ? $('left').textContent : 'off'; $('partyset').hidden = !S.party.on;
   $('watch').setAttribute('aria-pressed', !!S.watch); $('watchset').hidden = !S.watch; $('watch').querySelector('b').textContent = S.watch ? 'on' : 'off'; $('midnight').setAttribute('aria-pressed', !!S.midnight.on); $('midnightset').hidden = !S.midnight.on && !MIDNIGHT.trying && !midOpen; $('trymidnight').textContent = MIDNIGHT.trying ? 'Stop trying' : 'Try the last 20 seconds now'; for (const k of ['ghosts', 'booth']) { $(k).setAttribute('aria-pressed', !!S[k].on); $(k + 'set').hidden = !S[k].on; } $('booth').querySelector('b').textContent = S.booth.on ? 'open' : 'off'; $('snap').hidden = !S.booth.on; $('music').setAttribute('aria-pressed', !!S.music.on); $('musicset').hidden = !S.music.on; $('music').querySelector('b').textContent = S.music.on ? 'listening' : 'off'; $('bw').setAttribute('aria-pressed', !!S.bw); $('mirror').setAttribute('aria-pressed', !!S.mirror); $('show').setAttribute('aria-pressed', showPeople); $('shape').value = S.shape; $('quality').value = S.quality; $('shape').disabled = $('quality').disabled = !!recorder;
   $('rec').textContent = recorder ? 'Stop' : 'Record'; $('rec').classList.toggle('going', !!recorder); if (masters) masters.forEach(m => m.draw());
@@ -1116,6 +1215,7 @@ start();
 masters = [];
 const add = (to, o, defs, k) => { const c = control(to + '-' + k, defs[k], () => o[k], v => { o[k] = v; if (k === 'every' && S.party.on) left = Math.min(left, v); save(); }); masters.push(c); $(to).append(c); };
 add('master', S, MASTER, 'strength'); ['by', 'memory', 'sense', 'forget'].forEach(k => add('deep', S, MASTER, k)); ['every', 'flow', 'morph', 'vision', 'from', 'wander'].forEach(k => add('partyset', S.party, PARTY, k));
+Object.keys(PHONE).forEach(k => add('phonectl', S.phones, PHONE, k)); masters.push({ draw: facePhones });
 Object.keys(MUSIC).forEach(k => add('musicset', S.music, MUSIC, k));
 async function mics() { try { const list = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput' && d.deviceId); $('mic').replaceChildren(...list.map((d, i) => new Option(d.label || 'Microphone ' + (i + 1), d.deviceId, false, d.deviceId === S.mic))); $('microw').hidden = list.length < 2; } catch (e) {} }
 $('mic').onchange = e => { S.mic = e.target.value; setMusic(true); };
@@ -1142,7 +1242,7 @@ function rules() {
   $('rules').replaceChildren(...S.rules.map((r, i) => { const d = el('div', 'rule'), x = el('button', '', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Remove'); x.onclick = () => { S.rules.splice(i, 1); since.length = 0; ruled = -1; rules(); save(); }; d.append(pick(Object.entries(SIGHTS), r.see, v => r.see = v, 'When it sees'), el('span', '', 'show'), pick([...SCENES.map(q => [q.name, q.name]), ...S.mine.map((q, j) => q && ['Own ' + (j + 1), 'My own ' + (j + 1)]).filter(Boolean), ['Surprise', 'A surprise']], r.show, v => r.show = v, 'Show'), el('b'), x); return d; }));
 }
 $('addrule').onclick = () => { if (S.rules.length < 12) S.rules.push({ see: 'p2', show: 'Surprise' }); rules(); save(); }; rules();
-$('camera').onclick = () => { retry = 0; clearTimeout(lost.timer); camera(); }; $('film').onclick = () => $('file').click(); $('file').onchange = e => { film(e.target.files[0]); e.target.value = ''; }; $('street').onclick = street; $('innerfilm').onclick = () => $('file2').click(); $('file2').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; const q = dressed.film || document.createElement('video'); q.muted = q.loop = q.playsInline = true; q.setAttribute('playsinline', ''); if (q.src) URL.revokeObjectURL(q.src); q.src = URL.createObjectURL(f); q.play().then(() => { dressed.film = q; S.set['swap.kind'] = 2; S.at = null; say('People are now a window onto ' + f.name + '.'); face(); save(); }).catch(() => say('This browser can’t play that film. Try an MP4.', 1)); }; $('which').onchange = e => { S.camera = e.target.value; camera(); };
+$('camera').onclick = () => { retry = 0; clearTimeout(lost.timer); camera(); }; $('film').onclick = () => $('file').click(); $('file').onchange = e => { film(e.target.files[0]); e.target.value = ''; }; $('street').onclick = street; $('phones').onclick = phones; $('newcode').onclick = () => { PHONES.renew(); say('Making a new code. The old one no longer works.'); }; $('copylink').onclick = () => navigator.clipboard.writeText(PHONES.link()).then(() => say('Link copied.'), () => say(PHONES.link())); $('second').onclick = async () => { if (SCREEN.on) { SCREEN.close(); return; } if (inClaude) { say('The second screen works on the website: gdinello.github.io/camera-control', 1); return; } if (await SCREEN.open()) say('Move the new window to the projector and click in it to fill the screen.'); else say('The browser blocked the new window. Allow pop-ups for this page, then press again.', 1); }; SCREEN.changed = () => { $('second').setAttribute('aria-pressed', SCREEN.on); if (SCREEN.on && !loop2.on) { loop2.on = true; loop2(); } }; SCREEN.wake = awake; $('innerfilm').onclick = () => $('file2').click(); $('file2').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; const q = dressed.film || document.createElement('video'); q.muted = q.loop = q.playsInline = true; q.setAttribute('playsinline', ''); if (q.src) URL.revokeObjectURL(q.src); q.src = URL.createObjectURL(f); q.play().then(() => { dressed.film = q; S.set['swap.kind'] = 2; S.at = null; say('People are now a window onto ' + f.name + '.'); face(); save(); }).catch(() => say('This browser can’t play that film. Try an MP4.', 1)); }; $('which').onchange = e => { S.camera = e.target.value; camera(); };
 $('rec').onclick = record; $('shot').onclick = snapshot; $('fullb').onclick = () => full(true); $('leave').onclick = () => full(false); $('party').onclick = () => setParty(!S.party.on); $('dice').onclick = () => take(surprise(), null); $('alloff').onclick = () => { S.watch = 0; S.bw = 0; if (S.ghosts.on) { S.ghosts.on = 0; GHOSTS.stop(); } if (S.party.on) setParty(false); if (MIDNIGHT.trying) MIDNIGHT.stop(); morphTo({ amt: {}, set: { ...S.set }, bw: 0 }, .6); S.at = null; face(); save(); };
 $('keep').onclick = () => { keeping = !keeping; faceScenes(); if (keeping) say('Now press a number to keep this look there.'); };
 $('bw').onclick = () => { S.bw = S.bw ? 0 : 1; face(); save(); }; $('mirror').onclick = () => { S.mirror = S.mirror ? 0 : 1; engine.forget(); face(); save(); }; $('show').onclick = () => { showPeople = !showPeople; face(); }; $('learn').onclick = () => { engine.learn(); say('Learning the empty scene. Stay out of the picture for three seconds.'); };
@@ -1152,7 +1252,7 @@ addEventListener('dragover', e => e.preventDefault()); addEventListener('drop', 
 canvas.addEventListener('dblclick', () => full(!document.body.classList.contains('full')));
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); say('The graphics card took a break. Starting again…', 1); }); canvas.addEventListener('webglcontextrestored', () => { start(); say('Running again.'); });
 if (S.party.on) left = 5;
-if (engine) { if (S.music.on) { S.music.on = 0; navigator.permissions?.query({ name: 'microphone' }).then(p => p.state === 'granted' && setMusic(true)).catch(() => {}); } face(); awake(); requestAnimationFrame(loop); if (!inClaude && navigator.permissions) navigator.permissions.query({ name: 'camera' }).then(p => p.state === 'granted' && (S.party.on || S.midnight.on) && camera()).catch(() => {}); }
+if (engine) { if (S.music.on) { S.music.on = 0; navigator.permissions?.query({ name: 'microphone' }).then(p => p.state === 'granted' && setMusic(true)).catch(() => {}); } face(); awake(); requestAnimationFrame(loop); $('second').hidden = phone; let had = 0; try { had = sessionStorage.getItem('camera-control-phones'); } catch (e) {} if (had && !elsewhere()) phones(); else if (!inClaude && navigator.permissions) navigator.permissions.query({ name: 'camera' }).then(p => p.state === 'granted' && (S.party.on || S.midnight.on) && camera()).catch(() => {}); }
 
 }</script>
 </body>
