@@ -112,7 +112,7 @@ function values(dt) {
   const M = S.music, h = HEARS.state, m = M.on && HEARS.state.on ? M.much : 0, n = SEES.count('person'), full = Math.round(cur['crowd.full']); crowded += ((cur.crowd > .002 && source !== 'none' ? Math.min(1, n / full) : 1) - crowded) * (1 - Math.exp(-dt / 1.5)); const many = 1 - clamp(cur.crowd, 0, 1) * (1 - crowded);
   const part = ['', 'time', 'traces', 'colour', 'shape'][M.moves], mm = k => !part || FX[k].group === part ? m : 0, push = k => mm(k) * h.quick;
   v.swapped = v.swap > 0 ? partners(dt, v['swap.change']) : null;
-  v.how = source === 'street' ? 0 : SEES.mask ? S.by : 0;
+  v.how = source === 'street' ? 0 : SEES.mask ? S.by : 0; v.expects = source !== 'street' && S.by > 0 && !SEES.mask && SEES.eyes.shapes.state !== 'failed' ? 1 : 0;
   KEYS.forEach((k, i) => { const sway = S.party.on ? 1 + S.party.wander * .45 * Math.sin(clock / (7 + i * 1.7) + i * 2) : 1; v[k] = clamp(cur[k] * S.strength * sway * (FX[k].group === 'vision' ? 1 : many) * (FX[k].group === 'vision' ? 1 : QUICK.includes(k) ? 1 - mm(k) * .75 + mm(k) * 1.1 * h.quick : 1 - mm(k) * .6 + mm(k) * .85 * h.slow), 0, 1); if (v[k] < .002) v[k] = 0; });
   if (m) { const q = part ? 0 : m * h.quick, z = push('feedback'); v['feedback.zoom'] = v['feedback.zoom'] * (1 + 2 * z) + .25 * z; v['split.apart'] *= 1 + 1.6 * push('split'); v['melt.pull'] *= 1 + 1.8 * push('melt'); v['mirrors.near'] *= 1 + .22 * push('mirrors'); v['drawn.thick'] *= 1 + 1.2 * push('drawn'); v['paths.wide'] = Math.min(1, v['paths.wide'] + .6 * q); v['squares.sure'] = Math.max(.2, v['squares.sure'] - .1 * q); if (h.hit) { v.kick = mm('ripples'); v.stamp = mm('stay') > 0 && v.stay > 0 && h.hits % 4 === 0; } }
   MIDNIGHT.wild(v, S.midnight); return v;
