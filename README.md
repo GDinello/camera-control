@@ -23,3 +23,9 @@ The source is in `src`: `node src/build.js` puts the parts into `index.html`.
 
 ## Made with
 [MediaPipe](https://github.com/google-ai-edge/mediapipe) by Google, Apache License 2.0, and its models. The licence is in `vision`.
+
+## Midnight, and full screen on an iPhone
+
+- **Midnight** counts down the last minute in the picture while the effects grow wilder, then everybody bursts into slow sparks. "Try the last 20 seconds now" shows it at any time. The page has to stay open.
+- Safari on an iPhone keeps its bars in full screen. Share, then Add to Home Screen, opens the app without them.
+- **Clear** takes all effects away, and stops Party and When it sees.

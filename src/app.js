@@ -63,7 +63,7 @@ const SIGHTS = { p1: '1 person or more', p2: '2 people or more', p3: '3 people o
 const PARTY = { every: C('Changes every', EVERYNAMES, 2), morph: R('Morphs for', 2, 60, 12, sec, 1.7), from: C('Chooses from', ['Scenes', 'My own', 'Surprises', 'All of them'], 3), wander: R('Wanders in between', 0, 1, .4, pct) };
 
 const defaults = () => { const s = {}; ALL.forEach(([, , id, d]) => s[id] = d.def); return s; };
-const S = { amt: {}, on: {}, set: defaults(), bw: 0, mine: [null, null, null, null, null, null], open: 'echoes', at: null, party: { on: 0 }, music: { on: 0 }, watch: 0, rules: [{ see: 'p4', show: 'The crowd' }, { see: 'hands', show: 'Bone dance' }, { see: 't dog', show: 'Machine eyes' }, { see: 'none60', show: 'Only traces' }], camera: '', shape: '16:9', quality: 'normal', mirror: 0 };
+const S = { amt: {}, on: {}, set: defaults(), bw: 0, mine: [null, null, null, null, null, null], open: 'echoes', at: null, party: { on: 0 }, music: { on: 0 }, midnight: { on: 0, at: '00:00', word: '', numbers: 0, when: 0 }, watch: 0, rules: [{ see: 'p4', show: 'The crowd' }, { see: 'hands', show: 'Bone dance' }, { see: 't dog', show: 'Machine eyes' }, { see: 'none60', show: 'Only traces' }], camera: '', shape: 'Auto', known: 2, quality: 'normal', mirror: 0 };
 KEYS.forEach(k => { S.amt[k] = .6; S.on[k] = 0; }); for (const k in MASTER) S[k] = MASTER[k].def; for (const k in PARTY) S.party[k] = PARTY[k].def; for (const k in MUSIC) S.music[k] = MUSIC[k].def;
 const STORE = 'slow-street-1';
 const num = (v, d, old) => typeof v !== 'number' || !isFinite(v) ? old : d.names ? clamp(Math.round(v), 0, d.names.length - 1) : clamp(v, d.min, d.max);
@@ -71,7 +71,7 @@ const older = set => { if (set && 'squares.names' in set) { set['squares.crazy']
 const cleanScene = q => { if (!q || typeof q !== 'object' || !q.amt) return null; older(q.set); const o = { name: String(q.name || ''), amt: {}, set: {}, bw: q.bw ? 1 : 0 }; KEYS.forEach(k => { if (q.amt[k] > 0) o.amt[k] = clamp(+q.amt[k] || 0, 0, 1); }); ALL.forEach(([, , id, d]) => { if (q.set && id in q.set) o.set[id] = num(q.set[id], d, d.def); }); return o; };
 try {
   const q = JSON.parse(localStorage.getItem(STORE) || 'null');
-  if (q) { older(q.set); KEYS.forEach(k => { S.amt[k] = num(q.amt?.[k], { min: 0, max: 1 }, .6); S.on[k] = q.on?.[k] ? 1 : 0; }); ALL.forEach(([, , id, d]) => S.set[id] = num(q.set?.[id], d, d.def)); for (const k in MASTER) S[k] = num(q[k], MASTER[k], S[k]); for (const k in PARTY) S.party[k] = num(q.party?.[k], PARTY[k], S.party[k]); if (q.music) { for (const k in MUSIC) S.music[k] = num(q.music[k], MUSIC[k], S.music[k]); S.music.on = q.music.on ? 1 : 0; S.party.on = q.party?.on ? 1 : 0; } S.watch = q.watch ? 1 : 0; if (Array.isArray(q.rules)) S.rules = q.rules.filter(r => r && SIGHTS[r.see]).slice(0, 12).map(r => ({ see: r.see, show: String(r.show) })); S.bw = q.bw ? 1 : 0; S.mirror = q.mirror ? 1 : 0; if (Array.isArray(q.mine)) S.mine = S.mine.map((_, i) => cleanScene(q.mine[i])); if (FX[q.open]) S.open = q.open; S.at = q.at ?? null; S.camera = String(q.camera || ''); if (['16:9', '4:3', '1:1', '4:5', '9:16'].includes(q.shape)) S.shape = q.shape; if (['light', 'normal', 'high'].includes(q.quality)) S.quality = q.quality; }
+  if (q) { if (q.midnight) { const m = q.midnight; S.midnight = { on: m.on && m.when > Date.now() - 60000 ? 1 : 0, at: /^\d\d:\d\d$/.test(m.at) ? m.at : '00:00', word: String(m.word || '').slice(0, 24), numbers: m.numbers ? 1 : 0, when: +m.when || 0 }; } older(q.set); KEYS.forEach(k => { S.amt[k] = num(q.amt?.[k], { min: 0, max: 1 }, .6); S.on[k] = q.on?.[k] ? 1 : 0; }); ALL.forEach(([, , id, d]) => S.set[id] = num(q.set?.[id], d, d.def)); for (const k in MASTER) S[k] = num(q[k], MASTER[k], S[k]); for (const k in PARTY) S.party[k] = num(q.party?.[k], PARTY[k], S.party[k]); if (q.music) { for (const k in MUSIC) S.music[k] = num(q.music[k], MUSIC[k], S.music[k]); S.music.on = q.music.on ? 1 : 0; S.party.on = q.party?.on ? 1 : 0; } S.watch = q.watch ? 1 : 0; if (Array.isArray(q.rules)) S.rules = q.rules.filter(r => r && SIGHTS[r.see]).slice(0, 12).map(r => ({ see: r.see, show: String(r.show) })); S.bw = q.bw ? 1 : 0; S.mirror = q.mirror ? 1 : 0; if (Array.isArray(q.mine)) S.mine = S.mine.map((_, i) => cleanScene(q.mine[i])); if (FX[q.open]) S.open = q.open; S.at = q.at ?? null; S.camera = String(q.camera || ''); if (q.shape in SHAPES && !(q.shape === '16:9' && !q.known)) S.shape = q.shape; if (['light', 'normal', 'high'].includes(q.quality)) S.quality = q.quality; }
 } catch (e) {}
 let again = false; try { again = sessionStorage.getItem(STORE) === '1'; sessionStorage.setItem(STORE, '1'); } catch (e) {}
 if (!again) { KEYS.forEach(k => S.on[k] = 0); S.bw = S.watch = S.party.on = S.music.on = 0; S.at = null; S.open = KEYS.includes(S.open) ? S.open : 'echoes'; } // opened anew: the plain picture. Only a reload of the same page goes on where it was, so a party survives one
@@ -106,7 +106,7 @@ function values(dt) {
   v.how = source === 'street' ? 0 : SEES.mask ? S.by : 0;
   KEYS.forEach((k, i) => { const sway = S.party.on ? 1 + S.party.wander * .45 * Math.sin(clock / (7 + i * 1.7) + i * 2) : 1; v[k] = clamp(cur[k] * S.strength * sway * (FX[k].group === 'vision' ? 1 : many) * (FX[k].group === 'vision' ? 1 : QUICK.includes(k) ? 1 - m * .75 + m * 1.1 * h.quick : 1 - m * .6 + m * .85 * h.slow), 0, 1); if (v[k] < .002) v[k] = 0; });
   if (m) { const q = m * h.quick; v['feedback.zoom'] = v['feedback.zoom'] * (1 + 2 * q) + .25 * q; v['split.apart'] *= 1 + 1.6 * q; v['melt.pull'] *= 1 + 1.8 * q; v['mirrors.near'] *= 1 + .22 * q; v['drawn.thick'] *= 1 + 1.2 * q; v['paths.wide'] = Math.min(1, v['paths.wide'] + .6 * q); v['squares.sure'] = Math.max(.2, v['squares.sure'] - .1 * q); if (h.hit) { v.kick = m; v.stamp = v.stay > 0 && h.hits % 4 === 0; } }
-  return v;
+  MIDNIGHT.wild(v, S.midnight); return v;
 }
 
 // ---- party mode: a new scene every now and then, by itself
@@ -146,7 +146,7 @@ function stopStream() { if (stream) { stream.getTracks().forEach(t => { t.onende
 async function camera(again) {
   if (!navigator.mediaDevices?.getUserMedia) { wantCamera = false; say('This page may not use a camera here. Open it from a web address that starts with https, or use a film.', 1); return; }
   wantCamera = true; if (!again) say('Asking for the camera…'); stopStream(); face();
-  const tall = S.shape === '9:16' || S.shape === '4:5', big = S.quality === 'high', a = big ? 1920 : 1280, b = big ? 1080 : 720;
+  const big = S.quality === 'high', a = big ? 1920 : 1280, b = big ? 1080 : 720;
   const ask = { width: { ideal: a }, height: { ideal: b }, frameRate: { ideal: 30 } }; if (S.camera) ask.deviceId = { ideal: S.camera }; else ask.facingMode = { ideal: 'environment' };
   try {
     const got = await navigator.mediaDevices.getUserMedia({ video: ask, audio: false }); if (!wantCamera) { got.getTracks().forEach(t => t.stop()); return; }
@@ -172,12 +172,16 @@ function film(file) {
 function street() { SEES.wipe(); wantCamera = false; clearTimeout(lost.timer); stopStream(); video.pause(); source = 'street'; engine.forget(); say('A made-up street, to try things out.'); face(); }
 
 // ---- the picture size
+let ratio = 16 / 9; const sourceRatio = () => source === 'street' ? 16 / 9 : video.videoWidth ? clamp(video.videoWidth / video.videoHeight, .5, 2) : ratio;
 const SHAPES = { '16:9': 16 / 9, '4:3': 4 / 3, '1:1': 1, '4:5': .8, '9:16': 9 / 16 }, phone = matchMedia('(pointer:coarse) and (max-width:900px)').matches;
 const SIZES = { light: [854, 60, .56], normal: [1280, phone ? 64 : 96, phone ? .4 : .5], high: [1920, 110, .5] };
-function resize() { const [long, layers, share] = SIZES[S.quality], r = SHAPES[S.shape], even = n => Math.round(n / 2) * 2; engine.size(r >= 1 ? long : even(long * r), r >= 1 ? even(long / r) : long, layers, share); $('stage').style.setProperty('--shape', r); setTimeout(() => SEES.scale = canvas.clientWidth / canvas.width, 50); $('stage').classList.toggle('tall', r < 1); }
+function resize() { const [long, layers, share] = SIZES[S.quality], r = ratio = SHAPES[S.shape] || sourceRatio(), even = n => Math.round(n / 2) * 2; engine.size(r >= 1 ? long : even(long * r), r >= 1 ? even(long / r) : long, layers, share); $('stage').style.setProperty('--shape', r); setTimeout(() => SEES.scale = canvas.clientWidth / canvas.width, 50); $('stage').classList.toggle('tall', r < 1); fill(); }
+// as the camera sees, also after the phone is turned; in full screen a picture of nearly the same shape fills the whole screen
+const fill = () => { const q = ratio / (innerWidth / innerHeight); $('stage').classList.toggle('fill', S.shape === 'Auto' && Math.max(q, 1 / q) < 1.4); };
+addEventListener('resize', () => fill());
 
 // ---- every frame
-const canvas = $('picture'); let engine = null, showPeople = false, before = 0, slowFor = 0, shot = null, ticks = 0, streetTime = 12, seen = 0;
+const canvas = $('picture'); let engine = null, showPeople = false, before = 0, slowFor = 0, shot = null, ticks = 0, streetTime = 12, seen = 0; const topSheet = document.createElement('canvas');
 function step(dt, now) {
   let src = streetCanvas, w = STREET.W, h = STREET.H, fresh = true;
   if (source === 'street') { streetTime += dt; STREET.paint(streetCtx, streetTime); }
@@ -187,22 +191,25 @@ function step(dt, now) {
     if (!w) { w = 16; h = 9; fresh = false; }
   }
   const heard = HEARS.hear(dt, seen, S.music.on, S.music), byHits = S.party.on && heard.on && S.music.next > 0; if (heard.hit && byHits && ++beats >= [0, 32, 64, 128][S.music.next]) left = 0;
+  const twelve = MIDNIGHT.busy(S.midnight); if (twelve) { left = Math.max(left, 5); held = Math.max(held, 5); beats = 0; } else if (S.midnight.on && S.midnight.when < Date.now()) { S.midnight.on = 0; face(); save(); } // nothing else changes the look meanwhile
   if (S.party.on) { left -= dt; if (byHits && beats < [0, 32, 64, 128][S.music.next] && left <= 0 && silent < 45) left = .5; if (left <= 0) { beats = 0; nextByItself(); } } silent = heard.hit ? 0 : silent + dt;
   watch(dt);
   const v = values(dt); seen += dt;
-  const need = { things: ['squares', 'crowd', 'threads', 'paths', 'closeups'].some(k => S.on[k] || v[k] > 0) || (S.watch && S.rules.some(r => r.see !== 'hands')), bodies: ['bodies', 'masks'].some(k => S.on[k] || v[k] > 0) || (S.watch && S.rules.some(r => r.see === 'hands')), shapes: S.by > 0 };
+  const need = { things: ['squares', 'crowd', 'threads', 'paths', 'closeups'].some(k => S.on[k] || v[k] > 0) || (S.watch && S.rules.some(r => r.see !== 'hands')), bodies: ['bodies', 'masks'].some(k => S.on[k] || v[k] > 0) || (S.watch && S.rules.some(r => r.see === 'hands')), shapes: S.by > 0 || twelve };
   if (fresh || source === 'street') SEES.look(src, w, h, dt, seen, need, source === 'street' ? STREET.people : null, say); if (SEES.mask?.fresh) { engine.setShapes(SEES.mask); SEES.mask.fresh = false; }
-  engine.frame(src, w, h, fresh, dt, v, (where, W, H, moments, fit) => SEES.paint(where, W, H, moments, fit, S.mirror, v, src, w, h));
+  engine.frame(src, w, h, fresh, dt, v, (where, W, H, moments, fit) => { let c = SEES.paint(where, W, H, moments, fit, S.mirror, v, src, w, h); if (where === 'top' && twelve) { if (!c) { c = topSheet; if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } c.getContext('2d').clearRect(0, 0, W, H); } MIDNIGHT.paint(c.getContext('2d'), W, H, dt, S.midnight, src, w, h, SEES.mask, source === 'street' ? STREET.people : SEES.things.filter(q => q.kind === 'person'), x => { x = (x - .5) / fit[0]; return (S.mirror ? .5 - x : .5 + x) * W; }, y => ((y - .5) / fit[1] + .5) * H); } return c; });
 }
 function loop(now) {
   requestAnimationFrame(loop); const gap = now - before; if (gap < 30) return; before = now;
   if (engine.gl.isContextLost()) return;
   try { step(Math.min(.12, gap / 1000), now); } catch (e) { console.error(e); if (!loop.told) { loop.told = 1; say('Something went wrong in the picture: ' + e.message, 1); } }
   if (shot) { const f = shot; shot = null; canvas.toBlob(f, 'image/png'); }
-  if (++ticks % 12 === 0) { SEES.scale = Math.max(.1, Math.min(canvas.clientWidth / canvas.width, canvas.clientHeight / canvas.height)); $('watchset').hidden || [...document.querySelectorAll('.rule b')].forEach((b, i) => { const r = S.rules[i]; if (r) b.textContent = !S.watch ? '' : i === ruled ? 'shows' : r.see[0] === 'p' ? 'now: ' + SEES.count('person') : since[i] > .3 ? 'sees it' : 'waits'; }); if (!$('musicset').hidden) { const h = HEARS.state; $('loud').style.width = h.raw * 100 + '%'; $('loud').style.opacity = h.open ? 1 : .35; $('gateline').style.left = S.music.gate * 100 + '%'; $('hit').classList.toggle('lit', h.quick > .55); } $('busy').style.width = Math.min(100, engine.state.busy * 160) + '%'; if (S.party.on) $('left').textContent = morph ? 'morphing' : 'next in ' + sec(Math.max(0, left)); if (recorder) $('rec').textContent = 'Stop ' + clockText((now - recStart) / 1000); }
+  if (S.shape === 'Auto' && !recorder && Math.abs(sourceRatio() - ratio) > .02) { resize(); SEES.wipe(); }
+  if (++ticks % 12 === 0) { SEES.scale = Math.max(.1, Math.min(canvas.clientWidth / canvas.width, canvas.clientHeight / canvas.height)); $('midnightleft').textContent = MIDNIGHT.trying ? 'trying it' : S.midnight.on ? 'in ' + long((S.midnight.when - Date.now()) / 1000) : 'off'; $('watchset').hidden || [...document.querySelectorAll('.rule b')].forEach((b, i) => { const r = S.rules[i]; if (r) b.textContent = !S.watch ? '' : i === ruled ? 'shows' : r.see[0] === 'p' ? 'now: ' + SEES.count('person') : since[i] > .3 ? 'sees it' : 'waits'; }); if (!$('musicset').hidden) { const h = HEARS.state; $('loud').style.width = h.raw * 100 + '%'; $('loud').style.opacity = h.open ? 1 : .35; $('gateline').style.left = S.music.gate * 100 + '%'; $('hit').classList.toggle('lit', h.quick > .55); } $('busy').style.width = Math.min(100, engine.state.busy * 160) + '%'; if (S.party.on) $('left').textContent = morph ? 'morphing' : 'next in ' + sec(Math.max(0, left)); if (recorder) $('rec').textContent = 'Stop ' + clockText((now - recStart) / 1000); }
   // too heavy for this computer (or it got hot): go one size down rather than stutter all night
   slowFor = gap > 75 && gap < 1000 ? slowFor + gap : Math.max(0, slowFor - gap * .5); if (slowFor > 9000 && S.quality !== 'light' && !recorder && !self.noAuto) { slowFor = 0; S.quality = S.quality === 'high' ? 'normal' : 'light'; resize(); face(); save(); say('Picture made smaller so that it runs smoothly.'); }
 }
+const long = s => s < 0 ? '0:00' : s < 3600 ? clockText(s) : Math.floor(s / 3600) + ' h ' + String(Math.floor(s % 3600 / 60)).padStart(2, '0');
 const clockText = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 
 // ---- saving
@@ -211,6 +218,7 @@ if (self.claude?.use) { inClaude = true; claude.use('downloads').then(d => downl
 const stamp = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + '.' + p(d.getMinutes()) + '.' + p(d.getSeconds()); };
 async function keepFile(blob, name) {
   if (inClaude) { if (!downloads) { say('Saving does not work in this view.', 1); return; } try { await downloads.save({ filename: name, data: blob }); say('Saved ' + name); } catch (e) { say(e.code === 'declined' ? 'Not saved.' : 'Could not save (' + (e.code || e.message) + ').', 1); } return; }
+  if (phone && navigator.canShare) { const f = new File([blob], name, { type: blob.type }); if (navigator.canShare({ files: [f] })) try { await navigator.share({ files: [f] }); say('Done with ' + name); return; } catch (e) { if (e.name === 'AbortError' && blob.type.startsWith('image/')) { say('Not saved.'); return; } } } // the phone's own sheet, with Save to Photos
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); say('Saved ' + name);
 }
 const snapshot = () => shot = b => b && keepFile(b, 'Camera-control ' + stamp() + '.png');
@@ -224,9 +232,9 @@ function record() {
 }
 
 // ---- full screen, and staying awake
-let lock = null; async function awake() { const need = S.party.on || document.body.classList.contains('full'); try { if (need && !lock && document.visibilityState === 'visible') { lock = await navigator.wakeLock.request('screen'); lock.onrelease = () => lock = null; } else if (!need && lock) { await lock.release(); lock = null; } } catch (e) {} }
+let lock = null; async function awake() { const need = S.party.on || S.midnight.on || MIDNIGHT.trying || document.body.classList.contains('full'); try { if (need && !lock && document.visibilityState === 'visible') { lock = await navigator.wakeLock.request('screen'); lock.onrelease = () => lock = null; } else if (!need && lock) { await lock.release(); lock = null; } } catch (e) {} }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { awake(); if (source !== 'street') video.play().catch(() => {}); } });
-async function full(on) { document.body.classList.toggle('full', on); try { if (on) await document.documentElement.requestFullscreen?.(); else if (document.fullscreenElement) await document.exitFullscreen(); } catch (e) {} awake(); if (on) idle(); else canvas.focus?.(); }
+async function full(on) { document.body.classList.toggle('full', on); try { if (on) await document.documentElement.requestFullscreen?.(); else if (document.fullscreenElement) await document.exitFullscreen(); } catch (e) {} awake(); if (on) idle(); else canvas.focus?.(); if (!on && phone && !document.documentElement.requestFullscreen && !navigator.standalone && !inClaude) say('To lose the browser’s bars too: Share, then Add to Home Screen, and open it from there.'); }
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) { document.body.classList.remove('full'); awake(); } });
 let idler; function idle() { document.body.classList.remove('idle'); clearTimeout(idler); if (document.body.classList.contains('full')) idler = setTimeout(() => document.body.classList.add('idle'), 2500); }
 ['pointermove', 'pointerdown', 'keydown'].forEach(n => addEventListener(n, idle));
@@ -261,7 +269,7 @@ for (const g in GROUPS) {
 }
 let shown = '';
 function settings() { if (shown !== S.open) { shown = S.open; const f = FX[S.open]; $('settings').className = 'panel ' + f.group; $('setname').textContent = f.name; $('settip').textContent = f.tip; $('sets').replaceChildren(...Object.keys(f.set).map(s => control(S.open + '.' + s, f.set[s], () => S.set[S.open + '.' + s], v => { S.set[S.open + '.' + s] = v; S.at = null; morph = null; faceScenes(); save(); }))); } else [...$('sets').children].forEach(c => c.draw()); }
-let keeping = false;
+let keeping = false, midOpen = true;
 const take = (q, at) => { morphTo(q, 1.2); S.at = at; if (S.party.on) left = EVERY[S.party.every]; const first = KEYS.find(k => S.on[k]); if (first && !S.on[S.open]) S.open = first; face(); save(); };
 SCENES.forEach((q, i) => { const b = el('button', '', q.name); b.type = 'button'; b.onclick = () => take(q, i); $('scenes').append(b); });
 S.mine.forEach((_, i) => { const b = el('button', '', i + 1); b.type = 'button'; b.onclick = () => { if (keeping) { const q = { name: 'Own ' + (i + 1), amt: {}, set: { ...S.set }, bw: S.bw }; KEYS.forEach(k => { if (S.on[k]) q.amt[k] = S.amt[k]; }); S.mine[i] = q; keeping = false; S.at = 'm' + i; rules(); say('Kept as ' + (i + 1) + ', in this browser.'); face(); save(); } else if (S.mine[i]) take(S.mine[i], 'm' + i); else say('Number ' + (i + 1) + ' is empty. Press Keep, then a number.'); }; $('mine').append(b); });
@@ -271,7 +279,7 @@ function face() {
   settings(); faceScenes();
   [['camera', source === 'camera' || (wantCamera && !!lost.timer && source === 'camera')], ['film', source === 'film'], ['street', source === 'street']].forEach(([i, on]) => $(i).setAttribute('aria-pressed', on));
   $('party').setAttribute('aria-pressed', !!S.party.on); $('left').textContent = S.party.on ? $('left').textContent : 'off'; $('partyset').hidden = !S.party.on;
-  $('watch').setAttribute('aria-pressed', !!S.watch); $('watchset').hidden = !S.watch; $('watch').querySelector('b').textContent = S.watch ? 'on' : 'off'; $('music').setAttribute('aria-pressed', !!S.music.on); $('musicset').hidden = !S.music.on; $('music').querySelector('b').textContent = S.music.on ? 'listening' : 'off'; $('bw').setAttribute('aria-pressed', !!S.bw); $('mirror').setAttribute('aria-pressed', !!S.mirror); $('show').setAttribute('aria-pressed', showPeople); $('shape').value = S.shape; $('quality').value = S.quality; $('shape').disabled = $('quality').disabled = !!recorder;
+  $('watch').setAttribute('aria-pressed', !!S.watch); $('watchset').hidden = !S.watch; $('watch').querySelector('b').textContent = S.watch ? 'on' : 'off'; $('midnight').setAttribute('aria-pressed', !!S.midnight.on); $('midnightset').hidden = !S.midnight.on && !MIDNIGHT.trying && !midOpen; $('trymidnight').textContent = MIDNIGHT.trying ? 'Stop trying' : 'Try the last 20 seconds now'; $('music').setAttribute('aria-pressed', !!S.music.on); $('musicset').hidden = !S.music.on; $('music').querySelector('b').textContent = S.music.on ? 'listening' : 'off'; $('bw').setAttribute('aria-pressed', !!S.bw); $('mirror').setAttribute('aria-pressed', !!S.mirror); $('show').setAttribute('aria-pressed', showPeople); $('shape').value = S.shape; $('quality').value = S.quality; $('shape').disabled = $('quality').disabled = !!recorder;
   $('rec').textContent = recorder ? 'Stop' : 'Record'; $('rec').classList.toggle('going', !!recorder); if (masters) masters.forEach(m => m.draw());
 }
 let masters = null;
@@ -286,6 +294,10 @@ const add = (to, o, defs, k) => { const c = control(to + '-' + k, defs[k], () =>
 add('master', S, MASTER, 'strength'); ['by', 'memory', 'sense', 'forget'].forEach(k => add('deep', S, MASTER, k)); ['every', 'morph', 'from', 'wander'].forEach(k => add('partyset', S.party, PARTY, k));
 Object.keys(MUSIC).forEach(k => add('musicset', S.music, MUSIC, k));
 async function setMusic(on) { if (on) { try { await HEARS.start(); S.music.on = 1; say('Listening. The sound stays on this device and nothing is played.'); } catch (e) { S.music.on = 0; say(e.name === 'NotAllowedError' ? 'The microphone was not allowed. Allow it in the browser’s address bar, then press Music again.' : 'No microphone could be used (' + (e.name || e.message) + ').', 1); } } else { S.music.on = 0; HEARS.stop(); } face(); save(); }
+function setMidnight(on) { const m = S.midnight; m.on = on ? 1 : 0; if (on) { m.when = MIDNIGHT.target(m.at); say('Midnight is ready. Leave this page open and the computer or phone plugged in.'); } else MIDNIGHT.stop(); awake(); face(); save(); }
+$('midnight').onclick = () => setMidnight(!S.midnight.on); $('trymidnight').onclick = () => { if (MIDNIGHT.trying) MIDNIGHT.stop(); else { MIDNIGHT.try(); $('stage').scrollIntoView({ block: 'nearest' }); } awake(); face(); }; $('midat').value = S.midnight.at; $('midword').value = S.midnight.word;
+$('midat').onchange = e => { S.midnight.at = e.target.value || '00:00'; if (S.midnight.on) S.midnight.when = MIDNIGHT.target(S.midnight.at); save(); }; $('midword').oninput = e => { S.midnight.word = e.target.value.slice(0, 24); save(); };
+{ const c = control('midnight-numbers', C('Counts from', ['60', '10']), () => S.midnight.numbers, v => { S.midnight.numbers = v; save(); }); $('midnumbers').append(c); }
 $('music').onclick = () => setMusic(!S.music.on); $('watch').onclick = () => { S.watch = S.watch ? 0 : 1; ruled = -1; held = 0; since.length = 0; face(); save(); };
 function rules() {
   const pick = (names, now, f, name) => { const s = el('select'); s.setAttribute('aria-label', name); names.forEach(([v, t]) => s.append(new Option(t, v, false, v === now))); s.onchange = () => { f(s.value); ruled = -1; save(); }; return s; };
@@ -293,7 +305,7 @@ function rules() {
 }
 $('addrule').onclick = () => { if (S.rules.length < 12) S.rules.push({ see: 'p2', show: 'Surprise' }); rules(); save(); }; rules();
 $('camera').onclick = () => { retry = 0; clearTimeout(lost.timer); camera(); }; $('film').onclick = () => $('file').click(); $('file').onchange = e => { film(e.target.files[0]); e.target.value = ''; }; $('street').onclick = street; $('which').onchange = e => { S.camera = e.target.value; camera(); };
-$('rec').onclick = record; $('shot').onclick = snapshot; $('fullb').onclick = () => full(true); $('leave').onclick = () => full(false); $('party').onclick = () => setParty(!S.party.on); $('dice').onclick = () => take(surprise(), null); $('alloff').onclick = () => { morphTo({ amt: {}, set: { ...S.set }, bw: 0 }, .6); S.at = null; face(); save(); };
+$('rec').onclick = record; $('shot').onclick = snapshot; $('fullb').onclick = () => full(true); $('leave').onclick = () => full(false); $('party').onclick = () => setParty(!S.party.on); $('dice').onclick = () => take(surprise(), null); $('alloff').onclick = () => { S.watch = 0; if (S.party.on) setParty(false); if (MIDNIGHT.trying) MIDNIGHT.stop(); morphTo({ amt: {}, set: { ...S.set }, bw: 0 }, .6); S.at = null; face(); save(); };
 $('keep').onclick = () => { keeping = !keeping; faceScenes(); if (keeping) say('Now press a number to keep this look there.'); };
 $('bw').onclick = () => { S.bw = S.bw ? 0 : 1; touched(); }; $('mirror').onclick = () => { S.mirror = S.mirror ? 0 : 1; engine.forget(); face(); save(); }; $('show').onclick = () => { showPeople = !showPeople; face(); }; $('learn').onclick = () => { engine.learn(); say('Learning the empty scene. Stay out of the picture for three seconds.'); };
 $('shape').onchange = e => { S.shape = e.target.value; resize(); save(); }; $('quality').onchange = e => { S.quality = e.target.value; slowFor = 0; resize(); save(); };
@@ -302,4 +314,4 @@ addEventListener('dragover', e => e.preventDefault()); addEventListener('drop', 
 canvas.addEventListener('dblclick', () => full(!document.body.classList.contains('full')));
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); say('The graphics card took a break. Starting again…', 1); }); canvas.addEventListener('webglcontextrestored', () => { start(); say('Running again.'); });
 if (S.party.on) left = 5;
-if (engine) { if (S.music.on) { S.music.on = 0; navigator.permissions?.query({ name: 'microphone' }).then(p => p.state === 'granted' && setMusic(true)).catch(() => {}); } face(); awake(); requestAnimationFrame(loop); if (!inClaude && navigator.permissions) navigator.permissions.query({ name: 'camera' }).then(p => p.state === 'granted' && S.party.on && camera()).catch(() => {}); }
+if (engine) { if (S.music.on) { S.music.on = 0; navigator.permissions?.query({ name: 'microphone' }).then(p => p.state === 'granted' && setMusic(true)).catch(() => {}); } face(); awake(); requestAnimationFrame(loop); if (!inClaude && navigator.permissions) navigator.permissions.query({ name: 'camera' }).then(p => p.state === 'granted' && (S.party.on || S.midnight.on) && camera()).catch(() => {}); }
