@@ -36,3 +36,8 @@ The source is in `src`: `node src/build.js` puts the parts into `index.html`.
 - **Ghosts of the evening** remembers a few seconds of whoever is there and lets them walk through again later. It is off until you switch it on, and closing or reloading the page forgets everybody. Tell your guests when you use it.
 - **Body swap** lets people wear each other, the empty room, or a film.
 - **Midnight** has a quiet countdown sound (bells or drums). Browsers allow sound only after the page was touched once.
+
+## Party without a pause
+
+- **Changes every** goes from 2 seconds to 10 minutes. **Never rests** makes each morph last until the next one begins. With Music on, the look can also change every 8 to 128 hits.
+- **Machine vision: Stays as I set it** leaves Squares, Bodies and the other machine vision tiles alone while everything else morphs.

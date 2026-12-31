@@ -60,17 +60,17 @@ const SCENES = [
   scene('Strangers', { swap: 1, echoes: .5, slow: .08 }, { 'echoes.apart': .6 }),
   scene('Chalk street', { drawn: 1, stay: .8 }, { 'drawn.look': 2, 'drawn.thick': 1.6, 'stay.every': 3, 'stay.fade': 40 })
 ];
-const EVERY = [15, 30, 60, 120, 300, 600], EVERYNAMES = ['15 s', '30 s', '1 min', '2 min', '5 min', '10 min'];
+const HITS = [0, 8, 16, 32, 64, 128];
 const MASTER = { strength: R('Strength', 0, 2, 1, v => 'x ' + v.toFixed(1)), memory: R('Memory', 3, 30, 8, sec, 1.6), sense: R('Finds people', 0, 1, .55, pct), forget: R('Forgets what stands still', 8, 300, 45, sec, 2), by: C('Finds people by', ['Movement', 'Recognition', 'Both'], 2) };
-const MUSIC = { much: R('How much', 0, 1, .6, pct), sense: R('Sensitivity', 0, 1, .55, pct), gate: R('Gate', 0, 1, .15, pct), smooth: R('Smoothness', 0, 1, .4, pct), follow: C('Follows', ['Bass', 'Everything', 'Highs', 'Voices'], 1), mode: C('Moves with', ['Hits and loudness', 'Loudness', 'Hits', 'A steady beat']), moves: C('Moves', ['All effects', 'Time', 'Traces', 'Colour', 'Shape']), next: C('New look in party mode', ['By time', '32 hits', '64 hits', '128 hits']) };
+const MUSIC = { much: R('How much', 0, 1, .6, pct), sense: R('Sensitivity', 0, 1, .55, pct), gate: R('Gate', 0, 1, .15, pct), smooth: R('Smoothness', 0, 1, .4, pct), follow: C('Follows', ['Bass', 'Everything', 'Highs', 'Voices'], 1), mode: C('Moves with', ['Hits and loudness', 'Loudness', 'Hits', 'A steady beat']), moves: C('Moves', ['All effects', 'Time', 'Traces', 'Colour', 'Shape']), next: C('New look in party mode', ['By time', '8 hits', '16 hits', '32 hits', '64 hits', '128 hits']) };
 const THINGS = ['dog', 'cat', 'bird', 'bicycle', 'car', 'motorcycle', 'bus', 'truck', 'skateboard', 'umbrella', 'backpack', 'handbag', 'suitcase', 'bottle', 'wine glass', 'cup', 'cell phone', 'laptop', 'book', 'chair', 'couch', 'potted plant', 'teddy bear', 'pizza', 'cake', 'banana', 'sports ball', 'tie'];
 const SIGHTS = { p1: '1 person or more', p2: '2 people or more', p3: '3 people or more', p4: '4 people or more', p6: '6 people or more', p9: '9 people or more', hands: 'both hands up', none: 'nobody for 20 s', none60: 'nobody for 1 min' }; THINGS.forEach(t => SIGHTS['t ' + t] = (/^[aeiou]/.test(t) ? 'an ' : 'a ') + t);
 const GHOST = { much: R('How much', .1, 1, .55, pct), look: C('Look', ['As they were', 'Pale', 'Blue light', 'Shadows'], 1), many: R('At the same time', 1, 3, 1, v => Math.round(v)), pause: R('Somebody comes every', 5, 180, 25, sec, 1.8), speed: R('They walk', .2, 1, .6, v => v > .97 ? 'as fast' : 'x ' + v.toFixed(1)), every: R('Remembers people every', 20, 600, 90, sec, 1.8) };
 const PHOTO = { count: R('Counts down from', 2, 10, 3, v => Math.round(v) + ' s'), takes: C('Takes', ['One picture', 'Four in one']), paper: C('Around it', ['Nothing', 'White paper with the date']), hands: C('Both hands up starts it', ['No', 'Yes']) };
-const PARTY = { every: C('Changes every', EVERYNAMES, 2), morph: R('Morphs for', 2, 60, 12, sec, 1.7), from: C('Chooses from', ['Presets', 'My own', 'Surprises', 'All of them'], 3), wander: R('Wanders in between', 0, 1, .4, pct) };
+const PARTY = { every: R('Changes every', 2, 600, 60, sec, 3), morph: R('Morphs for', 1, 60, 12, sec, 1.7), flow: C('Between two looks', ['Rests a while', 'Never rests']), vision: C('Machine vision', ['Changes too', 'Stays as I set it']), from: C('Chooses from', ['Presets', 'My own', 'Surprises', 'All of them'], 3), wander: R('Wanders in between', 0, 1, .4, pct) };
 
 const defaults = () => { const s = {}; ALL.forEach(([, , id, d]) => s[id] = d.def); return s; };
-const S = { amt: {}, on: {}, set: defaults(), bw: 0, mine: [null, null, null, null, null, null], open: 'echoes', at: null, party: { on: 0 }, music: { on: 0 }, ghosts: { on: 0 }, booth: { on: 0 }, midnight: { on: 0, at: '00:00', word: '', numbers: 0, when: 0, sound: 0, volume: .7 }, watch: 0, rules: [{ see: 'p4', show: 'The crowd' }, { see: 'hands', show: 'Bone dance' }, { see: 't dog', show: 'Machine eyes' }, { see: 'none60', show: 'Only traces' }], mic: '', camera: '', shape: 'Auto', known: 2, quality: 'normal', mirror: 0 };
+const S = { amt: {}, on: {}, set: defaults(), bw: 0, mine: [null, null, null, null, null, null], open: 'echoes', at: null, party: { on: 0 }, music: { on: 0 }, ghosts: { on: 0 }, booth: { on: 0 }, midnight: { on: 0, at: '00:00', word: '', numbers: 0, when: 0, sound: 0, volume: .7 }, watch: 0, rules: [{ see: 'p4', show: 'The crowd' }, { see: 'hands', show: 'Bone dance' }, { see: 't dog', show: 'Machine eyes' }, { see: 'none60', show: 'Only traces' }], mic: '', camera: '', shape: 'Auto', known: 3, quality: 'normal', mirror: 0 };
 KEYS.forEach(k => { S.amt[k] = .6; S.on[k] = 0; }); for (const k in MASTER) S[k] = MASTER[k].def; for (const k in PARTY) S.party[k] = PARTY[k].def; for (const k in MUSIC) S.music[k] = MUSIC[k].def; for (const k in GHOST) S.ghosts[k] = GHOST[k].def; for (const k in PHOTO) S.booth[k] = PHOTO[k].def;
 const STORE = 'slow-street-1';
 const num = (v, d, old) => typeof v !== 'number' || !isFinite(v) ? old : d.names ? clamp(Math.round(v), 0, d.names.length - 1) : clamp(v, d.min, d.max);
@@ -78,7 +78,7 @@ const older = set => { if (set && 'squares.names' in set) { set['squares.crazy']
 const cleanScene = q => { if (!q || typeof q !== 'object' || !q.amt) return null; older(q.set); const o = { name: String(q.name || ''), amt: {}, set: {}, bw: q.bw ? 1 : 0 }; KEYS.forEach(k => { if (q.amt[k] > 0) o.amt[k] = clamp(+q.amt[k] || 0, 0, 1); }); ALL.forEach(([, , id, d]) => { if (q.set && id in q.set) o.set[id] = num(q.set[id], d, d.def); }); return o; };
 try {
   const q = JSON.parse(localStorage.getItem(STORE) || 'null');
-  if (q) { if (q.midnight) { const m = q.midnight; S.midnight = { on: m.on && m.when > Date.now() - 60000 ? 1 : 0, at: /^\d\d:\d\d$/.test(m.at) ? m.at : '00:00', word: String(m.word || '').slice(0, 24), numbers: m.numbers ? 1 : 0, when: +m.when || 0, sound: [0, 1, 2].includes(m.sound) ? m.sound : 0, volume: num(m.volume, { min: 0, max: 1 }, .7) }; } older(q.set); KEYS.forEach(k => { S.amt[k] = num(q.amt?.[k], { min: 0, max: 1 }, .6); S.on[k] = q.on?.[k] ? 1 : 0; }); ALL.forEach(([, , id, d]) => S.set[id] = num(q.set?.[id], d, d.def)); for (const k in MASTER) S[k] = num(q[k], MASTER[k], S[k]); for (const k in PARTY) S.party[k] = num(q.party?.[k], PARTY[k], S.party[k]); if (q.music) { for (const k in MUSIC) S.music[k] = num(q.music[k], MUSIC[k], S.music[k]); S.music.on = q.music.on ? 1 : 0; S.party.on = q.party?.on ? 1 : 0; } for (const [o, d, s] of [[q.ghosts, GHOST, S.ghosts], [q.booth, PHOTO, S.booth]]) if (o) { for (const k in d) s[k] = num(o[k], d[k], s[k]); s.on = o.on ? 1 : 0; } S.watch = q.watch ? 1 : 0; if (Array.isArray(q.rules)) S.rules = q.rules.filter(r => r && SIGHTS[r.see]).slice(0, 12).map(r => ({ see: r.see, show: RENAMED[r.show] || String(r.show) })); S.bw = q.bw ? 1 : 0; S.mirror = q.mirror ? 1 : 0; if (Array.isArray(q.mine)) S.mine = S.mine.map((_, i) => cleanScene(q.mine[i])); if (FX[q.open]) S.open = q.open; S.at = q.at ?? null; S.camera = String(q.camera || ''); S.mic = String(q.mic || ''); if (q.shape in SHAPES && !(q.shape === '16:9' && !q.known)) S.shape = q.shape; if (['light', 'normal', 'high'].includes(q.quality)) S.quality = q.quality; }
+  if (q) { if (q.midnight) { const m = q.midnight; S.midnight = { on: m.on && m.when > Date.now() - 60000 ? 1 : 0, at: /^\d\d:\d\d$/.test(m.at) ? m.at : '00:00', word: String(m.word || '').slice(0, 24), numbers: m.numbers ? 1 : 0, when: +m.when || 0, sound: [0, 1, 2].includes(m.sound) ? m.sound : 0, volume: num(m.volume, { min: 0, max: 1 }, .7) }; } older(q.set); KEYS.forEach(k => { S.amt[k] = num(q.amt?.[k], { min: 0, max: 1 }, .6); S.on[k] = q.on?.[k] ? 1 : 0; }); ALL.forEach(([, , id, d]) => S.set[id] = num(q.set?.[id], d, d.def)); for (const k in MASTER) S[k] = num(q[k], MASTER[k], S[k]); if (!(q.known >= 3)) { if (q.party) q.party.every = [15, 30, 60, 120, 300, 600][q.party.every] || 60; if (q.music && q.music.next) q.music.next += 2; } for (const k in PARTY) S.party[k] = num(q.party?.[k], PARTY[k], S.party[k]); if (q.music) { for (const k in MUSIC) S.music[k] = num(q.music[k], MUSIC[k], S.music[k]); S.music.on = q.music.on ? 1 : 0; S.party.on = q.party?.on ? 1 : 0; } for (const [o, d, s] of [[q.ghosts, GHOST, S.ghosts], [q.booth, PHOTO, S.booth]]) if (o) { for (const k in d) s[k] = num(o[k], d[k], s[k]); s.on = o.on ? 1 : 0; } S.watch = q.watch ? 1 : 0; if (Array.isArray(q.rules)) S.rules = q.rules.filter(r => r && SIGHTS[r.see]).slice(0, 12).map(r => ({ see: r.see, show: RENAMED[r.show] || String(r.show) })); S.bw = q.bw ? 1 : 0; S.mirror = q.mirror ? 1 : 0; if (Array.isArray(q.mine)) S.mine = S.mine.map((_, i) => cleanScene(q.mine[i])); if (FX[q.open]) S.open = q.open; S.at = q.at ?? null; S.camera = String(q.camera || ''); S.mic = String(q.mic || ''); if (q.shape in SHAPES && !(q.shape === '16:9' && !q.known)) S.shape = q.shape; if (['light', 'normal', 'high'].includes(q.quality)) S.quality = q.quality; }
 } catch (e) {}
 let again = false; try { again = sessionStorage.getItem(STORE) === '1'; sessionStorage.setItem(STORE, '1'); } catch (e) {}
 if (!again) { KEYS.forEach(k => S.on[k] = 0); S.bw = S.watch = S.ghosts.on = S.booth.on = S.party.on = S.music.on = 0; S.at = null; S.open = KEYS.includes(S.open) ? S.open : 'echoes'; } // opened anew: the plain picture. Only a reload of the same page goes on where it was, so a party survives one
@@ -91,10 +91,10 @@ addEventListener('pagehide', () => { try { localStorage.setItem(STORE, JSON.stri
 const cur = {}; KEYS.forEach(k => cur[k] = 0); ALL.forEach(([, , id]) => cur[id] = S.set[id]); cur.bw = S.bw;
 let morph = null, clock = 0, crowded = 1; const QUICK = ['ripples', 'feedback', 'split', 'melt', 'trails', 'echoes', 'mirrors']; // the rest changes large areas, so it only swells slowly with the music
 const wanted = k => S.on[k] ? S.amt[k] : 0, ease = x => x * x * (3 - 2 * x);
-function morphTo(q, time) { morph = { from: { ...cur }, t: 0, time: Math.max(.6, time) }; Object.assign(S, load(q)); }
+function morphTo(q, time, even) { morph = { from: { ...cur }, t: 0, time: Math.max(.6, time), even }; Object.assign(S, load(q)); }
 function values(dt) {
   clock += dt; const glide = 1 - Math.exp(-dt / .18), to = {};
-  let e = 1; if (morph) { morph.t += dt; e = ease(Math.min(1, morph.t / morph.time)); }
+  let e = 1; if (morph) { morph.t += dt; e = Math.min(1, morph.t / morph.time); if (!morph.even) e = ease(e); }
   for (const k of KEYS) {
     const want = wanted(k), sets = ALL.filter(a => a[0] === k);
     if (!morph) { to[k] = want; sets.forEach(([, , id]) => to[id] = S.set[id]); continue; }
@@ -131,18 +131,21 @@ function partners(dt, change) {
 // ---- party mode: a new scene every now and then, by itself
 let left = 0, lastPick = -1;
 function surprise() {
-  const some = (a, b) => a + Math.random() * (b - a), n = 2 + (Math.random() < .5), pool = KEYS.filter(k => k !== 'crowd' && !LEFT_OUT.includes(k) && !HINT[k]).sort(() => Math.random() - .5).slice(0, 12).sort(() => Math.random() - .5), q = { name: 'Surprise', amt: {}, set: {} };
+  const some = (a, b) => a + Math.random() * (b - a), n = 2 + (Math.random() < .5), pool = KEYS.filter(k => k !== 'crowd' && !(S.party.on && S.party.vision && isVision(k)) && !LEFT_OUT.includes(k) && !HINT[k]).sort(() => Math.random() - .5).slice(0, 12).sort(() => Math.random() - .5), q = { name: 'Surprise', amt: {}, set: {} };
   [...pool.slice(0, n), ...Object.keys(HINT).filter(() => Math.random() < .25)].forEach(k => { q.amt[k] = HINT[k] ? some(HINT[k] * .4, HINT[k]) : some(.4, .95); for (const s in FX[k].set) { const d = FX[k].set[s]; q.set[k + '.' + s] = d.names ? Math.floor(Math.random() * d.names.length) : clamp(d.def + (d.max - d.min) * some(-.22, .22), d.min, d.max); } });
   if (q.amt.vanish && !q.amt.trails && !q.amt.echoes && !q.amt.stay) { q.amt.trails = .9; q.set['trails.look'] = Math.floor(Math.random() * 3); }
   if (q.amt.acid) q.amt.acid *= .85; return q;
 }
+const isVision = k => FX[k].group === 'vision', plainPart = q => Object.keys(q.amt).some(k => !isVision(k) && q.amt[k] > 0);
+// with "Stays as I set it" the tiles of the machine vision are left alone and only the rest of the look changes
+function keepVision(q) { if (!S.party.vision) return q; const o = { ...q, amt: {}, set: { ...q.set } }; KEYS.forEach(k => { if (!isVision(k)) { if (q.amt[k]) o.amt[k] = q.amt[k]; } else { if (S.on[k]) o.amt[k] = S.amt[k]; for (const s in FX[k].set) o.set[k + '.' + s] = S.set[k + '.' + s]; } }); return o; }
 function nextByItself() {
   const own = S.mine.map((q, i) => q && { q, at: 'm' + i }).filter(Boolean), sc = SCENES.map((q, i) => ({ q, at: i })), from = S.party.from;
   let list = from === 0 ? sc : from === 1 ? (own.length ? own : sc) : from === 2 ? [] : [...sc, ...own];
-  list = list.filter(x => x.at !== lastPick && x.at !== S.at);
-  if (from === 1 && !list.length) { left = EVERY[S.party.every]; return; }
+  list = list.filter(x => x.at !== lastPick && x.at !== S.at && (!S.party.vision || plainPart(x.q)));
+  if (from === 1 && !list.length) { left = S.party.every; return; }
   const pick = from === 2 || (from === 3 && Math.random() < .25) ? { q: surprise(), at: null } : list[Math.floor(Math.random() * list.length)];
-  const wait = EVERY[S.party.every]; morphTo(pick.q, Math.min(S.party.morph, wait * .8)); S.at = lastPick = pick.at; left = wait; face(); save();
+  const hits = S.music.on && HEARS.state.on ? HITS[S.music.next] : 0, wait = S.party.every, real = hits ? clamp(hits * 60 / (HEARS.state.tempo || 120), 2, 90) : wait; morphTo(keepVision(pick.q), S.party.flow ? real : Math.min(S.party.morph, real * .8), S.party.flow); S.at = lastPick = pick.at; left = wait; face(); save();
 }
 function setParty(on) { S.party.on = on ? 1 : 0; left = on ? 3 : 0; awake(); face(); save(); }
 
@@ -153,7 +156,7 @@ const byName = name => { if (name === 'Surprise') return { q: surprise(), at: nu
 function watch(dt) {
   if (!S.watch) return; held -= dt; S.rules.forEach((r, i) => since[i] = seesIt(r) ? (since[i] || 0) + dt : Math.max(0, (since[i] || 0) - dt * 2)); if (held > 0) return;
   const i = S.rules.findIndex((r, i) => since[i] > .8); if (i < 0) { ruled = -1; return; } if (i === ruled) return; const pick = byName(S.rules[i].show); ruled = i; if (!pick) return; // one look at a time, for at least 20 seconds
-  morphTo(pick.q, Math.min(S.party.morph, 8)); S.at = pick.at; held = 20; if (S.party.on) { left = Math.max(20, EVERY[S.party.every]); beats = 0; } face(); save();
+  morphTo(S.party.on ? keepVision(pick.q) : pick.q, Math.min(S.party.morph, 8)); S.at = pick.at; held = 20; if (S.party.on) { left = Math.max(20, S.party.every); beats = 0; } face(); save();
 }
 
 // ---- the camera, a film, or the made-up street
@@ -209,9 +212,9 @@ function step(dt, now) {
     if (source === 'camera' && stream && now - lastMoved > 8000) { lastMoved = now; lost(); }
     if (!w) { w = 16; h = 9; fresh = false; }
   }
-  const heard = HEARS.hear(dt, seen, S.music.on, S.music), byHits = S.party.on && heard.on && S.music.next > 0; if (heard.hit && byHits && ++beats >= [0, 32, 64, 128][S.music.next]) left = 0;
+  const heard = HEARS.hear(dt, seen, S.music.on, S.music), byHits = S.party.on && heard.on && S.music.next > 0; if (heard.hit && byHits && ++beats >= HITS[S.music.next]) left = 0;
   const twelve = MIDNIGHT.busy(S.midnight); if (twelve) { left = Math.max(left, 5); held = Math.max(held, 5); beats = 0; } else if (S.midnight.on && S.midnight.when < MIDNIGHT.clock() - 80000) { S.midnight.on = 0; face(); save(); } // nothing else changes the look meanwhile
-  if (S.party.on) { left -= dt; if (byHits && beats < [0, 32, 64, 128][S.music.next] && left <= 0 && silent < 45) left = .5; if (left <= 0) { beats = 0; nextByItself(); } } silent = heard.hit ? 0 : silent + dt;
+  if (S.party.on) { left -= dt; if (byHits && beats < HITS[S.music.next] && left <= 0 && silent < 45) left = .5; if (left <= 0) { beats = 0; nextByItself(); } } silent = heard.hit ? 0 : silent + dt;
   MIDNIGHT.sound(S.midnight); watch(dt);
   const v = values(dt); seen += dt;
   const need = { things: ['swap', 'squares', 'crowd', 'threads', 'paths', 'closeups'].some(k => S.on[k] || v[k] > 0) || (S.watch && S.rules.some(r => r.see !== 'hands')), bodies: ['bodies', 'masks'].some(k => S.on[k] || v[k] > 0) || (S.watch && S.rules.some(r => r.see === 'hands')) || !!(S.booth.on && S.booth.hands), shapes: S.by > 0 || twelve };
@@ -291,7 +294,7 @@ for (const g in GROUPS) {
 let shown = '';
 function settings() { if (shown !== S.open) { shown = S.open; const f = FX[S.open]; $('settings').className = 'panel ' + f.group; $('setname').textContent = f.name; $('settip').textContent = f.tip; $('innerfilm').hidden = S.open !== 'swap'; $('sets').replaceChildren(...Object.keys(f.set).map(s => control(S.open + '.' + s, f.set[s], () => S.set[S.open + '.' + s], v => { S.set[S.open + '.' + s] = v; S.at = null; morph = null; faceScenes(); save(); }))); } else [...$('sets').children].forEach(c => c.draw()); }
 let keeping = false, midOpen = true;
-const take = (q, at) => { morphTo(q, 1.2); S.at = at; if (S.party.on) left = EVERY[S.party.every]; const first = KEYS.find(k => S.on[k]); if (first && !S.on[S.open]) S.open = first; face(); save(); };
+const take = (q, at) => { morphTo(q, 1.2); S.at = at; if (S.party.on) left = S.party.every; const first = KEYS.find(k => S.on[k]); if (first && !S.on[S.open]) S.open = first; face(); save(); };
 SCENES.forEach((q, i) => { const b = el('button', '', q.name); b.type = 'button'; b.onclick = () => take(q, i); $('scenes').append(b); });
 S.mine.forEach((_, i) => { const b = el('button', '', i + 1); b.type = 'button'; b.onclick = () => { if (keeping) { const q = { name: 'Own ' + (i + 1), amt: {}, set: { ...S.set }, bw: S.bw }; KEYS.forEach(k => { if (S.on[k]) q.amt[k] = S.amt[k]; }); S.mine[i] = q; keeping = false; S.at = 'm' + i; rules(); say('Kept as ' + (i + 1) + ', in this browser.'); face(); save(); } else if (S.mine[i]) take(S.mine[i], 'm' + i); else say('Number ' + (i + 1) + ' is empty. Press Keep, then a number.'); }; $('mine').append(b); });
 function faceScenes() { $('preset').textContent = typeof S.at === 'number' && SCENES[S.at] ? SCENES[S.at].name : ''; [...$('scenes').children].forEach((b, i) => b.setAttribute('aria-pressed', S.at === i)); [...$('mine').children].forEach((b, i) => { b.setAttribute('aria-pressed', S.at === 'm' + i); b.classList.toggle('empty', !S.mine[i]); b.setAttribute('aria-label', 'My own ' + (i + 1) + (S.mine[i] ? '' : ', empty')); }); $('keep').setAttribute('aria-pressed', keeping); $('mine').classList.toggle('keeping', keeping); }
@@ -311,8 +314,8 @@ function start() {
 }
 start();
 masters = [];
-const add = (to, o, defs, k) => { const c = control(to + '-' + k, defs[k], () => o[k], v => { o[k] = v; if (k === 'every' && S.party.on) left = Math.min(left, EVERY[v]); save(); }); masters.push(c); $(to).append(c); };
-add('master', S, MASTER, 'strength'); ['by', 'memory', 'sense', 'forget'].forEach(k => add('deep', S, MASTER, k)); ['every', 'morph', 'from', 'wander'].forEach(k => add('partyset', S.party, PARTY, k));
+const add = (to, o, defs, k) => { const c = control(to + '-' + k, defs[k], () => o[k], v => { o[k] = v; if (k === 'every' && S.party.on) left = Math.min(left, v); save(); }); masters.push(c); $(to).append(c); };
+add('master', S, MASTER, 'strength'); ['by', 'memory', 'sense', 'forget'].forEach(k => add('deep', S, MASTER, k)); ['every', 'flow', 'morph', 'vision', 'from', 'wander'].forEach(k => add('partyset', S.party, PARTY, k));
 Object.keys(MUSIC).forEach(k => add('musicset', S.music, MUSIC, k));
 async function mics() { try { const list = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput' && d.deviceId); $('mic').replaceChildren(...list.map((d, i) => new Option(d.label || 'Microphone ' + (i + 1), d.deviceId, false, d.deviceId === S.mic))); $('microw').hidden = list.length < 2; } catch (e) {} }
 $('mic').onchange = e => { S.mic = e.target.value; setMusic(true); };
