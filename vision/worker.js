@@ -1,13 +1,14 @@
 // Looks at one camera picture at a time and says what is where. Runs beside the page, so the picture never waits for it.
-// MediaPipe (Google, Apache 2.0). One kind of look per worker: things (EfficientDet-Lite0, 80 everyday kinds), bodies (Pose Landmarker) and
-// shapes (Selfie Segmenter, people's silhouettes). Nothing is sent anywhere, and none of them can tell who somebody is.
-import { FilesetResolver, ObjectDetector, PoseLandmarker, ImageSegmenter } from './vision_bundle.mjs';
+// MediaPipe (Google, Apache 2.0). One kind of look per worker: things (EfficientDet-Lite0, 80 everyday kinds), bodies (Pose Landmarker),
+// shapes (Selfie Segmenter, people's silhouettes) and faces (Face Landmarker: how far a mouth smiles or eyebrows go down). Nothing is sent anywhere, and none of them can tell who somebody is.
+import { FilesetResolver, ObjectDetector, PoseLandmarker, ImageSegmenter, FaceLandmarker } from './vision_bundle.mjs';
 const here = f => new URL(f, import.meta.url).href, wasm = { wasmLoaderPath: here('vision_wasm_module_internal.js'), wasmBinaryPath: here('vision_wasm_module_internal.wasm') };
 const base = f => ({ baseOptions: { modelAssetPath: here(f), delegate: 'CPU' }, runningMode: 'IMAGE' }), tools = {};
 const MAKE = {
   things: () => ObjectDetector.createFromOptions(wasm, { ...base('efficientdet_lite0.tflite'), scoreThreshold: .2, maxResults: 20 }),
   bodies: () => PoseLandmarker.createFromOptions(wasm, { ...base('pose_landmarker_lite.task'), numPoses: 4 }),
-  shapes: () => ImageSegmenter.createFromOptions(wasm, { ...base('selfie_segmenter.tflite'), outputCategoryMask: false, outputConfidenceMasks: true })
+  shapes: () => ImageSegmenter.createFromOptions(wasm, { ...base('selfie_segmenter.tflite'), outputCategoryMask: false, outputConfidenceMasks: true }),
+  faces: () => FaceLandmarker.createFromOptions(wasm, { ...base('face_landmarker.task'), numFaces: 6, outputFaceBlendshapes: true, minFaceDetectionConfidence: .4, minFacePresenceConfidence: .4 })
 };
 const sheet = new OffscreenCanvas(8, 8), pen = sheet.getContext('2d', { willReadFrequently: true });
 function addThing(found, n) { // the same thing seen in two looks becomes one square around both
@@ -27,6 +28,14 @@ onmessage = async e => {
   const m = e.data;
   try {
     const job = m.job; if (!tools[job]) tools[job] = await MAKE[job]();
+    if (job === 'faces') { // the whole picture in square looks, then a strip of cut-out heads, one square for each body: faces across the room are only large enough there
+      const scores = b => { const s = {}; b.categories.forEach(c => s[c.categoryName] = c.score); return s; }, w = m.pic.width, h = m.pic.height, side = Math.min(w, h), looks = Math.ceil(Math.max(w, h) / side - .05), found = [], cut = [];
+      for (let i = 0; i < looks; i++) { const f = looks > 1 ? i / (looks - 1) : 0, x = Math.round((w - side) * f), y = Math.round((h - side) * f); if (sheet.width !== side) sheet.width = sheet.height = side; pen.drawImage(m.pic, -x, -y); const r = tools.faces.detect(sheet);
+        r.faceLandmarks.forEach((l, k) => { const top = l[10], chin = l[152], a = l[33], b = l[263], tall = Math.hypot(top.x - chin.x, top.y - chin.y) * side, X = (x + (top.x + chin.x) / 2 * side) / w, Y = (y + (top.y + chin.y) / 2 * side) / h, edge = Math.min(...[l[234], l[454]].map(q => Math.min(q.x, 1 - q.x)));
+          const o = { x: X, y: Y, r: tall * .56 / h, tilt: Math.atan2(b.y - a.y, b.x - a.x), s: scores(r.faceBlendshapes[k]), edge }, twin = found.findIndex(q => Math.hypot((q.x - X) * w, (q.y - Y) * h) < tall * .5); if (twin < 0) found.push(o); else if (edge > found[twin].edge) found[twin] = o; }); }
+      if (m.strip) { const z = m.strip.height; if (sheet.width !== z) sheet.width = sheet.height = z; m.ids.forEach((id, i) => { pen.fillRect(0, 0, z, z); pen.drawImage(m.strip, -i * z, 0); const b = tools.faces.detect(sheet).faceBlendshapes[0]; if (b) cut.push({ id, s: scores(b) }); }); m.strip.close(); }
+      m.pic.close(); postMessage({ job, at: m.at, found, cut }); return;
+    }
     const w = m.pic.width, h = m.pic.height, side = Math.min(w, h), looks = Math.ceil(Math.max(w, h) / side - .05), found = []; let mask = null, mw = 0, mh = 0;
     if (job === 'shapes') { mw = Math.round(w * 256 / side); mh = Math.round(h * 256 / side); mask = new Uint8Array(mw * mh); }
     for (let i = 0; i < looks; i++) { // square looks, side by side: these were trained on squares and overlook people in a wide picture

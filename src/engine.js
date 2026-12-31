@@ -75,11 +75,11 @@ melt:`uniform sampler2D now,flow,prev;uniform float dt,pull,heal;
 void main(){vec2 v=texture(flow,uv).rg;o=mix(texture(prev,clamp(uv-v*dt*pull,0.,1.)),texture(now,uv),heal);}`,
 // datamosh: the last picture stays and only the movement goes on, block by block, as when a film has lost its whole pictures.
 // Steps of whole pixels, rounded by chance, so that it stays sharp however long it goes on. from..to: which blocks get the clean picture now
-mosh:`uniform sampler2D now,flow,prev;uniform float dt,pull,leak,size,from,to,tick;
+mosh:`uniform sampler2D now,flow,prev;uniform float dt,pull,leak,size,from,to,tick,heal;
 float dice(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 void main(){ivec2 at=ivec2(gl_FragCoord.xy),most=textureSize(prev,0);vec2 res=vec2(most),b=floor(gl_FragCoord.xy/size);vec4 n=texelFetch(now,at,0);
 float turn=dice(b+7.);if(turn>=from&&turn<to){o=n;return;}
-vec2 v=texture(flow,(b+.5)*size/res).rg;float fast=length(v*vec2(res.x/res.y,1.));if(fast<.025){o=texelFetch(prev,at,0);return;}
+vec2 v=texture(flow,(b+.5)*size/res).rg;float fast=length(v*vec2(res.x/res.y,1.));if(fast<.025){o=dice(b*2.3+tick*1.3)<heal*dt?n:texelFetch(prev,at,0);return;}
 vec2 d=v*dt*pull*res;ivec2 s=ivec2(floor(d+vec2(dice(b+tick*1.7),dice(b*1.3+tick*2.3+9.))));vec4 p=texelFetch(prev,clamp(at-s,ivec2(0),most-1),0);
 float go=smoothstep(.025,.2,fast);if(dice(b*1.9+tick*3.1)<leak*leak*3.*dt*go)p=n;o=mix(p,n,leak*go*min(1.,dt*1.2));}`,
 trails:`uniform sampler2D now,prev;uniform float decay,look,t,dt;uniform vec2 wind;
@@ -283,7 +283,7 @@ function makeEngine(canvas) {
     const first = woke('mosh');
     if (M.was.mosh) { // the clean picture comes back block by block within a second, never at once
       M.clean -= dt; if (first) { M.clean = v['mosh.every']; M.sweep = 1; } if (v['mosh.on'] && v.hears ? v.clean : M.clean <= 0) { if (M.sweep >= 1) M.sweep = 0; M.clean = v['mosh.every']; } const from = M.sweep; M.sweep = Math.min(1, M.sweep + dt / 1.1); M.tick = (M.tick + 1) % 997;
-      B.mosh.swap(); draw('mosh', B.mosh.now, { now: B.now, flow: B.flow.now, prev: B.mosh.old, dt, pull: v['mosh.smear'] * (.5 + .5 * Math.min(1, v.mosh)), leak: v['mosh.leak'], size: Math.max(2, Math.round(v['mosh.size'] * Math.max(W, H) / 1280)), from: first ? 0 : from, to: first ? 1.01 : M.sweep >= 1 && from < 1 ? 1.01 : M.sweep, tick: M.tick }); }
+      B.mosh.swap(); draw('mosh', B.mosh.now, { now: B.now, flow: B.flow.now, prev: B.mosh.old, dt, pull: v['mosh.smear'] * (.5 + .5 * Math.min(1, v.mosh)), leak: v['mosh.leak'], heal: v.moshHeal || 0, size: Math.max(2, Math.round(v['mosh.size'] * Math.max(W, H) / 1280)), from: first ? 0 : from, to: first ? 1.01 : M.sweep >= 1 && from < 1 ? 1.01 : M.sweep, tick: M.tick }); }
     if (woke('trails')) { wipe(B.trails); M.decay = 1; }
     if (M.was.trails) { M.decay *= Math.exp(-3 * dt / v['trails.length']); const d = M.decay < .99 ? M.decay : 1; if (d < 1) M.decay = 1; B.trails.swap(); draw('trails', B.trails.now, { now: B.now, prev: B.trails.old, decay: d, look: v['trails.look'], t, dt, wind: [v['trails.side'] * .25, v['trails.rise'] * .25] }); }
     const full = [1 / W, 1 / H];

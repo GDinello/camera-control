@@ -1,8 +1,8 @@
 // What the machine sees: starts the workers, follows each thing and each body from look to look, and paints what it found.
 // One worker for each kind of look, because MediaPipe can start only one of its tools in a module worker. Each starts when it is first needed.
 const SEES = (() => {
-  const eye = () => ({ worker: null, state: 'off', busy: false, asked: 0 }), eyes = { shapes: eye(), things: eye(), bodies: eye() };
-  let nextId = 1, things = [], bodies = [], past = [], paths = new Map(), mask = null, told = false, empty = 0, clock = 0;
+  const eye = () => ({ worker: null, state: 'off', busy: false, asked: 0 }), eyes = { shapes: eye(), things: eye(), bodies: eye(), faces: eye() };
+  let nextId = 1, things = [], bodies = [], faces = [], heads = [], wide = 1.78, past = [], paths = new Map(), mask = null, told = false, empty = 0, clock = 0;
   const small = document.createElement('canvas'), sc = small.getContext('2d'), sheets = {};
   // from serious to crazy: the real name, a small mistake, a moody version, something else entirely
   const roll = n => { const v = Math.sin(n * 91.17 + 3.3) * 43758.5453; return v - Math.floor(v); }, an = s => s.replace(/\ba (?=[aeiou])/g, 'an ');
@@ -15,11 +15,11 @@ const SEES = (() => {
   const BONES = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28], [27, 31], [28, 32]], ENDS = [0, 15, 16, 27, 28];
   // the number after worker.js goes up whenever that file changes, so that no browser mixes an old one with a new page
   function open(e, tell) {
-    e.state = 'loading'; e.busy = false; if (!told) { told = true; tell('Loading the machine’s eyes (15 to 30 MB, only the first time)…'); }
-    try { e.worker = new Worker(new URL('vision/worker.js?2', document.baseURI), { type: 'module' }); } catch (err) { fail(e, err.message, tell); return; }
+    e.state = 'loading'; e.busy = false; if (!told) { told = true; tell('Loading the machine’s eyes (15 to 35 MB, only the first time)…'); }
+    try { e.worker = new Worker(new URL('vision/worker.js?3', document.baseURI), { type: 'module' }); } catch (err) { fail(e, err.message, tell); return; }
     e.worker.onerror = q => fail(e, q.message || 'its files did not load', tell);
     e.worker.onmessage = q => { const m = q.data; if (m.failed) { fail(e, m.failed, tell); return; } if (e.state !== 'on') { e.state = 'on'; e.tries = 0; tell('The machine is looking. Nothing leaves this device.'); } e.busy = false; e.took = performance.now() - e.sent; if (e.skip) { e.skip = false; return; }
-      if (m.job === 'shapes') mask = { data: m.mask, w: m.mw, h: m.mh, fresh: true, at: clock }; else if (m.job === 'things') follow(m.found); else followBodies(m.found); };
+      if (m.job === 'shapes') mask = { data: m.mask, w: m.mw, h: m.mh, fresh: true, at: clock }; else if (m.job === 'things') follow(m.found); else if (m.job === 'faces') followFaces(m); else followBodies(m.found); };
   }
   function fail(e, text, tell) { if (e.worker) e.worker.terminate(); e.worker = null; e.state = 'failed'; e.busy = false; e.tries = (e.tries || 0) + 1; tell('The machine can’t look here: ' + text, 1); if (e.tries < 4) setTimeout(() => { if (e.state === 'failed') e.state = 'off'; }, 30000 * e.tries); if (e === eyes.shapes) mask = null; }
   const same = (a, b) => { const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x), h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y); if (w <= 0 || h <= 0) return 0; const i = w * h; return i / (a.w * a.h + b.w * b.h - i); };
@@ -36,6 +36,40 @@ const SEES = (() => {
     for (const b of bodies) { const c = centre(b.aim); let best = -1, near = .16; free.forEach((f, i) => { const d = centre(f.pts), r = Math.hypot(d[0] - c[0], d[1] - c[1]); if (r < near) { near = r; best = i; } }); if (best >= 0) { b.aim = free.splice(best, 1)[0].pts; b.miss = 0; } }
     free.forEach(f => bodies.push({ id: nextId++, aim: f.pts, pts: f.pts.map(p => ({ ...p })), speed: 0, miss: 0, a: 0 }));
   }
+  // which emoji fits a face. It reads what a face does right now (a smile, a frown, a kiss), not what somebody feels
+  const EMOJI = { happy: '😄', love: '😍', sad: '😢', angry: '😠', wow: '😮', neutral: '😐' }, MOODS = Object.keys(EMOJI);
+  function feel(b, s) {
+    const g = k => ((s[k + 'Left'] || 0) + (s[k + 'Right'] || 0)) / 2, smile = g('mouthSmile'), up = s.browInnerUp || 0, jaw = s.jawOpen || 0, down = g('browDown'), calm = 1 - Math.min(1, smile * 2.2);
+    const now = { neutral: .3, happy: smile * .8, wow: Math.min(jaw * 1.3, up * 1.3 + g('eyeWide')) * calm, angry: (down * 1.05 + g('noseSneer') * .5) * calm, sad: Math.max(g('mouthFrown') * 1.5, jaw < .25 ? up * 1.1 - g('browOuterUp') * .5 : 0, (s.mouthShrugLower || 0) * .8 - down * .5) * calm, love: Math.max((s.mouthPucker || 0) * 1.05 * calm * (jaw < .3 ? 1 : 0), Math.abs((s.eyeBlinkLeft || 0) - (s.eyeBlinkRight || 0)) > .45 ? .6 : 0) };
+    const f = b.felt || (b.felt = now), k = 1 - Math.exp(-(clock - (b.felt_at ?? clock)) / .4); for (const m in now) f[m] += (now[m] - f[m]) * k; b.felt_at = clock;
+  }
+  const head = (p, X, Y, least) => { const nx = X(p[0].x), ny = Y(p[0].y), sh = Math.hypot(X(p[11].x) - X(p[12].x), Y(p[11].y) - Y(p[12].y)), up = Math.hypot((X(p[11].x) + X(p[12].x)) / 2 - nx, (Y(p[11].y) + Y(p[12].y)) / 2 - ny); return [nx, ny, Math.max(up * .62, sh * .3, Math.abs(X(p[7].x) - X(p[8].x)) * .7, least)]; };
+  function followFaces(m) {
+    const free = m.found.slice(); faces.forEach(q => q.miss++);
+    for (const q of faces) { let best = -1, near = 1.3 * q.r; free.forEach((f, i) => { const d = Math.hypot((f.x - q.aim.x) * wide, f.y - q.aim.y); if (d < near) { near = d; best = i; } }); if (best >= 0) { q.aim = free.splice(best, 1)[0]; q.miss = 0; feel(q, q.aim.s); } }
+    free.forEach(f => { const q = { id: nextId++, aim: f, x: f.x, y: f.y, r: f.r, tilt: f.tilt, miss: 0, a: 0 }; feel(q, f.s); faces.push(q); });
+    m.cut.forEach(f => { const b = bodies.find(q => q.id === f.id); if (b) feel(b, f.s); });
+  }
+  // everybody who wears a mask: each face that is found, and the heads of bodies whose face isn't. A new expression has to last for a moment
+  // before the emoji changes; two heads together are in love
+  function moods(dt, w, h, known) {
+    wide = w / h; const g = 1 - Math.exp(-dt / .1), fade = 1 - Math.exp(-dt / .25); if (known) faces = [];
+    faces.forEach(q => { for (const s of ['x', 'y', 'r']) q[s] += (q.aim[s] - q[s]) * g; q.tilt += (q.aim.tilt - q.tilt) * g; q.a += ((q.miss < 4 ? 1 : 0) - q.a) * fade; }); faces = faces.filter(q => q.a > .02 || q.miss < 1);
+    bodies.forEach(b => { const p = b.pts, [x, y, r] = head(p, x => x * wide, y => y, .01); b.x = x / wide; b.y = y - r * .12; b.r = r; let t = Math.atan2(p[2].y - p[5].y, (p[2].x - p[5].x) * wide); b.tilt = Math.abs(t) > 1.6 ? t - Math.PI * Math.sign(t) : t;
+      const own = faces.find(f => f.a > .3 && Math.hypot((f.x - b.x) * wide, f.y - b.y) < 1.1 * Math.max(f.r, r)); b.bare = (b.bare ?? 1) + ((own || p[0].v < .3 ? 0 : 1) - (b.bare ?? 1)) * fade; if (own) { b.mood = own.mood; b.felt = own.felt && { ...own.felt }; b.felt_at = own.felt_at; } });
+    heads = [...faces, ...bodies.filter(b => b.bare > .02)];
+    heads.forEach(b => { let best = b.mood || 'neutral'; if (known) best = MOODS[Math.floor(b.id * 1.7 + clock / 6) % 6]; else if (b.felt) for (const m in b.felt) if (b.felt[m] > (b.felt[best] ?? 0) + .06) best = m;
+      const pair = !known && b.a > .5 && heads.some(o => o !== b && o.a > .5 && (o.bare ?? 1) > .5 && (b.bare ?? 1) > .5 && Math.hypot((o.x - b.x) * wide, o.y - b.y) < .95 * (b.r + o.r) && Math.max(b.r, o.r) < 1.4 * Math.min(b.r, o.r)); b.close = Math.max(0, Math.min(1.5, (b.close || 0) + (pair ? dt : -dt))); if (b.close > .9 && best !== 'angry' && best !== 'sad') best = 'love';
+      if (!b.mood) { b.mood = best; b.pop = 0; } if (best !== b.mood) { b.wait = (b.wait || 0) + dt; if (b.wait > .35) { b.mood = best; b.wait = 0; b.pop = 0; } } else b.wait = 0; b.pop = Math.min(1, (b.pop || 0) + dt / .45); });
+  }
+  const strip = document.createElement('canvas'), stc = strip.getContext('2d');
+  function askFaces(e, src, w, h) {
+    const who = bodies.filter(b => b.a > .3 && b.bare > .5 && b.pts[0].v > .3).slice(0, 3), z = 224; if (who.length) { strip.width = z * who.length; strip.height = z; }
+    who.forEach((b, i) => { const s = b.r * h * 3.4; stc.save(); stc.beginPath(); stc.rect(i * z, 0, z, z); stc.clip(); stc.drawImage(src, b.x * w - s / 2, b.y * h - s / 2, s, s, i * z, 0, z, z); stc.restore(); });
+    const k = Math.min(1, 640 / Math.min(w, h)); small.width = Math.round(w * k); small.height = Math.round(h * k); sc.drawImage(src, 0, 0, small.width, small.height);
+    e.busy = true; e.asked = clock; e.sent = performance.now(); Promise.all([createImageBitmap(small), who.length ? createImageBitmap(strip) : null]).then(([pic, strip]) => e.worker ? e.worker.postMessage({ job: 'faces', pic, strip, ids: who.map(b => b.id), at: clock }, strip ? [pic, strip] : [pic]) : pic.close()).catch(() => e.busy = false);
+  }
+  const stickers = {}; function emoji(m) { if (!stickers[m]) { const q = stickers[m] = document.createElement('canvas'), c = q.getContext('2d'); q.width = q.height = 256; c.font = '200px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; const t = c.measureText(EMOJI[m]); c.fillText(EMOJI[m], 128 + (t.actualBoundingBoxLeft - t.actualBoundingBoxRight) / 2, 128 + (t.actualBoundingBoxAscent - t.actualBoundingBoxDescent) / 2); } return stickers[m]; }
   function ask(e, job, src, w, h) {
     e.busy = true; e.asked = clock; e.sent = performance.now(); const k = Math.min(1, (job === 'shapes' ? 256 : 480) / Math.min(w, h)); small.width = Math.round(w * k); small.height = Math.round(h * k); sc.drawImage(src, 0, 0, small.width, small.height);
     createImageBitmap(small).then(pic => e.worker ? e.worker.postMessage({ job, pic, at: clock }, [pic]) : pic.close()).catch(() => e.busy = false);
@@ -45,15 +79,15 @@ const SEES = (() => {
     clock = t;
     if (known) { if (need.things) follow(known); if (need.bodies) followBodies(known.filter(p => p.pts)); mask = null; }
     else if (w > 16) {
-      for (const job in eyes) if (need[job]) { const e = eyes[job]; if (e.state === 'off') open(e, tell); if (e.worker && !e.busy && t - e.asked > (job === 'shapes' ? .03 : .08)) ask(e, job, src, w, h); } if (!need.shapes) mask = null;
+      for (const job in eyes) if (need[job]) { const e = eyes[job]; if (e.state === 'off') open(e, tell); if (e.worker && !e.busy && t - e.asked > (job === 'shapes' ? .03 : .08)) job === 'faces' ? askFaces(e, src, w, h) : ask(e, job, src, w, h); } if (!need.shapes) mask = null;
       for (const q of Object.values(eyes)) if (q.busy && performance.now() - q.sent > 90000) fail(q, 'it stopped answering', tell);
     }
     if (!need.things) things.forEach(q => q.miss = 9); if (!need.bodies) bodies.forEach(q => q.miss = 9);
     const g = 1 - Math.exp(-dt / .12), gone = known ? 1 : 3, fade = 1 - Math.exp(-dt / .25);
     things.forEach(q => { q.twin = q.kind !== 'person' && things.some(o => o !== q && o.miss < gone && !o.twin && o.sure > q.sure + (q.twin ? -.08 : .015) && same(o.aim, q.aim) > .7); for (const s of 'xywh') q[s] += (q.aim[s] - q[s]) * g; q.a += ((q.miss < gone && !q.twin ? 1 : 0) - q.a) * fade; }); // two names for one thing: only the surer one shows
     things = things.filter(q => q.a > .02 || q.miss < 1); // squares wait for the next look, they never blink
-    bodies.forEach(q => { let far = 0; q.pts.forEach((p, i) => { const a = q.aim[i], x = (a.x - p.x) * g, y = (a.y - p.y) * g; p.x += x; p.y += y; p.v += (a.v - p.v) * g; if (ENDS.includes(i)) far += Math.hypot(x, y); }); q.speed += (far / 5 / Math.max(dt, .01) - q.speed) * g; q.a += ((q.miss < gone ? 1 : 0) - q.a) * fade; }); bodies = bodies.filter(q => q.a > .02 || q.miss < 1);
-    past.push({ t, things: things.map(q => ({ id: q.id, born: q.born, kind: q.kind, sure: q.sure, x: q.x, y: q.y, w: q.w, h: q.h, a: q.a })), bodies: bodies.map(q => ({ id: q.id, speed: q.speed, a: q.a, pts: q.pts.map(p => ({ x: p.x, y: p.y, v: p.v })) })) }); while (past.length > 1000 || past[0].t < t - 32) past.shift();
+    bodies.forEach(q => { let far = 0; q.pts.forEach((p, i) => { const a = q.aim[i], x = (a.x - p.x) * g, y = (a.y - p.y) * g; p.x += x; p.y += y; p.v += (a.v - p.v) * g; if (ENDS.includes(i)) far += Math.hypot(x, y); }); q.speed += (far / 5 / Math.max(dt, .01) - q.speed) * g; q.a += ((q.miss < gone ? 1 : 0) - q.a) * fade; }); bodies = bodies.filter(q => q.a > .02 || q.miss < 1); if (need.faces) moods(dt, w, h, known); else { faces = []; heads = []; }
+    past.push({ t, heads: heads.map(q => ({ id: q.id, x: q.x, y: q.y, r: q.r, tilt: q.tilt, a: q.a * (q.bare ?? 1), mood: q.mood, pop: q.pop })), things: things.map(q => ({ id: q.id, born: q.born, kind: q.kind, sure: q.sure, x: q.x, y: q.y, w: q.w, h: q.h, a: q.a })), bodies: bodies.map(q => ({ id: q.id, speed: q.speed, a: q.a, pts: q.pts.map(p => ({ x: p.x, y: p.y, v: p.v })) })) }); while (past.length > 1000 || past[0].t < t - 32) past.shift();
     const walk = (key, id, x, y, full, tau, far) => { let l = paths.get(key); if (!l) { paths.set(key, l = []); l.id = id; l.x = x; l.y = y; } const g = 1 - Math.exp(-dt / tau), z = l[l.length - 1]; if (Math.hypot(x - l.x, y - l.y) > .25) { l.x = x; l.y = y; } l.x += (x - l.x) * g; l.y += (y - l.y) * g; if (!z || Math.hypot(l.x - z.x, l.y - z.y) > far) l.push({ x: l.x, y: l.y, t, full }); };
     // everybody leaves a line of their feet and one of their head; the head counts where the feet can't be seen, as in a room. Hands draw when the bodies are looked for
     for (const q of folk(dt, w, h)) if (q.a > .5) { const full = q.y + q.h < .95 && q.h * h > 1.7 * q.w * w; walk(q.id + 'f', q.id, q.x + q.w / 2, Math.min(.995, q.y + q.h), full, .1, .008); walk(q.id + 'h', q.id, q.x + q.w / 2, q.y + q.h * .1, full, .3, .009); }
@@ -97,8 +131,8 @@ const SEES = (() => {
         const free = a => a >= y0 - .01 && a + nh <= y1 + .01 && !taken.some(r => nx < r[0] + r[2] && nx + nw > r[0] && a < r[1] + r[3] - .01 && a + nh > r[1] + .01), at = [Math.max(y0, Math.min(y1 - nh, wish)), ...taken.flatMap(r => [r[1] - nh, r[1] + r[3]])].filter(free).sort((a, b) => Math.abs(a - wish) - Math.abs(b - wish))[0]; if (at === undefined) continue; // the nearest place where it touches no other name
         taken.push([nx, at, nw, nh]); spots.set(q.id, at - y); names.push([q.a * s.much, t, nx, at, col]); }
       for (const [a, t, x, y, col] of names) { c.globalAlpha = a; c.font = mono(t.size); c.fillStyle = col; c.fillRect(x, y, t.w, t.h); c.fillStyle = '#120b0a'; t.lines.forEach((l, i) => c.fillText(l, x + t.pad, y + t.line * (i + .5) + t.size * .05)); } },
-    masks(c, s) { const { X, Y, u, v } = s, look = v['masks.look']; for (const b of s.now.bodies) { const p = b.pts; if (p[0].v < .3) continue; const nx = X(p[0].x), ny = Y(p[0].y), sh = Math.hypot(X(p[11].x) - X(p[12].x), Y(p[11].y) - Y(p[12].y)), up = Math.hypot((X(p[11].x) + X(p[12].x)) / 2 - nx, (Y(p[11].y) + Y(p[12].y)) / 2 - ny), r = Math.max(up * .62, sh * .3, Math.abs(X(p[7].x) - X(p[8].x)) * .7, 6 * u) * v['masks.size'], tilt = Math.atan2(Y(p[2].y) - Y(p[5].y), X(p[2].x) - X(p[5].x)); c.globalAlpha = s.much * b.a; c.save(); c.translate(nx, ny - r * .12); c.fillStyle = own(b.id);
-        if (look === 0) { c.rotate(Math.abs(tilt) > 1.6 ? tilt - Math.PI : tilt); c.fillStyle = '#070405'; c.fillRect(-r * 1.15, -r * .55, r * 2.3, r * .55); } else if (look === 1) { c.beginPath(); c.arc(0, 0, r * 1.15, 0, 7); c.fill(); } else if (look === 2) { const n = 5, z = r * 2.3 / n; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { c.fillStyle = `hsl(${(b.id * 67 + i * 31 + j * 57) % 360} ${30 + (i * j * 13) % 40}% ${35 + (i * 17 + j * 29) % 40}%)`; c.fillRect(-r * 1.15 + i * z, -r * 1.15 + j * z, z + 1, z + 1); } } else { c.beginPath(); c.arc(0, 0, r * 1.2, 0, 7); c.fill(); c.fillStyle = '#120b0a'; [-1, 1].forEach(q => { c.beginPath(); c.arc(q * r * .42, -r * .18, r * .15, 0, 7); c.fill(); }); c.strokeStyle = '#120b0a'; c.lineCap = 'round'; c.lineWidth = r * .13; c.beginPath(); c.arc(0, r * .1, r * .6, .5, Math.PI - .5); c.stroke(); } c.restore(); } }
+    masks(c, s) { const { X, Y, u, v } = s, look = v['masks.look']; for (const b of s.now.heads || []) { const r = Math.max(6 * u, Y(b.r) - Y(0)) * v['masks.size'], tilt = s.mirror ? -b.tilt : b.tilt; c.globalAlpha = s.much * b.a; c.save(); c.translate(X(b.x), Y(b.y)); c.fillStyle = own(b.id);
+        if (look === 4) { const g = b.pop ?? 1, z = r * 2.75 * (1 + .28 * Math.sin(Math.PI * g) * (1 - g)); c.drawImage(emoji(b.mood || 'happy'), -z / 2, -z / 2, z, z); } else if (look === 0) { c.rotate(tilt); c.fillStyle = '#070405'; c.fillRect(-r * 1.15, -r * .55, r * 2.3, r * .55); } else if (look === 1) { c.beginPath(); c.arc(0, 0, r * 1.15, 0, 7); c.fill(); } else if (look === 2) { const n = 5, z = r * 2.3 / n; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { c.fillStyle = `hsl(${(b.id * 67 + i * 31 + j * 57) % 360} ${30 + (i * j * 13) % 40}% ${35 + (i * 17 + j * 29) % 40}%)`; c.fillRect(-r * 1.15 + i * z, -r * 1.15 + j * z, z + 1, z + 1); } } else { c.beginPath(); c.arc(0, 0, r * 1.2, 0, 7); c.fill(); c.fillStyle = '#120b0a'; [-1, 1].forEach(q => { c.beginPath(); c.arc(q * r * .42, -r * .18, r * .15, 0, 7); c.fill(); }); c.strokeStyle = '#120b0a'; c.lineCap = 'round'; c.lineWidth = r * .13; c.beginPath(); c.arc(0, r * .1, r * .6, .5, Math.PI - .5); c.stroke(); } c.restore(); } }
   };
   // where: 'camera' (before everything), 'glitch' (before the feedback) or 'top'. moments: [[seconds ago, how strongly]]
   function paint(where, W, H, moments, fit, mirror, v, src, sw, sh) {
@@ -107,5 +141,5 @@ const SEES = (() => {
     const X = x => { x = (x - .5) / fit[0]; return (mirror ? .5 - x : .5 + x) * W; }, Y = y => ((y - .5) / fit[1] + .5) * H;
     for (const [ago, w] of moments) if (w > .02) { const now = then(clock - ago); for (const k of on) { c.save(); PAINT[k](c, { X, Y, W, H, u, v, t: clock, ago, now, much: v[k] * w, src, sw, sh, mirror }); c.restore(); } } return over;
   }
-  return { look, paint, called, get folk() { return blob ? [blob] : persons(); }, set scale(q) { scale = q; }, set edge(q) { edge = q; }, get edge() { return edge; }, inside, count, handsUp, get empty() { return empty; }, get mask() { return mask; }, wipe() { things = []; bodies = []; past = []; paths.clear(); mask = null; empty = 0; for (const k in eyes) if (eyes[k].busy) eyes[k].skip = true; }, get things() { return things; }, get bodies() { return bodies; }, eyes };
+  return { look, paint, called, get folk() { return blob ? [blob] : persons(); }, set scale(q) { scale = q; }, set edge(q) { edge = q; }, get edge() { return edge; }, inside, count, handsUp, get empty() { return empty; }, get mask() { return mask; }, get heads() { return heads; }, wipe() { things = []; bodies = []; faces = []; heads = []; past = []; paths.clear(); mask = null; empty = 0; for (const k in eyes) if (eyes[k].busy) eyes[k].skip = true; }, get things() { return things; }, get bodies() { return bodies; }, eyes };
 })();
