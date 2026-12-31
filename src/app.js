@@ -312,9 +312,9 @@ function control(id, d, get, set) {
   w.addEventListener('dblclick', () => { set(d.def); w.draw(); }); w.draw(); return w;
 }
 const touched = () => { S.at = null; morph = null; face(); save(); };
-const tiles = {};
+const tiles = {}, clearers = {};
 for (const g in GROUPS) {
-  const box = el('section', 'group ' + g); box.append(el('h2', '', GROUPS[g])); const row = el('div', 'tiles');
+  const box = el('section', 'group ' + g); const top = el('div', 'grouptop'), none = clearers[g] = el('button', '', 'Clear'); none.type = 'button'; none.setAttribute('aria-label', 'Clear ' + GROUPS[g]); none.title = 'Takes away only the effects under ' + GROUPS[g] + '.'; none.onclick = () => { KEYS.forEach(k => { if (FX[k].group === g) S.on[k] = 0; }); touched(); }; top.append(el('h2', '', GROUPS[g]), none); box.append(top); const row = el('div', 'tiles');
   KEYS.filter(k => FX[k].group === g).forEach(k => {
     const t = el('div', 'tile'); t.tabIndex = 0; t.setAttribute('role', 'slider'); t.setAttribute('aria-label', FX[k].name); t.setAttribute('aria-valuemin', 0); t.setAttribute('aria-valuemax', 100); t.title = FX[k].tip;
     const c = el('canvas'); c.width = 132; c.height = 84; const f = el('i'), n = el('span', '', FX[k].name), v = el('b'); t.append(f, c, n, v); tiles[k] = { t, c, f, v };
@@ -331,6 +331,7 @@ S.mine.forEach((_, i) => { const b = el('button', '', i + 1); b.type = 'button';
 function faceScenes() { $('preset').textContent = typeof S.at === 'number' && SCENES[S.at] ? SCENES[S.at].name : ''; [...$('scenes').children].forEach((b, i) => b.setAttribute('aria-pressed', S.at === i)); [...$('mine').children].forEach((b, i) => { b.setAttribute('aria-pressed', S.at === 'm' + i); b.classList.toggle('empty', !S.mine[i]); b.setAttribute('aria-label', 'My own ' + (i + 1) + (S.mine[i] ? '' : ', empty')); }); $('keep').setAttribute('aria-pressed', keeping); $('mine').classList.toggle('keeping', keeping); }
 function face() {
   KEYS.forEach(k => { const { t, c, f, v } = tiles[k], on = S.on[k], a = S.amt[k], key = on + '|' + Math.round(a * 50) + '|' + (S.set[k + '.look'] ?? S.set[k + '.colours'] ?? S.set[k + '.shape'] ?? ''); t.classList.toggle('on', !!on); t.classList.toggle('open', S.open === k); f.style.width = on ? a * 100 + '%' : 0; v.textContent = on ? Math.round(a * 100) : 'off'; t.setAttribute('aria-valuenow', on ? Math.round(a * 100) : 0); t.setAttribute('aria-valuetext', v.textContent); if (t.key !== key) { t.key = key; drawTile(c.getContext('2d'), k, on ? a : .6, S.set); } });
+  for (const g in clearers) clearers[g].style.visibility = KEYS.some(k => FX[k].group === g && S.on[k]) ? '' : 'hidden';
   settings(); faceScenes();
   [['camera', source === 'camera' || (wantCamera && !!lost.timer && source === 'camera')], ['film', source === 'film'], ['phones', source === 'phones'], ['street', source === 'street']].forEach(([i, on]) => $(i).setAttribute('aria-pressed', on));
   $('party').setAttribute('aria-pressed', !!S.party.on); $('left').textContent = S.party.on ? $('left').textContent : 'off'; $('partyset').hidden = !S.party.on;

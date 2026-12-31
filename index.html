@@ -43,6 +43,7 @@ html .full #stage,html .full #stage.tall{position:fixed;inset:0;z-index:9;border
 .tile i,.bar i{position:absolute;left:0;top:0;bottom:0;width:0;background:color-mix(in srgb,var(--c) 34%,transparent);pointer-events:none}
 .tile span,.tile b{position:relative;white-space:nowrap}.tile b,.bar b{font:500 13px var(--num)}.tile b{position:absolute;top:5px;right:5px;padding:0 5px;border-radius:5px;background:rgba(20,12,11,.78)}
 .tile.on{border-color:var(--c);color:var(--ink)}.tile.on canvas{filter:none}.tile.on b{color:var(--c)}.tile.open{box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--ink)}
+.grouptop{display:flex;justify-content:space-between;align-items:center;min-height:28px}.grouptop button{min-height:26px;padding:0 10px;font-size:13px;color:var(--c);background:none;position:relative}.grouptop button::after{content:'';position:absolute;inset:-7px}
 .panel{background:var(--panel);border-radius:12px;padding:12px;display:grid;gap:8px}
 .panel p{margin:0;color:var(--soft);font-size:14px}.controls{display:grid;gap:7px}
 .bar{position:relative;overflow:hidden;display:flex;justify-content:space-between;align-items:center;min-height:36px;padding:0 11px;border:1.5px solid var(--line);border-radius:9px;background:var(--bg);cursor:ew-resize;touch-action:pan-y;user-select:none;-webkit-user-select:none}.bar:hover{border-color:var(--c)}.bar span,.bar b{position:relative}
@@ -1184,9 +1185,9 @@ function control(id, d, get, set) {
   w.addEventListener('dblclick', () => { set(d.def); w.draw(); }); w.draw(); return w;
 }
 const touched = () => { S.at = null; morph = null; face(); save(); };
-const tiles = {};
+const tiles = {}, clearers = {};
 for (const g in GROUPS) {
-  const box = el('section', 'group ' + g); box.append(el('h2', '', GROUPS[g])); const row = el('div', 'tiles');
+  const box = el('section', 'group ' + g); const top = el('div', 'grouptop'), none = clearers[g] = el('button', '', 'Clear'); none.type = 'button'; none.setAttribute('aria-label', 'Clear ' + GROUPS[g]); none.title = 'Takes away only the effects under ' + GROUPS[g] + '.'; none.onclick = () => { KEYS.forEach(k => { if (FX[k].group === g) S.on[k] = 0; }); touched(); }; top.append(el('h2', '', GROUPS[g]), none); box.append(top); const row = el('div', 'tiles');
   KEYS.filter(k => FX[k].group === g).forEach(k => {
     const t = el('div', 'tile'); t.tabIndex = 0; t.setAttribute('role', 'slider'); t.setAttribute('aria-label', FX[k].name); t.setAttribute('aria-valuemin', 0); t.setAttribute('aria-valuemax', 100); t.title = FX[k].tip;
     const c = el('canvas'); c.width = 132; c.height = 84; const f = el('i'), n = el('span', '', FX[k].name), v = el('b'); t.append(f, c, n, v); tiles[k] = { t, c, f, v };
@@ -1203,6 +1204,7 @@ S.mine.forEach((_, i) => { const b = el('button', '', i + 1); b.type = 'button';
 function faceScenes() { $('preset').textContent = typeof S.at === 'number' && SCENES[S.at] ? SCENES[S.at].name : ''; [...$('scenes').children].forEach((b, i) => b.setAttribute('aria-pressed', S.at === i)); [...$('mine').children].forEach((b, i) => { b.setAttribute('aria-pressed', S.at === 'm' + i); b.classList.toggle('empty', !S.mine[i]); b.setAttribute('aria-label', 'My own ' + (i + 1) + (S.mine[i] ? '' : ', empty')); }); $('keep').setAttribute('aria-pressed', keeping); $('mine').classList.toggle('keeping', keeping); }
 function face() {
   KEYS.forEach(k => { const { t, c, f, v } = tiles[k], on = S.on[k], a = S.amt[k], key = on + '|' + Math.round(a * 50) + '|' + (S.set[k + '.look'] ?? S.set[k + '.colours'] ?? S.set[k + '.shape'] ?? ''); t.classList.toggle('on', !!on); t.classList.toggle('open', S.open === k); f.style.width = on ? a * 100 + '%' : 0; v.textContent = on ? Math.round(a * 100) : 'off'; t.setAttribute('aria-valuenow', on ? Math.round(a * 100) : 0); t.setAttribute('aria-valuetext', v.textContent); if (t.key !== key) { t.key = key; drawTile(c.getContext('2d'), k, on ? a : .6, S.set); } });
+  for (const g in clearers) clearers[g].style.visibility = KEYS.some(k => FX[k].group === g && S.on[k]) ? '' : 'hidden';
   settings(); faceScenes();
   [['camera', source === 'camera' || (wantCamera && !!lost.timer && source === 'camera')], ['film', source === 'film'], ['phones', source === 'phones'], ['street', source === 'street']].forEach(([i, on]) => $(i).setAttribute('aria-pressed', on));
   $('party').setAttribute('aria-pressed', !!S.party.on); $('left').textContent = S.party.on ? $('left').textContent : 'off'; $('partyset').hidden = !S.party.on;

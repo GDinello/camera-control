@@ -43,6 +43,7 @@ html .full #stage,html .full #stage.tall{position:fixed;inset:0;z-index:9;border
 .tile i,.bar i{position:absolute;left:0;top:0;bottom:0;width:0;background:color-mix(in srgb,var(--c) 34%,transparent);pointer-events:none}
 .tile span,.tile b{position:relative;white-space:nowrap}.tile b,.bar b{font:500 13px var(--num)}.tile b{position:absolute;top:5px;right:5px;padding:0 5px;border-radius:5px;background:rgba(20,12,11,.78)}
 .tile.on{border-color:var(--c);color:var(--ink)}.tile.on canvas{filter:none}.tile.on b{color:var(--c)}.tile.open{box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--ink)}
+.grouptop{display:flex;justify-content:space-between;align-items:center;min-height:28px}.grouptop button{min-height:26px;padding:0 10px;font-size:13px;color:var(--c);background:none;position:relative}.grouptop button::after{content:'';position:absolute;inset:-7px}
 .panel{background:var(--panel);border-radius:12px;padding:12px;display:grid;gap:8px}
 .panel p{margin:0;color:var(--soft);font-size:14px}.controls{display:grid;gap:7px}
 .bar{position:relative;overflow:hidden;display:flex;justify-content:space-between;align-items:center;min-height:36px;padding:0 11px;border:1.5px solid var(--line);border-radius:9px;background:var(--bg);cursor:ew-resize;touch-action:pan-y;user-select:none;-webkit-user-select:none}.bar:hover{border-color:var(--c)}.bar span,.bar b{position:relative}
