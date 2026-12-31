@@ -65,7 +65,7 @@ const SCENES = [
 ];
 const HITS = [0, 8, 16, 32, 64, 128];
 const MASTER = { strength: R('Strength', 0, 2, 1, v => 'x ' + v.toFixed(1)), memory: R('Memory', 3, 30, 8, sec, 1.6), sense: R('Finds people', 0, 1, .55, pct), forget: R('Forgets what stands still', 8, 300, 45, sec, 2), by: C('Finds people by', ['Movement', 'Recognition', 'Both'], 2) };
-const MUSIC = { much: R('How much', 0, 1, .6, pct), sense: R('Sensitivity', 0, 1, .55, pct), gate: R('Gate', 0, 1, .15, pct), smooth: R('Smoothness', 0, 1, .4, pct), follow: C('Follows', ['Bass', 'Everything', 'Highs', 'Voices'], 1), mode: C('Moves with', ['Hits and loudness', 'Loudness', 'Hits', 'A steady beat']), moves: C('Moves', ['All effects', 'Time', 'Traces', 'Colour', 'Shape']), next: C('New look in party mode', ['By time', '8 hits', '16 hits', '32 hits', '64 hits', '128 hits']) };
+const MUSIC = { much: R('How much', 0, 1, .6, pct), people: C('People', ['Stay as they are', 'Take turns', 'Double', 'Get dragged', 'Grow', 'Send out waves', 'All at once'], 1), wild: R('How wild', 0, 1, .65, pct), sense: R('Sensitivity', 0, 1, .55, pct), gate: R('Gate', 0, 1, .15, pct), smooth: R('Smoothness', 0, 1, .4, pct), follow: C('Follows', ['Bass', 'Everything', 'Highs', 'Voices'], 1), mode: C('Moves with', ['Hits and loudness', 'Loudness', 'Hits', 'A steady beat']), moves: C('Moves', ['All effects', 'Time', 'Traces', 'Colour', 'Shape']), next: C('New look in party mode', ['By time', '8 hits', '16 hits', '32 hits', '64 hits', '128 hits']) };
 const THINGS = ['dog', 'cat', 'bird', 'bicycle', 'car', 'motorcycle', 'bus', 'truck', 'skateboard', 'umbrella', 'backpack', 'handbag', 'suitcase', 'bottle', 'wine glass', 'cup', 'cell phone', 'laptop', 'book', 'chair', 'couch', 'potted plant', 'teddy bear', 'pizza', 'cake', 'banana', 'sports ball', 'tie'];
 const SIGHTS = { p1: '1 person or more', p2: '2 people or more', p3: '3 people or more', p4: '4 people or more', p6: '6 people or more', p9: '9 people or more', hands: 'both hands up', none: 'nobody for 20 s', none60: 'nobody for 1 min' }; THINGS.forEach(t => SIGHTS['t ' + t] = (/^[aeiou]/.test(t) ? 'an ' : 'a ') + t);
 const GHOST = { much: R('How much', .1, 1, .55, pct), look: C('Look', ['As they were', 'Pale', 'Blue light', 'Shadows'], 1), many: R('At the same time', 1, 3, 1, v => Math.round(v)), pause: R('Somebody comes every', 5, 180, 25, sec, 1.8), speed: R('They walk', .2, 1, .6, v => v > .97 ? 'as fast' : 'x ' + v.toFixed(1)), every: R('Remembers people every', 20, 600, 90, sec, 1.8) };
@@ -124,17 +124,30 @@ function values(dt) {
     if (v[k] < .002) v[k] = 0; });
   if (m) { const q = part ? 0 : m * h.quick, z = push('feedback'); v['feedback.zoom'] = v['feedback.zoom'] * (1 + 2 * z) + .25 * z; v['split.apart'] *= 1 + 1.6 * push('split'); v['melt.pull'] *= 1 + 1.8 * push('melt'); v['mosh.smear'] *= 1 + 1.6 * push('mosh'); v['mirrors.near'] *= 1 + .22 * push('mirrors'); v['drawn.thick'] *= 1 + 1.2 * push('drawn'); v['paths.wide'] = Math.min(1, v['paths.wide'] + .6 * q); v['squares.sure'] = Math.max(.2, v['squares.sure'] - .1 * q); if (h.hit) { v.kick = mm('ripples'); v.stamp = mm('stay') > 0 && v.stay > 0 && h.hits % 4 === 0; } }
   v.hears = S.music.on && HEARS.state.on ? 1 : 0; v.clean = false; if (v.hears && h.hit && ++moshHits >= (v['mosh.on'] === 2 ? 32 : 8)) { moshHits = 0; v.clean = true; } if (v.hears && silent > 20) v.hears = 0; // no music for a while: by time again
-  MIDNIGHT.wild(v, S.midnight); return v;
+  v.dance = dance(dt, m, h); MIDNIGHT.wild(v, S.midnight); return v;
+}
+
+// ---- the music plays the people. Every hit is a push that falls back; the next one goes the other way. In turns: eight hits for each move
+const steps = { on: false, beat: 0, low: 0, up: false, k: 0, two: 0, drag: 0, grow: 0, wave: 0, run: 1, side: 1, lift: 0, tone: 0, punch: 0, n: 0, a: new Float32Array(24) };
+function dance(dt, m, h) {
+  const D = steps, M = S.music, much = m && M.people ? M.wild * (.4 + .6 * m) : 0, k = Math.min(1, h.quick * 1.35);
+  if (!much) { D.on = false; D.k = 0; return D; }
+  if (D.up ? k < D.k - .002 : k > D.low + .16) { D.up = !D.up; if (D.up) { D.beat++; D.run = 0; } D.low = k; } D.low = Math.min(D.low, k); D.k = k; D.run = Math.min(1, D.run + dt / .8); D.tone = (D.tone + dt * .03) % 1;
+  const glide = 1 - Math.exp(-dt / .07), way = D.beat % 2 ? 1 : -1, move = M.people === 1 ? 2 + Math.floor(D.beat / 8) % 4 : M.people, all = move === 6;
+  D.side += (way - D.side) * glide; D.lift += (((D.beat >> 1) % 3 - 1) * .35 - D.lift) * glide;
+  const set = (name, id, x) => { D[name] += ((all ? x * .7 : move === id ? x : 0) - D[name]) * (1 - Math.exp(-dt / .03)); if (D[name] < .0015) D[name] = 0; };
+  set('two', 2, .2 * much * k); set('drag', 3, .75 * much * k); set('grow', 4, .7 * much * k); set('wave', 5, Math.min(1, much * 1.4) * (1 - D.run)); set('punch', 4, .05 * much * k);
+  const list = SEES.folk.slice().sort((p, q) => q.w * q.h - p.w * p.h).slice(0, 6); D.n = list.length; list.forEach((q, i) => boxed(q, D.a, i)); D.on = D.two + D.drag + D.grow + D.wave > 0; return D;
 }
 
 // ---- body swap: who wears whom. Pairs stay together for a while and fade over to the next one. Somebody alone swaps with a thing in the room,
 // and when there is none, wears themselves upside down
 const worn = new Map(), dressed = { n: 0, a: new Float32Array(48), b: new Float32Array(48), k: new Float32Array(12), what: new Float32Array(12), film: null }; let shuffled = 0, fitted = [1, 1];
+const boxed = (q, to, i) => { const x = x => { x = (x - .5) / fitted[0]; return S.mirror ? .5 - x : .5 + x; }, y = y => .5 - (y - .5) / fitted[1], a = x(q.x), b = x(q.x + q.w); to[i * 4] = Math.min(a, b); to[i * 4 + 1] = y(q.y + q.h); to[i * 4 + 2] = Math.abs(b - a); to[i * 4 + 3] = q.h / fitted[1]; };
 function partners(dt, change, kind) {
   const list = SEES.folk.slice().sort((p, q) => q.w * q.h - p.w * p.h).slice(0, 6), now = shuffled = shuffled + dt, turn = Math.floor(now / change), wants = kind === 3 || list.length < 2;
   const stuff = wants ? SEES.things.filter(q => q.kind !== 'person' && q.a > .3 && q.sure > .3 && q.w * q.h > .004 && q.w * q.h < .5) : []; let n = 0;
-  const box = (q, to, i) => { const x = x => { x = (x - .5) / fitted[0]; return S.mirror ? .5 - x : .5 + x; }, y = y => .5 - (y - .5) / fitted[1], a = x(q.x), b = x(q.x + q.w); to[i * 4] = Math.min(a, b); to[i * 4 + 1] = y(q.y + q.h); to[i * 4 + 2] = Math.abs(b - a); to[i * 4 + 3] = q.h / fitted[1]; };
-  const put = (a, b, k, what) => { if (n > 11) return; box(a, dressed.a, n); box(b, dressed.b, n); dressed.k[n] = k * k * (3 - 2 * k); dressed.what[n++] = what; };
+  const put = (a, b, k, what) => { if (n > 11) return; boxed(a, dressed.a, n); boxed(b, dressed.b, n); dressed.k[n] = k * k * (3 - 2 * k); dressed.what[n++] = what; };
   for (const q of list) { let w = worn.get(q.id); if (!w) worn.set(q.id, w = { who: 0, k: 0, turn: -1, seen: 0 }); w.seen = now; const pool = stuff.length ? stuff : wants && kind !== 0 ? [] : list, him = w.who === q.id ? q : pool.find(p => p.id === w.who); // together until the time is up or somebody leaves
     if (him && w.turn === turn && !(him === q && pool.some(p => p !== q))) w.k = Math.min(1, w.k + dt / .8); else { w.k -= dt / .6; if (w.k <= 0 || !him) { w.k = 0; w.turn = turn; const ids = pool.map(p => p.id).filter(i => i !== q.id).sort((a, b) => a - b), all = [...ids, q.id].sort((a, b) => a - b); w.who = !ids.length ? q.id : stuff.length ? ids[(turn + list.indexOf(q)) % ids.length] : all[(all.indexOf(q.id) + 1 + turn % ids.length) % all.length]; } }
     const it = him || q; put(q, it, him ? w.k : 0, it === q ? 2 : stuff.includes(it) ? 1 : 0); if (him && stuff.includes(it)) put(it, q, w.k, 3); }
@@ -257,7 +270,7 @@ function step(dt, now) {
   if (S.party.on) { left -= dt; if (byHits && beats < HITS[S.music.next] && left <= 0 && silent < 45) left = .5; if (left <= 0) { beats = 0; nextByItself(); } } silent = heard.hit ? 0 : silent + dt;
   MIDNIGHT.sound(S.midnight); watch(dt);
   const v = values(dt); seen += dt;
-  const need = { things: ['swap', 'squares', 'crowd', 'threads', 'paths', 'closeups'].some(k => S.on[k] || v[k] > 0) || (S.watch && S.rules.some(r => r.see !== 'hands')), bodies: ['bodies', 'masks'].some(k => S.on[k] || v[k] > 0) || (S.on.paths || v.paths > 0) && S.set['paths.from'] === 3 || (S.watch && S.rules.some(r => r.see === 'hands')) || !!(S.booth.on && S.booth.hands), shapes: S.by > 0 || twelve || S.on.swap || v.swap > 0 };
+  const need = { things: ['swap', 'squares', 'crowd', 'threads', 'paths', 'closeups'].some(k => S.on[k] || v[k] > 0) || S.music.on && [1, 4, 6].includes(S.music.people) || (S.watch && S.rules.some(r => r.see !== 'hands')), bodies: ['bodies', 'masks'].some(k => S.on[k] || v[k] > 0) || (S.on.paths || v.paths > 0) && S.set['paths.from'] === 3 || (S.watch && S.rules.some(r => r.see === 'hands')) || !!(S.booth.on && S.booth.hands), shapes: S.by > 0 || twelve || S.on.swap || v.swap > 0 };
   if (fresh || made) SEES.look(src, w, h, dt, seen, need, made ? STREET.people : null, say); if (SEES.mask?.fresh) { engine.setShapes(SEES.mask); SEES.mask.fresh = false; }
   engine.frame(src, w, h, fresh, dt, v, (where, W, H, moments, fit) => { fitted = fit; let c = SEES.paint(where, W, H, moments, fit, S.mirror, v, src, w, h); if (where === 'glitch' && S.ghosts.on) { if (!c) { c = ghostSheet; if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } c.getContext('2d').clearRect(0, 0, W, H); } const x = c.getContext('2d'); x.save(); const n = GHOSTS.paint(x, W, H, dt, S); x.restore(); if (!n && c === ghostSheet) c = null; } if (where === 'top' && twelve) { if (!c) { c = topSheet; if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } c.getContext('2d').clearRect(0, 0, W, H); } MIDNIGHT.paint(c.getContext('2d'), W, H, dt, S.midnight, src, w, h, SEES.mask, made ? STREET.people : SEES.things.filter(q => q.kind === 'person'), x => { x = (x - .5) / fit[0]; return (S.mirror ? .5 - x : .5 + x) * W; }, y => ((y - .5) / fit[1] + .5) * H); } return c; });
   if (S.ghosts.on && source !== 'none') GHOSTS.remember(dt, S, engine.state.boot > 0 ? 0 : engine.state.busy, engine.peek);

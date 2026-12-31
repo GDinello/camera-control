@@ -99,6 +99,16 @@ float k=smoothstep(.2,.65,q.a)*aecho*(1.-.75*(n-1.)/max(copies,1.))*front;
 if(elook<.5)c=mix(c,q.rgb,k);else if(elook<1.5)c=1.-(1.-c)*(1.-q.rgb*k*.8);else if(elook<2.5)c*=1.-k*.8;else c=mix(c,hsv(n*.13+.02,.85,.25+lum(q.rgb)*1.1),k);a=max(a,k);}
 if(edge>0.&&avanish>0.){float gx=texture(now,uv+vec2(px.x,0.)).a-texture(now,uv-vec2(px.x,0.)).a,gy=texture(now,uv+vec2(0.,px.y)).a-texture(now,uv-vec2(0.,px.y)).a;float k=smoothstep(.12,.5,length(vec2(gx,gy)))*edge*avanish;c=mix(c,vec3(1.,.93,.84),k);a=max(a,k);}
 o=vec4(c,a);}`,
+// the music plays the people: they double, are dragged, grow and send out waves. Only people move, so the picture as a whole stays calm
+dance:`uniform sampler2D pic,now;uniform float two,drag,grow,wave,run,side,lift,tone,punch,aspect,n;uniform vec4 a[6];
+float who(vec2 p){return p.x<0.||p.y<0.||p.x>1.||p.y>1.?0.:smoothstep(.3,.65,texture(now,p).a);}
+void main(){vec2 p=(uv-.5)*(1.-punch)+.5;vec4 s=texture(pic,p);vec3 c=s.rgb;float me=who(p),al=s.a;
+if(wave>0.)for(int r=0;r<3;r++){float R=run*.34-float(r)*.055;if(R<=.004)continue;float far=0.,near=0.;for(int i=0;i<14;i++){float g=float(i)*.4488+float(r)*.15;vec2 e=vec2(cos(g)/aspect,sin(g));far=max(far,who(p+e*R));near=max(near,who(p+e*max(0.,R-.028)));}
+float k=far*(1.-near)*(1.-me)*wave*(1.-.25*float(r));c=mix(c,hsv(tone+float(r)*.12,.75,1.),k*.85);al=max(al,k);}
+if(drag>0.){vec2 d=vec2(side/aspect,lift)*drag;for(int i=22;i>=1;i--){float f=float(i)/22.;vec2 q=p-d*f;float k=who(q)*(1.-.7*f)*(1.-me)*min(1.,drag*8.);c=mix(c,mix(texture(pic,q).rgb,hue(texture(pic,q).rgb,f*2.2*side),.55),k*.6);al=max(al,k);}}
+if(two>0.)for(int i=3;i>=1;i--){float f=float(i);for(int j=0;j<2;j++){float z=j==0?1.:-1.;vec2 q=p-vec2(z*f*two/aspect,-abs(side)*f*two*.06);float k=who(q)*(1.-me)*(1.05-.27*f)*min(1.,two*14.);vec3 g=texture(pic,q).rgb;c=mix(c,mix(g,hsv(tone+f*.11*z,.7,.25+lum(g)*1.1),.3+.15*f),k);al=max(al,k);}}
+if(grow>0.)for(int r=1;r>=0;r--)for(int i=0;i<6;i++){if(float(i)>=n)break;vec2 m=a[i].xy+a[i].zw*vec2(.5,.42);float g=1.+grow*(r==1?1.9:1.);vec2 q=m+(p-m)/g,e=abs(q-a[i].xy-a[i].zw*.5)/a[i].zw;float bx=1.-smoothstep(.5,.62,max(e.x,e.y));if(bx<=0.)continue;float k=bx*who(q)*(r==1?.42*(1.-me):1.)*min(1.,grow*14.);vec3 g3=texture(pic,q).rgb;c=mix(c,r==1?mix(g3,hsv(tone,.6,.3+lum(g3)),.5):g3,k);al=max(al,k);}
+o=vec4(c,al);}`,
 feedback:`uniform sampler2D pic,prev;uniform float k,look,zoom,turn,drift,aspect;uniform vec2 slide;
 void main(){vec4 x=texture(pic,uv);if(k<=0.){o=x;return;}
 vec2 p=(uv-.5)*vec2(aspect,1.);float s=sin(turn),c=cos(turn);p=mat2(c,s,-s,c)*p/zoom;p=p/vec2(aspect,1.)+.5-slide;
@@ -224,7 +234,7 @@ function makeEngine(canvas) {
     if (B) { for (const k in B) { const b = B[k]; if (b.layer) { gl.deleteTexture(b.tex); b.layer.forEach(f => gl.deleteFramebuffer(f.fb)); } else (b.all || [b]).forEach(q => { gl.deleteTexture(q.tex); gl.deleteFramebuffer(q.fb); }); } }
     W = canvas.width = w; H = canvas.height = h; N = layers;
     const long = Math.max(w, h), s = n => [Math.max(2, Math.round(w * n / long)), Math.max(2, Math.round(h * n / long))];
-    B = { cam: target(w, h, BYTE), worn: target(w, h, BYTE), peek: target(...s(320), BYTE), small: pair(...s(160), HALF), scene: pair(w, h, HALF), still: pair(...s(320), HALF), known: target(...s(320), HALF, true), empty: target(w, h, BYTE), mask: pair(...s(320), HALF, true), flow: pair(...s(160), HALF), stay: pair(w, h, HALF), now: target(w, h, BYTE), melt: pair(w, h, HALF), mosh: pair(w, h, BYTE), trails: pair(w, h, HALF), mixed: target(w, h, BYTE), water: pair(...s(320), HALF), shape: target(w, h, BYTE), fb: pair(w, h, HALF), look: target(w, h, BYTE, true), guard: pair(1, 1, HALF), mean: target(1, 1, BYTE) };
+    B = { cam: target(w, h, BYTE), worn: target(w, h, BYTE), peek: target(...s(320), BYTE), small: pair(...s(160), HALF), scene: pair(w, h, HALF), still: pair(...s(320), HALF), known: target(...s(320), HALF, true), empty: target(w, h, BYTE), mask: pair(...s(320), HALF, true), flow: pair(...s(160), HALF), stay: pair(w, h, HALF), now: target(w, h, BYTE), melt: pair(w, h, HALF), mosh: pair(w, h, BYTE), trails: pair(w, h, HALF), mixed: target(w, h, BYTE), dance: target(w, h, BYTE), water: pair(...s(320), HALF), shape: target(w, h, BYTE), fb: pair(w, h, HALF), look: target(w, h, BYTE, true), guard: pair(1, 1, HALF), mean: target(1, 1, BYTE) };
     B.mask.all.forEach(q => { gl.bindTexture(gl.TEXTURE_2D, q.tex); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, 0); }); // its small copies are only fresh when the average is taken
     const hw = Math.round(w * share), hh = Math.round(h * share), tex = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.RGBA8, hw, hh, N); smooth(gl.TEXTURE_2D_ARRAY);
@@ -279,8 +289,9 @@ function makeEngine(canvas) {
     const full = [1 / W, 1 / H];
     draw('mix', B.mixed, { ...past, now: B.now, melt: B.melt.now, mosh: B.mosh.now, trails: B.trails.now, stay: B.stay.now, scene: B.empty, d1, d2, w, amelt: M.was.melt ? Math.min(1, v.melt * 1.4) : 0, amosh: M.was.mosh ? Math.min(1, v.mosh * 2.2) : 0, avanish: v.vanish, edge: v['vanish.edge'], atrails: M.was.trails ? v.trails : 0, tlook: v['trails.look'], astay: M.was.stay ? v.stay : 0, aecho: v.echoes, copies: v['echoes.copies'], apart: v['echoes.apart'], elook: v['echoes.look'], px: small, cut: v.cutouts, behind: v['cutouts.behind'], fill: v['cutouts.fill'], t });
     const moments = w > .999 ? [[d1, 1]] : [[d1, w], [d2, 1 - w]], inside = sheet && sheet('glitch', W, H, moments, fit); if (inside) paste(inside, B.mixed, 1);
+    const D = v.dance, danced = D && D.on; if (danced) draw('dance', B.dance, { pic: B.mixed, now: B.now, two: D.two, drag: D.drag, grow: D.grow, wave: D.wave, run: D.run, side: D.side, lift: D.lift, tone: D.tone, punch: D.punch, aspect, n: D.n, 'a[0]': D.a });
     const k = v.feedback > .002 ? Math.exp(-dt / (.05 + 5 * v.feedback ** 2)) : 0;
-    B.fb.swap(); draw('feedback', B.fb.now, { pic: B.mixed, prev: B.fb.old, k, look: v['feedback.look'], zoom: Math.exp(v['feedback.zoom'] * dt * .5), turn: v['feedback.turn'] * dt * .5, drift: v['feedback.drift'] * dt * 2.5, slide: [v['feedback.side'] * dt * .25, 0], aspect });
+    B.fb.swap(); draw('feedback', B.fb.now, { pic: danced ? B.dance : B.mixed, prev: B.fb.old, k, look: v['feedback.look'], zoom: Math.exp(v['feedback.zoom'] * dt * .5), turn: v['feedback.turn'] * dt * .5, drift: v['feedback.drift'] * dt * 2.5, slide: [v['feedback.side'] * dt * .25, 0], aspect });
     if (woke('ripples')) { wipe(B.water); M.wave = 0; } if (v.kick) M.kick = v.kick;
     if (M.was.ripples) { M.wave += dt; if (M.wave > .03) { M.wave = Math.min(.03, M.wave - .033); B.water.swap(); draw('water', B.water.now, { prev: B.water.old, mask: B.mask.now, maskold: B.mask.old, px: [1 / B.water.now.w, 1 / B.water.now.h], calm: Math.exp(-.033 * 3 / v['ripples.calm']), kick: M.kick || 0 }); M.kick = 0; } }
     let pic = B.fb.now;
