@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Chaos Camera: be the camera</title>
-<link rel="icon" href="icon.png">
+<link rel="icon" href="icon.png?2">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Instrument+Sans:wght@400;500;600&display=swap">
 <style>
@@ -18,10 +18,12 @@ button{font:600 17px "Instrument Sans",system-ui,sans-serif;color:var(--ink);bac
 #go{background:var(--hot);border-color:var(--hot);color:#1b0f0b;width:100%}
 #live{position:relative;display:grid;gap:10px}#live .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 #state{justify-self:start;background:#17100fe0;border:1.5px solid var(--line);border-radius:12px;padding:9px 14px;margin:0}#why{background:#17100fe0;border-radius:12px;padding:9px 14px;margin:0;font-size:14px;color:var(--soft)}#state.on{background:var(--hot);border-color:var(--hot);color:#1b0f0b;font-weight:600}
+
+.brand{position:relative;display:block;font:800 28px/1 Syne,"Instrument Sans",sans-serif;letter-spacing:-.02em;text-transform:uppercase;white-space:nowrap;color:#fbeee3}.brand i{font-style:normal;display:block;clip-path:polygon(-9% -5%,109% -5%,109% 20%,-9% 20%)}.brand i:nth-child(n+2){position:absolute;inset:0}.brand i:nth-child(2){clip-path:inset(20% -9% 70.500%);left:.13em;color:#ffc857}.brand i:nth-child(3){clip-path:inset(29.500% -9% 32%)}.brand i:nth-child(4){clip-path:inset(68% -9% 22.500%);left:-.13em;color:#ff7a45}.brand i:nth-child(5){clip-path:inset(77.500% -9% -5%);left:.03em}
 </style>
 </head>
 <body>
-<section id="hello"><p class="soft" style="margin:0 0 6px;font:800 17px Syne,sans-serif;color:#ff7a45">Chaos Camera</p><h1>Be the camera</h1>
+<section id="hello"><div style="margin:0 0 22px 5px" role="img" aria-label="Chaos Camera"><span class="brand" aria-hidden="true"><i>Chaos<br>Camera</i><i>Chaos<br>Camera</i><i>Chaos<br>Camera</i><i>Chaos<br>Camera</i><i>Chaos<br>Camera</i></span></div><h1>Be the camera</h1>
 <p>Your phone’s camera shows on the screen of the person whose code you scanned, with strange effects.</p>
 <p class="soft">Only the picture is sent, no sound, and only while this page is open. Whoever runs the screen can record it or save pictures. You can stop at any time.</p>
 <p id="note" role="alert" hidden></p>
