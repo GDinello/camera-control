@@ -1,0 +1,264 @@
+// Settings, tiles, scenes, party mode, camera, recording. The pictures themselves are made in engine.js.
+const $ = id => document.getElementById(id), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const sec = v => v < 10 ? v.toFixed(1) + ' s' : v < 90 ? Math.round(v) + ' s' : (v / 60).toFixed(1) + ' min', pct = v => Math.round(v * 100) + ' %', sign = v => (v > 0 ? '+' : '') + Math.round(v * 100);
+const R = (label, min, max, def, show, curve = 1) => ({ label, min, max, def, show, curve }), C = (label, names, def = 0) => ({ label, names, def });
+const WHERE = ['Everything', 'People', 'Surroundings'];
+// The twelve effects. Every setting is a slider (R) or a choice (C).
+const FX = {
+  slow: { name: 'Slow', group: 'time', tip: 'Time runs slower than life. Two moments melt into each other, so it can go on for ever.', set: { reach: R('How far back', .1, 1, .8, pct) } },
+  slices: { name: 'Slices', group: 'time', tip: 'Each part of the picture shows another moment. Walking people stretch and bend.', set: { shape: C('Across', ['Columns', 'Rows', 'Centre', 'Light', 'Turning']), bands: R('Bands', 0, 24, 0, v => v < 1 ? 'smooth' : Math.round(v)), flip: C('Start', ['One side', 'Other side']) } },
+  echoes: { name: 'Echoes', group: 'time', tip: 'Copies of the people follow them, like one photograph taken many times.', set: { copies: R('Copies', 1, 8, 5, v => Math.round(v)), apart: R('Apart', .15, 3, .6, sec, 2), look: C('Look', ['As they are', 'Light', 'Shadow', 'Colours']) } },
+  stay: { name: 'Stay', group: 'time', tip: 'Now and then a passer-by is left standing in the picture. Slowly a crowd gathers.', set: { every: R('One every', .5, 30, 4, sec, 2), fade: R('Gone after', 5, 600, 60, sec, 3) } },
+  trails: { name: 'Trails', group: 'traces', tip: 'People paint the picture as they walk.', set: { length: R('Length', 1, 120, 12, sec, 3), look: C('Colour', ['Their own', 'Rainbow', 'Fire', 'Shadow']), side: R('Wind sideways', -1, 1, 0, sign), rise: R('Wind up', -1, 1, 0, sign) } },
+  feedback: { name: 'Feedback', group: 'traces', tip: 'The picture films itself, again and again.', set: { look: C('Look', ['Echo', 'Light', 'Shadow', 'People']), zoom: R('Zoom', -1, 1, .3, sign), turn: R('Turn', -1, 1, 0, sign), side: R('Slide', -1, 1, 0, sign), drift: R('Colour drift', 0, 1, .2, pct) } },
+  melt: { name: 'Melt', group: 'traces', tip: 'Whoever moves drags the picture along with them.', set: { pull: R('Pull', .3, 4, 1.6, v => 'x ' + v.toFixed(1)), heal: R('Heals in', .5, 40, 8, sec, 2) } },
+  vanish: { name: 'Vanish', group: 'traces', tip: 'People disappear and only what they leave behind can be seen. Best together with Trails, Echoes or Stay.', set: { edge: R('Outline', 0, 1, 0, pct) } },
+  split: { name: 'Colour delay', group: 'colour', tip: 'Red, green and blue come from different moments. What stands still stays normal.', set: { apart: R('Apart', .04, 2, .3, sec, 2) } },
+  acid: { name: 'Acid', group: 'colour', tip: 'Light and dark turn into slowly flowing colours.', set: { colours: C('Colours', ['Rainbow', 'Heat', 'Poison', 'Burnt film']), bands: R('Bands', .6, 6, 1.6, v => v.toFixed(1)), flow: R('Flow', 0, 1, .3, pct), on: C('On', WHERE) } },
+  blocks: { name: 'Blocks', group: 'colour', tip: 'Databender’s broken blocks, changing one by one.', set: { size: R('Size', 0, 1, .45, pct), every: R('Change every', 1, 20, 4, sec, 2), tint: R('Colour damage', 0, 1, .5, pct), old: R('From the past', 0, 1, .4, pct), on: C('On', WHERE) } },
+  pulse: { name: 'Pulse', group: 'colour', tip: 'The picture burns into the dark and blows out into light, as slowly as breathing. It never flashes.', set: { breath: R('One breath', 4, 60, 12, sec, 2) } },
+  ripples: { name: 'Ripples', group: 'shape', tip: 'The picture is water, and whoever moves makes waves in it.', set: { calm: R('Calm again in', 1, 30, 7, sec, 2), shine: R('Shine', 0, 1, .5, pct) } },
+  mirrors: { name: 'Mirrors', group: 'shape', tip: 'A kaleidoscope made of the street.', set: { kind: C('Kind', ['Star', 'Two halves', 'Tiles']), pieces: R('Pieces', 2, 10, 3, v => Math.round(v)), turn: R('Turn', -1, 1, .1, sign), near: R('Closer', .5, 3, .9, v => 'x ' + v.toFixed(1)) } },
+  drawn: { name: 'Drawn', group: 'shape', tip: 'Only the outlines, as if somebody drew the street by hand.', set: { look: C('With', ['Ink', 'Neon', 'Chalk']), thick: R('Thickness', .6, 4, 1.4, v => v.toFixed(1)), on: C('On', WHERE) } },
+  dots: { name: 'Dots', group: 'shape', tip: 'Printed like an old newspaper, or shown on a wall of light bulbs.', set: { look: C('Look', ['Black print', 'Colour print', 'Light bulbs']), size: R('Size', 0, 1, .4, pct), on: C('On', WHERE) } },
+  squares: { name: 'Squares', group: 'vision', tip: 'The machine looks for people and 79 other kinds of thing, such as dogs, bicycles, bags and bottles, and writes down what it believes it sees. It can’t tell who somebody is.', set: { names: C('Names', ['Name', 'Name and %', 'Made up'], 1), look: C('Look', ['Squares', 'Corners', 'Filled']), colour: C('Colour', ['By kind', 'White', 'Green', 'Red']), sure: R('Only when sure', .2, .9, .35, pct), place: C('Where', ['On top', 'In the glitch']) } }
+};
+const GROUPS = { time: 'Time', traces: 'Traces', colour: 'Colour', shape: 'Shape', vision: 'Machine vision' }, KEYS = Object.keys(FX);
+const ALL = []; for (const k of KEYS) for (const s in FX[k].set) ALL.push([k, s, k + '.' + s, FX[k].set[s]]);
+const scene = (name, amt, set = {}) => ({ name, amt, set });
+const SCENES = [
+  scene('Ghost walk', { slow: .55, echoes: .8 }, { 'echoes.copies': 5, 'echoes.apart': .5 }),
+  scene('Only traces', { vanish: 1, trails: 1 }, { 'trails.look': 1, 'trails.length': 9, 'trails.rise': .12 }),
+  scene('Time river', { slices: .5, split: .6 }, { 'slices.shape': 1, 'split.apart': .12 }),
+  scene('Late colours', { split: 1, trails: .35 }, { 'split.apart': .4, 'trails.length': 5 }),
+  scene('The crowd', { stay: 1, slow: .3 }, { 'stay.every': 2.5, 'stay.fade': 90 }),
+  scene('Tunnel', { feedback: .95, split: .5 }, { 'feedback.look': 3, 'feedback.zoom': .8, 'feedback.drift': .45, 'split.apart': .2 }),
+  scene('Street melts', { melt: .6, blocks: .25 }, { 'melt.pull': 1.8, 'melt.heal': 6, 'blocks.on': 1 }),
+  scene('Fire people', { trails: 1, acid: .85 }, { 'trails.look': 2, 'trails.length': 7, 'trails.rise': .3, 'acid.colours': 1, 'acid.on': 1 }),
+  scene('Broken block', { blocks: .75, split: .6, slow: .35 }, { 'blocks.old': .7, 'blocks.tint': .5, 'blocks.size': .5 }),
+  scene('Poison garden', { acid: .8, echoes: .9 }, { 'acid.colours': 2, 'acid.on': 2, 'acid.bands': 2.2, 'echoes.look': 3, 'echoes.apart': .7 }),
+  scene('Machine eyes', { squares: 1, feedback: .8, split: .5 }, { 'squares.place': 1, 'feedback.look': 3, 'feedback.zoom': .4, 'feedback.drift': .5, 'split.apart': .12 }),
+  scene('Wet street', { ripples: .9, slow: .35 }, { 'ripples.shine': .7 }),
+  scene('Rose window', { mirrors: 1, trails: .8 }, { 'trails.look': 1, 'trails.length': 7 }),
+  scene('Neon people', { drawn: 1, echoes: .8 }, { 'drawn.look': 1, 'drawn.thick': 1.8, 'echoes.apart': .4 }),
+  scene('Old paper', { dots: 1, stay: .8, slow: .3 }, { 'dots.size': .3, 'stay.every': 3, 'stay.fade': 40 })
+];
+const EVERY = [15, 30, 60, 120, 300, 600], EVERYNAMES = ['15 s', '30 s', '1 min', '2 min', '5 min', '10 min'];
+const MASTER = { strength: R('Strength', 0, 2, 1, v => 'x ' + v.toFixed(1)), memory: R('Memory', 3, 30, 8, sec, 1.6), sense: R('Finds people', 0, 1, .55, pct), forget: R('Forgets what stands still', 8, 300, 45, sec, 2) };
+const PARTY = { every: C('Changes every', EVERYNAMES, 2), morph: R('Morphs for', 2, 60, 12, sec, 1.7), from: C('Chooses from', ['Scenes', 'My own', 'Surprises', 'All of them'], 3), wander: R('Wanders in between', 0, 1, .4, pct) };
+
+const defaults = () => { const s = {}; ALL.forEach(([, , id, d]) => s[id] = d.def); return s; };
+const S = { amt: {}, on: {}, set: defaults(), bw: 0, mine: [null, null, null, null, null, null], open: 'echoes', at: 0, party: { on: 0 }, camera: '', shape: '16:9', quality: 'normal', mirror: 0 };
+KEYS.forEach(k => { S.amt[k] = .6; S.on[k] = 0; }); for (const k in MASTER) S[k] = MASTER[k].def; for (const k in PARTY) S.party[k] = PARTY[k].def;
+const STORE = 'slow-street-1';
+const num = (v, d, old) => typeof v !== 'number' || !isFinite(v) ? old : d.names ? clamp(Math.round(v), 0, d.names.length - 1) : clamp(v, d.min, d.max);
+const cleanScene = q => { if (!q || typeof q !== 'object' || !q.amt) return null; const o = { name: String(q.name || ''), amt: {}, set: {}, bw: q.bw ? 1 : 0 }; KEYS.forEach(k => { if (q.amt[k] > 0) o.amt[k] = clamp(+q.amt[k] || 0, 0, 1); }); ALL.forEach(([, , id, d]) => { if (q.set && id in q.set) o.set[id] = num(q.set[id], d, d.def); }); return o; };
+try {
+  const q = JSON.parse(localStorage.getItem(STORE) || 'null');
+  if (q) { KEYS.forEach(k => { S.amt[k] = num(q.amt?.[k], { min: 0, max: 1 }, .6); S.on[k] = q.on?.[k] ? 1 : 0; }); ALL.forEach(([, , id, d]) => S.set[id] = num(q.set?.[id], d, d.def)); for (const k in MASTER) S[k] = num(q[k], MASTER[k], S[k]); for (const k in PARTY) S.party[k] = num(q.party?.[k], PARTY[k], S.party[k]); S.bw = q.bw ? 1 : 0; S.mirror = q.mirror ? 1 : 0; if (Array.isArray(q.mine)) S.mine = S.mine.map((_, i) => cleanScene(q.mine[i])); if (FX[q.open]) S.open = q.open; S.at = q.at ?? null; S.camera = String(q.camera || ''); if (['16:9', '4:3', '1:1', '4:5', '9:16'].includes(q.shape)) S.shape = q.shape; if (['light', 'normal', 'high'].includes(q.quality)) S.quality = q.quality; }
+  else Object.assign(S, load(SCENES[0]), { at: 0 });
+} catch (e) { Object.assign(S, load(SCENES[0])); }
+function load(q) { const o = { amt: {}, on: {}, set: { ...defaults(), ...q.set }, bw: q.bw || 0 }; KEYS.forEach(k => { o.on[k] = q.amt[k] > 0 ? 1 : 0; o.amt[k] = q.amt[k] || .6; }); return o; }
+let saving = 0; const save = () => { clearTimeout(saving); saving = setTimeout(() => { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) {} }, 400); };
+
+addEventListener('pagehide', () => { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) {} });
+
+// ---- from the settings to what is on the picture: quick glide by hand, long morph between scenes
+const cur = {}; KEYS.forEach(k => cur[k] = 0); ALL.forEach(([, , id]) => cur[id] = S.set[id]); cur.bw = S.bw;
+let morph = null, clock = 0;
+const wanted = k => S.on[k] ? S.amt[k] : 0, ease = x => x * x * (3 - 2 * x);
+function morphTo(q, time) { morph = { from: { ...cur }, t: 0, time: Math.max(.6, time) }; Object.assign(S, load(q)); }
+function values(dt) {
+  clock += dt; const glide = 1 - Math.exp(-dt / .18), to = {};
+  let e = 1; if (morph) { morph.t += dt; e = ease(Math.min(1, morph.t / morph.time)); }
+  for (const k of KEYS) {
+    const want = wanted(k), sets = ALL.filter(a => a[0] === k);
+    if (!morph) { to[k] = want; sets.forEach(([, , id]) => to[id] = S.set[id]); continue; }
+    const f = morph.from, was = f[k] > .01;
+    // a choice can't be half one and half the other: fade the effect out, change it in the dark, fade it in again
+    const clash = was && want > 0 && sets.some(([, , id, d]) => d.names && f[id] !== S.set[id]);
+    if (clash) { const late = e >= .5; to[k] = late ? want * (2 * e - 1) : f[k] * (1 - 2 * e); sets.forEach(([, , id]) => to[id] = late ? S.set[id] : f[id]); }
+    else { to[k] = f[k] + (want - f[k]) * e; sets.forEach(([, , id, d]) => to[id] = !want ? f[id] : !was || d.names ? S.set[id] : f[id] + (S.set[id] - f[id]) * e); }
+  }
+  to.bw = morph ? morph.from.bw + (S.bw - morph.from.bw) * e : S.bw;
+  KEYS.forEach(k => cur[k] += (to[k] - cur[k]) * glide); cur.bw += (to.bw - cur.bw) * glide;
+  ALL.forEach(([k, , id, d]) => { cur[id] = d.names || cur[k] < .005 ? to[id] : cur[id] + (to[id] - cur[id]) * glide; });
+  if (morph && morph.t >= morph.time) morph = null;
+  const v = { ...cur, mirror: S.mirror, memory: S.memory, limit: .3 * Math.pow(.12, S.sense), forget: S.forget, show: showPeople ? 1 : 0 };
+  KEYS.forEach((k, i) => { const sway = S.party.on ? 1 + S.party.wander * .45 * Math.sin(clock / (7 + i * 1.7) + i * 2) : 1; v[k] = clamp(cur[k] * S.strength * sway, 0, 1); if (v[k] < .002) v[k] = 0; });
+  return v;
+}
+
+// ---- party mode: a new scene every now and then, by itself
+let left = 0, lastPick = -1;
+function surprise() {
+  const some = (a, b) => a + Math.random() * (b - a), n = 2 + (Math.random() < .5), pool = KEYS.slice().sort(() => Math.random() - .5), q = { name: 'Surprise', amt: {}, set: {} };
+  pool.slice(0, n).forEach(k => { q.amt[k] = some(.4, .95); for (const s in FX[k].set) { const d = FX[k].set[s]; q.set[k + '.' + s] = d.names ? Math.floor(Math.random() * d.names.length) : clamp(d.def + (d.max - d.min) * some(-.22, .22), d.min, d.max); } });
+  if (q.amt.vanish && !q.amt.trails && !q.amt.echoes && !q.amt.stay) { q.amt.trails = .9; q.set['trails.look'] = Math.floor(Math.random() * 3); }
+  if (q.amt.acid) q.amt.acid *= .85; return q;
+}
+function nextByItself() {
+  const own = S.mine.map((q, i) => q && { q, at: 'm' + i }).filter(Boolean), sc = SCENES.map((q, i) => ({ q, at: i })), from = S.party.from;
+  let list = from === 0 ? sc : from === 1 ? (own.length ? own : sc) : from === 2 ? [] : [...sc, ...own];
+  list = list.filter(x => x.at !== lastPick && x.at !== S.at);
+  if (from === 1 && !list.length) { left = EVERY[S.party.every]; return; }
+  const pick = from === 2 || (from === 3 && Math.random() < .25) ? { q: surprise(), at: null } : list[Math.floor(Math.random() * list.length)];
+  const wait = EVERY[S.party.every]; morphTo(pick.q, Math.min(S.party.morph, wait * .8)); S.at = lastPick = pick.at; left = wait; face(); save();
+}
+function setParty(on) { S.party.on = on ? 1 : 0; left = on ? 3 : 0; awake(); face(); save(); }
+
+// ---- the camera, a film, or the made-up street
+const video = document.createElement('video'); video.muted = true; video.playsInline = true; video.loop = true; video.setAttribute('playsinline', '');
+const streetCanvas = document.createElement('canvas'); streetCanvas.width = STREET.W; streetCanvas.height = STREET.H; const streetCtx = streetCanvas.getContext('2d');
+let source = 'street', stream = null, wantCamera = false, retry = 0, lastTime = -1, lastMoved = 0, filmUrl = '';
+const say = (text, bad) => { $('say').textContent = text; $('say').className = bad ? 'bad' : ''; };
+function stopStream() { if (stream) { stream.getTracks().forEach(t => { t.onended = null; t.stop(); }); stream = null; } }
+async function camera(again) {
+  if (!navigator.mediaDevices?.getUserMedia) { wantCamera = false; say('This page may not use a camera here. Open it from a web address that starts with https, or use a film.', 1); return; }
+  wantCamera = true; if (!again) say('Asking for the camera…'); stopStream(); face();
+  const tall = S.shape === '9:16' || S.shape === '4:5', big = S.quality === 'high', a = big ? 1920 : 1280, b = big ? 1080 : 720;
+  const ask = { width: { ideal: a }, height: { ideal: b }, frameRate: { ideal: 30 } }; if (S.camera) ask.deviceId = { ideal: S.camera }; else ask.facingMode = { ideal: 'environment' };
+  try {
+    const got = await navigator.mediaDevices.getUserMedia({ video: ask, audio: false }); if (!wantCamera) { got.getTracks().forEach(t => t.stop()); return; }
+    stream = got; const track = got.getVideoTracks()[0]; track.onended = lost; if (filmUrl) { URL.revokeObjectURL(filmUrl); filmUrl = ''; }
+    video.removeAttribute('src'); video.srcObject = got; await video.play(); source = 'camera'; SEES.wipe(); lastMoved = performance.now(); engine.forget(); retry = 0;
+    const id = track.getSettings?.().deviceId; if (id) S.camera = id; await cameras(); say('Learning the empty scene. Stay out of the picture for three seconds.'); setTimeout(() => { if (source === 'camera') say('Camera is on. Nothing leaves this device.'); }, 4000);
+  } catch (e) {
+    if (again && e.name !== 'NotAllowedError') { lost(); return; }
+    wantCamera = false; source = source === 'camera' ? 'street' : source;
+    say(e.name === 'NotAllowedError' ? 'The camera was not allowed. Allow it in the browser’s address bar, then press Camera again.' : e.name === 'NotFoundError' ? 'No camera found. Plug one in, or use a film.' : 'The camera did not start (' + e.name + '). Is another program using it?', 1);
+  }
+  face(); save();
+}
+function lost() { // unplugged or asleep: keep the last picture alive and try again by itself
+  stopStream(); if (!wantCamera) return; const wait = Math.min(60, 3 * 2 ** retry++); say('The camera went away. Trying again in ' + wait + ' s.', 1); clearTimeout(lost.timer); lost.timer = setTimeout(() => wantCamera && camera(true), wait * 1000);
+}
+async function cameras() { try { const list = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput' && d.deviceId); $('which').replaceChildren(...list.map((d, i) => new Option(d.label || 'Camera ' + (i + 1), d.deviceId, false, d.deviceId === S.camera))); $('which').hidden = list.length < 2; } catch (e) {} }
+function film(file) {
+  if (!file) return; if (!file.type.startsWith('video/')) { say('That is not a film.', 1); return; }
+  wantCamera = false; stopStream(); if (filmUrl) URL.revokeObjectURL(filmUrl); video.srcObject = null; filmUrl = video.src = URL.createObjectURL(file);
+  video.play().then(() => { source = 'film'; SEES.wipe(); engine.forget(); say('Playing ' + file.name + ', round and round.'); face(); }).catch(() => { source = 'street'; say('This browser can’t play that film. Try an MP4.', 1); face(); });
+}
+function street() { SEES.wipe(); wantCamera = false; clearTimeout(lost.timer); stopStream(); video.pause(); source = 'street'; engine.forget(); say('A made-up street, to try things out.'); face(); }
+
+// ---- the picture size
+const SHAPES = { '16:9': 16 / 9, '4:3': 4 / 3, '1:1': 1, '4:5': .8, '9:16': 9 / 16 }, phone = matchMedia('(pointer:coarse) and (max-width:900px)').matches;
+const SIZES = { light: [854, 60, .56], normal: [1280, phone ? 64 : 96, phone ? .4 : .5], high: [1920, 110, .5] };
+function resize() { const [long, layers, share] = SIZES[S.quality], r = SHAPES[S.shape], even = n => Math.round(n / 2) * 2; engine.size(r >= 1 ? long : even(long * r), r >= 1 ? even(long / r) : long, layers, share); $('stage').style.setProperty('--shape', r); $('stage').classList.toggle('tall', r < 1); }
+
+// ---- every frame
+const canvas = $('picture'); let engine = null, showPeople = false, before = 0, slowFor = 0, shot = null, ticks = 0, streetTime = 12, seen = 0;
+function step(dt, now) {
+  let src = streetCanvas, w = STREET.W, h = STREET.H, fresh = true;
+  if (source === 'street') { streetTime += dt; STREET.paint(streetCtx, streetTime); }
+  else {
+    src = video; w = video.videoWidth; h = video.videoHeight; fresh = video.readyState >= 2 && video.currentTime !== lastTime; if (fresh) { lastTime = video.currentTime; lastMoved = now; }
+    if (source === 'camera' && stream && now - lastMoved > 8000) { lastMoved = now; lost(); }
+    if (!w) { w = 16; h = 9; fresh = false; }
+  }
+  if (S.party.on) { left -= dt; if (left <= 0) nextByItself(); }
+  const v = values(dt); seen += dt;
+  if (v.squares > 0) { if (source !== 'street') SEES.start(say); SEES.look(src, w, h, dt, seen, source === 'street' ? STREET.people : null); } else if (SEES.things.length) SEES.wipe();
+  engine.frame(src, w, h, fresh, dt, v, (W, H, moments, fit) => SEES.paint(W, H, moments, seen, fit, S.mirror, v));
+}
+function loop(now) {
+  requestAnimationFrame(loop); const gap = now - before; if (gap < 30) return; before = now;
+  if (engine.gl.isContextLost()) return;
+  try { step(Math.min(.12, gap / 1000), now); } catch (e) { console.error(e); if (!loop.told) { loop.told = 1; say('Something went wrong in the picture: ' + e.message, 1); } }
+  if (shot) { const f = shot; shot = null; canvas.toBlob(f, 'image/png'); }
+  if (++ticks % 12 === 0) { $('busy').style.width = Math.min(100, engine.state.busy * 160) + '%'; if (S.party.on) $('left').textContent = morph ? 'morphing' : 'next in ' + sec(Math.max(0, left)); if (recorder) $('rec').textContent = 'Stop ' + clockText((now - recStart) / 1000); }
+  // too heavy for this computer (or it got hot): go one size down rather than stutter all night
+  slowFor = gap > 75 && gap < 1000 ? slowFor + gap : Math.max(0, slowFor - gap * .5); if (slowFor > 9000 && S.quality !== 'light' && !recorder && !self.noAuto) { slowFor = 0; S.quality = S.quality === 'high' ? 'normal' : 'light'; resize(); face(); save(); say('Picture made smaller so that it runs smoothly.'); }
+}
+const clockText = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+
+// ---- saving
+let recorder = null, recStart = 0, downloads = null, inClaude = false;
+if (self.claude?.use) { inClaude = true; claude.use('downloads').then(d => downloads = d).catch(() => {}); }
+const stamp = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + '.' + p(d.getMinutes()) + '.' + p(d.getSeconds()); };
+async function keepFile(blob, name) {
+  if (inClaude) { if (!downloads) { say('Saving does not work in this view.', 1); return; } try { await downloads.save({ filename: name, data: blob }); say('Saved ' + name); } catch (e) { say(e.code === 'declined' ? 'Not saved.' : 'Could not save (' + (e.code || e.message) + ').', 1); } return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); say('Saved ' + name);
+}
+const snapshot = () => shot = b => b && keepFile(b, 'Camera-control ' + stamp() + '.png');
+function record() {
+  if (recorder) { recorder.stop(); return; }
+  const type = self.MediaRecorder && ['video/mp4;codecs=avc1.640028', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t)); if (!type || !canvas.captureStream) { say('This browser can’t record. Try Chrome or Safari.', 1); return; }
+  const parts = [], tape = canvas.captureStream(30); let r; try { r = new MediaRecorder(tape, { mimeType: type, videoBitsPerSecond: S.quality === 'high' ? 16e6 : 9e6 }); } catch (e) { say('Recording did not start.', 1); return; }
+  r.ondataavailable = e => e.data.size && parts.push(e.data); r.onerror = () => say('The recording broke off.', 1);
+  r.onstop = () => { recorder = null; tape.getTracks().forEach(t => t.stop()); face(); if (parts.length) keepFile(new Blob(parts, { type: type.split(';')[0] }), 'Camera-control ' + stamp() + (type.includes('mp4') ? '.mp4' : '.webm')); };
+  r.start(1000); recorder = r; recStart = performance.now(); face();
+}
+
+// ---- full screen, and staying awake
+let lock = null; async function awake() { const need = S.party.on || document.body.classList.contains('full'); try { if (need && !lock && document.visibilityState === 'visible') { lock = await navigator.wakeLock.request('screen'); lock.onrelease = () => lock = null; } else if (!need && lock) { await lock.release(); lock = null; } } catch (e) {} }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { awake(); if (source !== 'street') video.play().catch(() => {}); } });
+async function full(on) { document.body.classList.toggle('full', on); try { if (on) await document.documentElement.requestFullscreen?.(); else if (document.fullscreenElement) await document.exitFullscreen(); } catch (e) {} awake(); if (on) idle(); else canvas.focus?.(); }
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) { document.body.classList.remove('full'); awake(); } });
+let idler; function idle() { document.body.classList.remove('idle'); clearTimeout(idler); if (document.body.classList.contains('full')) idler = setTimeout(() => document.body.classList.add('idle'), 2500); }
+['pointermove', 'pointerdown', 'keydown'].forEach(n => addEventListener(n, idle));
+
+// ---- controls
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const toPlace = (d, v) => Math.pow((v - d.min) / (d.max - d.min), 1 / d.curve), fromPlace = (d, p) => d.min + (d.max - d.min) * Math.pow(p, d.curve);
+function dragger(e, get, set, click) { // drag sideways to set 0..1; a press without a drag is a click; arrow keys work too
+  let x0 = null, v0 = 0, moved = false;
+  e.addEventListener('pointerdown', q => { if (q.button) return; x0 = q.clientX; v0 = get(); moved = false; e.setPointerCapture(q.pointerId); });
+  e.addEventListener('pointermove', q => { if (x0 == null) return; const dx = q.clientX - x0; if (!moved && Math.abs(dx) < 5) return; if (!moved) { moved = true; x0 = q.clientX; return; } set(clamp(v0 + (q.clientX - x0) / (e.clientWidth * .9), 0, 1)); });
+  e.addEventListener('pointerup', q => { if (x0 != null && !moved) click(q); x0 = null; }); e.addEventListener('pointercancel', () => x0 = null);
+  e.addEventListener('keydown', q => { const d = { ArrowRight: .05, ArrowUp: .05, ArrowLeft: -.05, ArrowDown: -.05 }[q.key]; if (d) { set(clamp(get() + d, 0, 1)); q.preventDefault(); } else if (q.key === 'Enter' || q.key === ' ') { click(null); q.preventDefault(); q.stopPropagation(); } });
+}
+function control(id, d, get, set) {
+  if (d.names) { const w = el('div', 'choice'); w.append(el('span', '', d.label)); const g = el('div', 'seg'); g.setAttribute('role', 'group'); g.setAttribute('aria-label', d.label); d.names.forEach((n, i) => { const b = el('button', '', n); b.type = 'button'; b.onclick = () => { set(i); w.draw(); }; g.append(b); }); w.append(g); w.draw = () => [...g.children].forEach((b, i) => b.setAttribute('aria-pressed', i === get())); w.draw(); return w; }
+  const w = el('div', 'bar'); w.id = 'bar-' + id.replace('.', '-'); w.tabIndex = 0; w.setAttribute('role', 'slider'); w.setAttribute('aria-label', d.label); w.setAttribute('aria-valuemin', 0); w.setAttribute('aria-valuemax', 100); const f = el('i'), v = el('b'); w.append(f, el('span', '', d.label), v);
+  w.draw = () => { const p = toPlace(d, get()); f.style.width = p * 100 + '%'; v.textContent = d.show(get()); w.setAttribute('aria-valuenow', Math.round(p * 100)); w.setAttribute('aria-valuetext', d.show(get())); };
+  dragger(w, () => toPlace(d, get()), p => { set(fromPlace(d, p)); w.draw(); }, q => { if (q) { set(fromPlace(d, clamp((q.clientX - w.getBoundingClientRect().left) / w.clientWidth, 0, 1))); w.draw(); } });
+  w.addEventListener('dblclick', () => { set(d.def); w.draw(); }); w.draw(); return w;
+}
+const touched = () => { S.at = null; morph = null; face(); save(); };
+const tiles = {};
+for (const g in GROUPS) {
+  const box = el('section', 'group ' + g); box.append(el('h2', '', GROUPS[g])); const row = el('div', 'tiles');
+  KEYS.filter(k => FX[k].group === g).forEach(k => {
+    const t = el('div', 'tile'); t.tabIndex = 0; t.setAttribute('role', 'slider'); t.setAttribute('aria-label', FX[k].name); t.setAttribute('aria-valuemin', 0); t.setAttribute('aria-valuemax', 100); t.title = FX[k].tip;
+    const c = el('canvas'); c.width = 132; c.height = 84; const f = el('i'), n = el('span', '', FX[k].name), v = el('b'); t.append(f, c, n, v); tiles[k] = { t, c, f, v };
+    dragger(t, () => S.on[k] ? S.amt[k] : 0, p => { S.amt[k] = Math.max(p, .01); S.on[k] = p > .015 ? 1 : 0; S.open = k; touched(); }, () => { if (S.on[k] && S.open !== k) S.open = k; else { S.on[k] = S.on[k] ? 0 : 1; S.open = k; } touched(); });
+    row.append(t);
+  }); box.append(row); $('groups').append(box);
+}
+let shown = '';
+function settings() { if (shown !== S.open) { shown = S.open; const f = FX[S.open]; $('settings').className = 'panel ' + f.group; $('setname').textContent = f.name; $('settip').textContent = f.tip; $('sets').replaceChildren(...Object.keys(f.set).map(s => control(S.open + '.' + s, f.set[s], () => S.set[S.open + '.' + s], v => { S.set[S.open + '.' + s] = v; S.at = null; morph = null; faceScenes(); save(); }))); } else [...$('sets').children].forEach(c => c.draw()); }
+let keeping = false;
+const take = (q, at) => { morphTo(q, 1.2); S.at = at; if (S.party.on) left = EVERY[S.party.every]; const first = KEYS.find(k => S.on[k]); if (first && !S.on[S.open]) S.open = first; face(); save(); };
+SCENES.forEach((q, i) => { const b = el('button', '', q.name); b.type = 'button'; b.onclick = () => take(q, i); $('scenes').append(b); });
+S.mine.forEach((_, i) => { const b = el('button', '', i + 1); b.type = 'button'; b.onclick = () => { if (keeping) { const q = { name: 'Own ' + (i + 1), amt: {}, set: { ...S.set }, bw: S.bw }; KEYS.forEach(k => { if (S.on[k]) q.amt[k] = S.amt[k]; }); S.mine[i] = q; keeping = false; S.at = 'm' + i; say('Kept as ' + (i + 1) + ', in this browser.'); face(); save(); } else if (S.mine[i]) take(S.mine[i], 'm' + i); else say('Number ' + (i + 1) + ' is empty. Press Keep, then a number.'); }; $('mine').append(b); });
+function faceScenes() { [...$('scenes').children].forEach((b, i) => b.setAttribute('aria-pressed', S.at === i)); [...$('mine').children].forEach((b, i) => { b.setAttribute('aria-pressed', S.at === 'm' + i); b.classList.toggle('empty', !S.mine[i]); b.setAttribute('aria-label', 'My own ' + (i + 1) + (S.mine[i] ? '' : ', empty')); }); $('keep').setAttribute('aria-pressed', keeping); $('mine').classList.toggle('keeping', keeping); }
+function face() {
+  KEYS.forEach(k => { const { t, c, f, v } = tiles[k], on = S.on[k], a = S.amt[k], key = on + '|' + Math.round(a * 50) + '|' + (S.set[k + '.look'] ?? S.set[k + '.colours'] ?? S.set[k + '.shape'] ?? ''); t.classList.toggle('on', !!on); t.classList.toggle('open', S.open === k); f.style.width = on ? a * 100 + '%' : 0; v.textContent = on ? Math.round(a * 100) : 'off'; t.setAttribute('aria-valuenow', on ? Math.round(a * 100) : 0); t.setAttribute('aria-valuetext', v.textContent); if (t.key !== key) { t.key = key; drawTile(c.getContext('2d'), k, on ? a : .6, S.set); } });
+  settings(); faceScenes();
+  [['camera', source === 'camera' || (wantCamera && !!lost.timer && source === 'camera')], ['film', source === 'film'], ['street', source === 'street']].forEach(([i, on]) => $(i).setAttribute('aria-pressed', on));
+  $('party').setAttribute('aria-pressed', !!S.party.on); $('left').textContent = S.party.on ? $('left').textContent : 'off'; $('partyset').hidden = !S.party.on;
+  $('bw').setAttribute('aria-pressed', !!S.bw); $('mirror').setAttribute('aria-pressed', !!S.mirror); $('show').setAttribute('aria-pressed', showPeople); $('shape').value = S.shape; $('quality').value = S.quality; $('shape').disabled = $('quality').disabled = !!recorder;
+  $('rec').textContent = recorder ? 'Stop' : 'Record'; $('rec').classList.toggle('going', !!recorder); if (masters) masters.forEach(m => m.draw());
+}
+let masters = null;
+function start() {
+  try { engine = makeEngine(canvas); } catch (e) { console.error(e); $('nogl').hidden = false; $('nogl').textContent = 'The picture could not start: ' + e.message; return; }
+  if (!engine) { $('nogl').hidden = false; return; }
+  resize();
+}
+start();
+masters = [];
+const add = (to, o, defs, k) => { const c = control(k, defs[k], () => o[k], v => { o[k] = v; if (k === 'every' && S.party.on) left = Math.min(left, EVERY[v]); save(); }); masters.push(c); $(to).append(c); };
+add('master', S, MASTER, 'strength'); ['memory', 'sense', 'forget'].forEach(k => add('deep', S, MASTER, k)); ['every', 'morph', 'from', 'wander'].forEach(k => add('partyset', S.party, PARTY, k));
+$('camera').onclick = () => { retry = 0; clearTimeout(lost.timer); camera(); }; $('film').onclick = () => $('file').click(); $('file').onchange = e => { film(e.target.files[0]); e.target.value = ''; }; $('street').onclick = street; $('which').onchange = e => { S.camera = e.target.value; camera(); };
+$('rec').onclick = record; $('shot').onclick = snapshot; $('fullb').onclick = () => full(true); $('leave').onclick = () => full(false); $('party').onclick = () => setParty(!S.party.on); $('dice').onclick = () => take(surprise(), null); $('alloff').onclick = () => { morphTo({ amt: {}, set: { ...S.set }, bw: 0 }, .6); S.at = null; face(); save(); };
+$('keep').onclick = () => { keeping = !keeping; faceScenes(); if (keeping) say('Now press a number to keep this look there.'); };
+$('bw').onclick = () => { S.bw = S.bw ? 0 : 1; touched(); }; $('mirror').onclick = () => { S.mirror = S.mirror ? 0 : 1; engine.forget(); face(); save(); }; $('show').onclick = () => { showPeople = !showPeople; face(); }; $('learn').onclick = () => { engine.learn(); say('Learning the empty scene. Stay out of the picture for three seconds.'); };
+$('shape').onchange = e => { S.shape = e.target.value; resize(); save(); }; $('quality').onchange = e => { S.quality = e.target.value; slowFor = 0; resize(); save(); };
+addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return; const k = e.key.toLowerCase(); if (k === 'escape' && document.body.classList.contains('full')) full(false); else if (k === 'f') full(!document.body.classList.contains('full')); else if (k === 'r') record(); else if (k === 's') snapshot(); else if (k === 'p') setParty(!S.party.on); else if (k === 'd') $('dice').click(); });
+addEventListener('dragover', e => e.preventDefault()); addEventListener('drop', e => { e.preventDefault(); film(e.dataTransfer.files[0]); });
+canvas.addEventListener('dblclick', () => full(!document.body.classList.contains('full')));
+canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); say('The graphics card took a break. Starting again…', 1); }); canvas.addEventListener('webglcontextrestored', () => { start(); say('Running again.'); });
+if (S.party.on) left = 5;
+if (engine) { face(); awake(); requestAnimationFrame(loop); if (!inClaude && navigator.permissions) navigator.permissions.query({ name: 'camera' }).then(p => p.state === 'granted' && S.party.on && camera()).catch(() => {}); }
