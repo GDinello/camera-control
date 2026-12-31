@@ -123,14 +123,21 @@ o=c;}`,
 // a small picture for the ghosts: colours, and who is a person as transparency; upside down, because it is read back
 peek:`uniform sampler2D cam,mask;void main(){vec2 p=vec2(uv.x,1.-uv.y);o=vec4(texture(cam,p).rgb,smoothstep(.3,.7,texture(mask,p).r));}`,
 // people wear each other. a = where somebody is, b = whom they wear (x, y, width, height), k = how far into it
-swap:`uniform sampler2D cam,mask,scene,film;uniform float kind,head,n,t,much,aspect,filmfit;uniform vec4 a[6],b[6];uniform float k[6];
-void main(){vec4 c=texture(cam,uv);float m=smoothstep(.35,.65,texture(mask,uv).r);o=vec4(c.rgb,1.);if(m<=0.)return;
-float best=9.,on=0.;vec4 A=vec4(0.,0.,1.,1.),B=vec4(0.);for(int i=0;i<6;i++){if(float(i)>=n)break;vec2 r=(uv-a[i].xy)/a[i].zw-.5;float d=max(abs(r.x),abs(r.y));if(d<.62&&d<best){best=d;A=a[i];B=b[i];on=k[i];}}
-vec2 r=(uv-A.xy)/A.zw;vec3 room=texture(scene,1.-abs(1.-mod(vec2(uv.x+.37+.06*sin(t*.11),uv.y*.9+.05*sin(t*.07)),2.))).rgb;room=mix(vec3(lum(room)),room,1.35)*.92;vec3 z=room;
-if(kind<.5&&on>0.){vec2 p=B.xy+clamp(r,0.,1.)*B.zw,q=B.xy+vec2(.5,.45)*B.zw;for(int i=0;i<9;i++){if(texture(mask,p).r>.6)break;p=mix(p,q,.16);}z=mix(room,texture(cam,p).rgb,on);}
-else if(kind>1.5){vec2 p=(uv-.5)*(filmfit>aspect?vec2(aspect/filmfit,1.):vec2(1.,filmfit/aspect))+.5;z=texture(film,p).rgb;}
-m*=best<9.?1.-smoothstep(.52,.62,best):0.;float h=clamp(.55*A.z*aspect/max(A.w,.01),.13,.52);if(head>.5&&best<9.)m*=1.-smoothstep(1.-h-.04,1.-h+.03,r.y);
-o=vec4(mix(c.rgb,z,m*much),1.);}`,
+swap:`uniform sampler2D cam,mask,scene,film;uniform float kind,head,n,t,much,aspect,filmfit;uniform vec4 a[12],b[12];uniform float k[12],what[12];
+// what: 0 a person wears a person, 1 a person wears a thing, 2 a person alone wears themselves upside down, 3 a thing wears a person
+vec4 worn(vec2 p,vec2 mid){for(int i=0;i<9;i++){if(texture(mask,p).r>.6)break;p=mix(p,mid,.16);}return texture(cam,p);}
+void main(){vec4 c=texture(cam,uv);float m=smoothstep(.35,.65,texture(mask,uv).r);o=vec4(c.rgb,1.);
+float best=9.,on=0.,w=0.;vec4 A=vec4(0.,0.,1.,1.),B=vec4(0.);for(int i=0;i<12;i++){if(float(i)>=n)break;vec2 r=(uv-a[i].xy)/a[i].zw-.5;float d=max(abs(r.x),abs(r.y));
+if(what[i]>2.5){if(d<.5&&kind!=1.&&kind!=2.){vec2 p=b[i].xy+(r+.5)*b[i].zw;float e=smoothstep(.4,.7,texture(mask,p).r)*(1.-m)*k[i];o.rgb=mix(o.rgb,texture(cam,p).rgb,e*much);}}
+else if(d<.62&&d<best){best=d;A=a[i];B=b[i];on=k[i];w=what[i];}}
+if(m<=0.||best>8.)return;vec2 r=clamp((uv-A.xy)/A.zw,0.,1.);vec3 z;
+if(kind>1.5&&kind<2.5){vec2 p=(uv-.5)*(filmfit>aspect?vec2(aspect/filmfit,1.):vec2(1.,filmfit/aspect))+.5;z=texture(film,p).rgb;}
+else if(kind>.5&&kind<1.5){vec3 room=texture(scene,1.-abs(1.-mod(vec2(uv.x+.37+.06*sin(t*.11),uv.y*.9+.05*sin(t*.07)),2.))).rgb;z=mix(vec3(lum(room)),room,1.35)*.92;}
+else if(w>1.5)z=mix(c.rgb,worn(A.xy+vec2(r.x,1.-r.y)*A.zw,A.xy+vec2(.5,.5)*A.zw).rgb,on);
+else if(w>.5)z=mix(c.rgb,texture(cam,B.xy+(.06+.88*r)*B.zw).rgb,on);
+else z=mix(c.rgb,worn(B.xy+r*B.zw,B.xy+vec2(.5,.45)*B.zw).rgb,on);
+m*=1.-smoothstep(.52,.62,best);float h=clamp(.55*A.z*aspect/max(A.w,.01),.13,.52);if(head>.5)m*=1.-smoothstep(1.-h-.04,1.-h+.03,r.y);
+o.rgb=mix(c.rgb,z,m*much);}`,
 paste:`uniform sampler2D over;uniform float much;void main(){vec4 c=texture(over,vec2(uv.x,uv.y));o=vec4(c.rgb,c.a)*much;}`,
 look:GLSL_PAST+`uniform sampler2D pic;uniform float blocks,size,steps,tint,old,bon,acid,pal,bands,flowed,aon,dark,light,bw,aspect,memory;
 vec3 pick(float v){float k=1.-abs(1.-2.*fract(v*.5));
@@ -236,7 +243,7 @@ function makeEngine(canvas) {
     B.mask.swap(); draw('mask', B.mask.now, { cam: B.cam, scene: B.scene.now, prev: B.mask.old, shapes, fit, mirror: v.mirror, how: v.how, px: small, limit: v.limit, blend: 1 - Math.exp(-dt / .07), ready: Math.min(1, Math.max(0, -M.boot * 2)) });
     B.flow.swap(); draw('flow', B.flow.now, { small: B.small.now, prev: B.flow.old, px: [1 / B.flow.now.w, 1 / B.flow.now.h], dt: Math.max(dt, .02), fresh: fresh ? 1 : 0 });
     // people wear each other: from here on every effect and every memory sees them dressed like that
-    let cam = B.cam; if (v.swap > .002) { const s = v.swapped; if (s.film && s.film.readyState >= 2) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, film); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, s.film); } const kind = v['swap.kind'] === 2 && !(s.film && s.film.readyState >= 2) ? 1 : v['swap.kind']; cam = B.worn; draw('swap', cam, { cam: B.cam, mask: B.mask.now, scene: B.empty, film, kind, head: v['swap.head'], n: s.n, t, much: Math.min(1, v.swap * 1.25), aspect, filmfit: s.film && s.film.videoWidth ? s.film.videoWidth / s.film.videoHeight : aspect, 'a[0]': s.a, 'b[0]': s.b, 'k[0]': s.k }); }
+    let cam = B.cam; if (v.swap > .002) { const s = v.swapped; if (s.film && s.film.readyState >= 2) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, film); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, s.film); } const kind = v['swap.kind'] === 2 && !(s.film && s.film.readyState >= 2) ? 1 : v['swap.kind']; cam = B.worn; draw('swap', cam, { cam: B.cam, mask: B.mask.now, scene: B.empty, film, kind, head: v['swap.head'], n: s.n, t, much: Math.min(1, v.swap * 1.25), aspect, filmfit: s.film && s.film.videoWidth ? s.film.videoWidth / s.film.videoHeight : aspect, 'a[0]': s.a, 'b[0]': s.b, 'k[0]': s.k, 'what[0]': s.what }); }
     // remember
     const every = v.memory / (N - 2); M.since += dt; let writes = 0;
     while (M.since >= every && writes++ < 4) { M.head = (M.head + 1) % N; M.have = Math.min(N, M.have + 1); draw('keep', B.hist.layer[M.head], { cam, mask: B.mask.now }); M.since -= every; }
