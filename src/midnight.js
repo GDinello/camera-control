@@ -1,4 +1,4 @@
-// Midnight: the last minute counts down in the picture while the effects grow wilder; at twelve everybody bursts into slow sparks.
+// Midnight: the last minute counts down in the picture while soft echoes and trails grow; at twelve everybody bursts into slow sparks.
 // It goes by the clock of this device. A try-out runs the last twenty seconds at once.
 const MIDNIGHT = (() => {
   let sparks = [], next = 0, trial = 0, shift = 0; const AFTER = 75, small = document.createElement('canvas'), sc = small.getContext('2d', { willReadFrequently: true }), ease = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
@@ -7,10 +7,13 @@ const MIDNIGHT = (() => {
   // seconds until twelve (negative afterwards), or null when nothing is happening
   function left(m) { const now = clock(); if (trial) { const s = (trial - now) / 1000; if (s > -AFTER * .5) return { s, span: 20, after: AFTER * .5 }; trial = 0; sparks = []; } if (!m.on) return null; const s = (m.when - now) / 1000; return { s, span: 60, after: AFTER }; }
   const busy = m => { const l = left(m); return !!l && l.s < l.span + 8 && l.s > -l.after; };
-  // how wild: raises effects that are weak or off, never lowers any
+  // the build-up: soft echoes, trails and coloured edges grow, but everybody stays recognizable. Whatever else is on steps back meanwhile,
+  // and most of all what breaks the picture up
+  const LOUD = ['feedback', 'blocks', 'ripples', 'mirrors', 'dots', 'pulse', 'melt', 'mosh', 'acid', 'slices', 'drawn'];
   function wild(v, m) {
-    const l = left(m); if (!l || l.s > l.span || l.s < -l.after) return; const w = l.s > 0 ? ease(1 - l.s / l.span) : ease(1 + l.s / (l.after * .55)), end = l.s > 0 ? ease(1 - l.s / 12) : w, up = (k, x) => v[k] = Math.max(v[k], x > .002 ? x : 0);
-    up('split', .95 * w); up('echoes', .7 * w); up('feedback', (l.s > 0 ? .8 : .8 - .35 * ease(-l.s / 6)) * w); up('trails', .6 * w); up('ripples', .8 * end); up('blocks', l.s > 0 ? .4 * end : 0); up('acid', .5 * (l.s > 0 ? end : ease(1 + l.s / 9))); v['split.apart'] += .5 * w; v['feedback.zoom'] = Math.min(1, v['feedback.zoom'] + .4 * w);
+    const l = left(m); if (!l || l.s > l.span || l.s < -l.after) return; const w = l.s > 0 ? ease(1 - l.s / l.span) : ease(1 + l.s / (l.after * .55)), calm = Math.min(1, (l.s > 0 ? l.span - l.s : l.after * .55 + l.s) / 4), up = (k, x) => v[k] = Math.max(v[k], x > .002 ? x : 0);
+    if (calm > 0) { for (const k of KEYS) if (FX[k].group !== 'vision') v[k] += (Math.min(v[k], k === 'blocks' ? 0 : LOUD.includes(k) ? .1 : .35) - v[k]) * calm; v['split.apart'] += (Math.min(v['split.apart'], .3) - v['split.apart']) * calm; v.drop = null; const D = v.dance, q = 1 - .7 * calm; if (D) v.dance = { ...D, two: D.two * q, drag: D.drag * q, grow: D.grow * q, wave: D.wave * q, punch: D.punch * q, show: D.show * q }; }
+    up('split', .4 * w); up('echoes', .35 * w); up('trails', .3 * w);
     if (l.s < 0) up('vanish', ease(1 + (l.s + 1) / 7) * (l.s > -1 ? ease(-l.s / .8) : 1)); // everybody is gone into sparks, and comes back
   }
   // where people are, with their colours: from the silhouettes, else from the squares, else from the ground
@@ -27,7 +30,7 @@ const MIDNIGHT = (() => {
   function write(c, text, x, y, s, a) { if (a <= .01) return; c.globalAlpha = a * .5; c.lineWidth = s * .1; c.lineJoin = 'round'; c.strokeStyle = '#120b0a'; c.strokeText(text, x, y); c.globalAlpha = a; c.fillStyle = '#fff3dc'; c.fillText(text, x, y); }
   function paint(c, W, H, dt, m, src, sw, sh, mask, boxes, X, Y) {
     const l = left(m); if (!l || l.s > l.span || l.s < -l.after) { sparks = []; next = 0; return; } c.save(); c.textAlign = 'center'; c.textBaseline = 'middle';
-    if (l.s > 0) { const n = Math.ceil(l.s), into = n - l.s, last = n <= 10, grow = ease(1 - (l.s - 10) / Math.max(1, l.span - 10)), high = Math.min(W, H) * (last ? .62 : .12 + .16 * grow), a = Math.min(1, into / .22) * Math.min(1, (1 - into) / .22); if (m.numbers !== 1 || last) { const y = last ? H * .5 : H * .86, s = fit(c, String(n), W * .8 * (1 - 2 * cut), high); write(c, String(n), W / 2, y, s * .5, (last ? .92 : .8) * a); } next = 0; }
+    if (l.s > 0) { const n = Math.ceil(l.s), into = n - l.s, last = n <= 10, grow = ease(1 - (l.s - 10) / Math.max(1, l.span - 10)), high = Math.min(W, H) * (last ? .62 : .12 + .16 * grow), a = Math.min(1, into / .15) * Math.min(1, (1 - into) / .12); if (m.numbers !== 1 || last) { const y = last ? H * .5 : H * .86, s = fit(c, String(n), W * .8 * (1 - 2 * cut), high); write(c, String(n), W / 2, y, s * .5, (last ? .92 : .8) * a); } next = 0; }
     else {
       const age = -l.s; if (age >= next && age < l.after - 9) { burst(src, sw, sh, mask, boxes, next ? 260 : 1100, X, Y, W, H); next = age + (next ? 2.4 : 3.5); }
       c.globalCompositeOperation = 'lighter'; c.lineCap = 'round'; const drag = Math.exp(-dt * .75), g = 26 * Math.max(W, H) / 1280; for (const p of sparks) { p.age += dt; if (p.age < 0) continue; p.vx *= drag; p.vy = p.vy * drag + g * dt; p.x += p.vx * dt; p.y += p.vy * dt; const k = p.age / p.life; if (k >= 1) continue; c.globalAlpha = Math.min(1, p.age / .25) * (1 - k) * .9; c.strokeStyle = p.col; c.lineWidth = p.size * (1 - k * .5); c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x - p.vx * .16, p.y - p.vy * .16 - .5); c.stroke(); } sparks = sparks.filter(p => p.age < p.life);
