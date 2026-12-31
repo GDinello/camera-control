@@ -16,7 +16,7 @@ const SEES = (() => {
   // the number after worker.js goes up whenever that file changes, so that no browser mixes an old one with a new page
   function open(e, tell) {
     e.state = 'loading'; e.busy = false; if (!told) { told = true; tell('Loading the machine’s eyes (15 to 35 MB, only the first time)…'); }
-    try { e.worker = new Worker(new URL('vision/worker.js?4', document.baseURI), { type: 'module' }); } catch (err) { fail(e, err.message, tell); return; }
+    try { e.worker = new Worker(new URL('vision/worker.js?5', document.baseURI), { type: 'module' }); } catch (err) { fail(e, err.message, tell); return; }
     e.worker.onerror = q => fail(e, q.message || 'its files did not load', tell);
     e.worker.onmessage = q => { const m = q.data; if (m.failed) { fail(e, m.failed, tell); return; } if (e.state !== 'on') { e.state = 'on'; e.tries = 0; tell('The machine is looking. Nothing leaves this device.'); } e.busy = false; e.took = performance.now() - e.sent; if (e.skip) { e.skip = false; return; }
       if (m.job === 'shapes') mask = { data: m.mask, w: m.mw, h: m.mh, fresh: true, at: clock }; else if (m.job === 'things') follow(m.found); else if (m.job === 'faces') followFaces(m, e.part); else followBodies(m.found); };
@@ -74,15 +74,16 @@ const SEES = (() => {
       if (!b.mood) { b.mood = best; b.pop = 0; } if (best !== b.mood) { b.wait = (b.wait || 0) + dt; if (b.wait > (best === 'sad' ? 1.2 : best === 'happy' || best === 'neutral' ? .25 : .4)) { b.mood = best; b.wait = 0; b.pop = 0; } } else b.wait = 0; b.pop = Math.min(1, (b.pop || 0) + dt / .45); }); // sad only when it lasts
   }
   const strip = document.createElement('canvas'), stc = strip.getContext('2d');
+  const eyeNight = () => NIGHT.now.dark > .05 && NIGHT.now.noise + (NIGHT.now.mid < .2) > 0 ? { noise: NIGHT.now.noise, mid: NIGHT.now.mid } : null;
   function askFaces(e, src, w, h) {
     const who = bodies.filter(b => b.a > .3 && b.bare > .5 && b.pts[0].v > .3).slice(0, 3), z = 224, P = e.part = part(w, h); if (P.w < 1 || P.h < 1) who.length = 0; if (who.length) { strip.width = z * who.length; strip.height = z; }
     who.forEach((b, i) => { const s = b.r * h * 3.4; stc.save(); stc.beginPath(); stc.rect(i * z, 0, z, z); stc.clip(); stc.drawImage(src, b.x * w - s / 2, b.y * h - s / 2, s, s, i * z, 0, z, z); stc.restore(); });
     const pw = P.w * w, ph = P.h * h, k = Math.min(P === ALL_OF_IT ? 1 : 2.5, 560 / Math.min(pw, ph)); small.width = Math.round(pw * k); small.height = Math.round(ph * k); sc.drawImage(src, P.x * w, P.y * h, pw, ph, 0, 0, small.width, small.height);
-    e.busy = true; e.asked = clock; e.sent = performance.now(); Promise.all([createImageBitmap(small), who.length ? createImageBitmap(strip) : null]).then(([pic, strip]) => e.worker ? e.worker.postMessage({ job: 'faces', pic, strip, ids: who.map(b => b.id), at: clock }, strip ? [pic, strip] : [pic]) : pic.close()).catch(() => e.busy = false);
+    e.busy = true; e.asked = clock; e.sent = performance.now(); Promise.all([createImageBitmap(small), who.length ? createImageBitmap(strip) : null]).then(([pic, strip]) => e.worker ? e.worker.postMessage({ job: 'faces', night: eyeNight(), pic, strip, ids: who.map(b => b.id), at: clock }, strip ? [pic, strip] : [pic]) : pic.close()).catch(() => e.busy = false);
   }
   function ask(e, job, src, w, h) {
     e.busy = true; e.asked = clock; e.sent = performance.now(); const k = Math.min(1, (job === 'shapes' ? 256 : 480) / Math.min(w, h)); small.width = Math.round(w * k); small.height = Math.round(h * k); sc.drawImage(src, 0, 0, small.width, small.height);
-    createImageBitmap(small).then(pic => e.worker ? e.worker.postMessage({ job, pic, at: clock }, [pic]) : pic.close()).catch(() => e.busy = false);
+    createImageBitmap(small).then(pic => e.worker ? e.worker.postMessage({ job, pic, at: clock, night: eyeNight() }, [pic]) : pic.close()).catch(() => e.busy = false);
   }
   // each frame. need: { things, bodies, shapes }. known: what the made-up street says about itself, or null.
   function look(src, w, h, dt, t, need, known, tell) {

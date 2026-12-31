@@ -24,10 +24,21 @@ function addBody(found, pts, look) { // the same body in two looks: keep the one
   for (const o of found) { const b = mid(o.pts); if (Math.hypot(a[0] - b[0], a[1] - b[1]) < .22 * tall(pts)) { if (sure > o.sure) { o.pts = pts; o.sure = sure; } return; } }
   found.push({ pts, sure, look });
 }
+// low light: pictures in a row are averaged where nothing moves, so the noise goes; brightening helps only silhouettes and faces (measured), and only after that
+const desk = new OffscreenCanvas(8, 8), ink = desk.getContext('2d', { willReadFrequently: true }), before = {};
+function calm(m, w, h, key, at) {
+  if (desk.width !== w || desk.height !== h) { desk.width = w; desk.height = h; } ink.drawImage(m.pic, 0, 0); const im = ink.getImageData(0, 0, w, h), d = im.data, n = w * h; let b = before[key];
+  const g = new Float32Array(n); for (let i = 0; i < n; i++) g[i] = d[i * 4] * .3 + d[i * 4 + 1] * .59 + d[i * 4 + 2] * .11;
+  const s = new Float32Array(n); for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x; s[i] = (g[i - w - 1] + g[i - w] + g[i - w + 1] + g[i - 1] + g[i] + g[i + 1] + g[i + w - 1] + g[i + w] + g[i + w + 1]) / 9; }
+  if (!b || b.w !== w || b.h !== h || at - b.at > 1) b = before[key] = { w, h, c: new Float32Array(n * 3), s, n: new Float32Array(n) }; b.at = at; const low = .3 + m.night.noise * 100, high = low * 2 + 1;
+  for (let i = 0; i < n; i++) { const go = Math.min(1, Math.max(0, (Math.abs(s[i] - b.s[i]) - low) / (high - low))), a = Math.min(6, b.n[i] * (1 - go) + 1), k = 1 / a; b.n[i] = a; for (let q = 0; q < 3; q++) b.c[i * 3 + q] += (d[i * 4 + q] - b.c[i * 3 + q]) * k; b.s[i] += (s[i] - b.s[i]) * k; }
+  const mid = Math.max(.012, m.night.mid), G = key === 'shapes' || key === 'faces' ? Math.min(8, Math.max(1, .24 * (1 - mid) / (mid * .76))) : 1;
+  for (let i = 0; i < n; i++) { const r = b.c[i * 3], e = b.c[i * 3 + 1], f = b.c[i * 3 + 2], k = G > 1 ? G / (1 + (r * .3 + e * .59 + f * .11) / 255 * (G - 1)) : 1; d[i * 4] = r * k; d[i * 4 + 1] = e * k; d[i * 4 + 2] = f * k; } ink.putImageData(im, 0, 0); m.pic.close(); m.pic = desk; m.pic.close = () => {};
+}
 onmessage = async e => {
   const m = e.data;
   try {
-    const job = m.job; if (!tools[job]) tools[job] = await MAKE[job]();
+    const job = m.job; if (m.night) calm(m, m.pic.width, m.pic.height, job, m.at); else delete before[job]; if (!tools[job]) tools[job] = await MAKE[job]();
     if (job === 'faces') { // the whole picture in square looks, then a strip of cut-out heads, one square for each body: faces across the room are only large enough there
       const scores = (b, l) => { const s = {}; b.categories.forEach(c => s[c.categoryName] = c.score); const a = l[61], z = l[291], L = l[234], R = l[454], w = Math.hypot(R.x - L.x, R.y - L.y), ux = (R.x - L.x) / w, uy = (R.y - L.y) / w, mx = (l[13].x + l[14].x) / 2, my = (l[13].y + l[14].y) / 2, low = q => -(q.x - mx) * uy + (q.y - my) * ux; s.droop = (low(a) + low(z)) / 2 / w; s.mouth = Math.hypot(z.x - a.x, z.y - a.y) / w; return s; }, w = m.pic.width, h = m.pic.height, side = Math.min(w, h), looks = Math.ceil(Math.max(w, h) / side - .05), found = [], cut = [];
       for (let i = 0; i < looks; i++) { const f = looks > 1 ? i / (looks - 1) : 0, x = Math.round((w - side) * f), y = Math.round((h - side) * f); if (sheet.width !== side) sheet.width = sheet.height = side; pen.drawImage(m.pic, -x, -y); const r = tools.faces.detect(sheet);

@@ -133,6 +133,12 @@ vec4 past(vec2 p,float d){
 const SHADERS = {
 crop:`uniform sampler2D raw;uniform vec2 fit;uniform float mirror;
 void main(){vec2 p=(uv-.5)*fit;if(mirror>.5)p.x=-p.x;o=vec4(texture(raw,p+.5).rgb,1.);}`,
+// low light: what doesn't move is averaged with the pictures before (noise goes), what moves stays fresh but a little softer. a: how settled it is
+calm:`uniform sampler2D cam,prev;uniform vec2 px;uniform float noise;
+void main(){vec3 c=texture(cam,uv).rgb,s=vec3(0.),p=vec3(0.),n=vec3(0.);float w=0.;for(int y=-2;y<=2;y++)for(int x=-2;x<=2;x++){vec2 q=uv+vec2(x,y)*px*1.5;vec3 k=texture(cam,q).rgb;s+=k;p+=texture(prev,q).rgb;vec3 d=k-c;float g=exp(-dot(d,d)/(18.*noise*noise+1e-6));n+=k*g;w+=g;}
+s/=25.;p/=25.;vec4 z=texture(prev,uv);vec3 d=abs(s-p);float go=smoothstep(noise*.35+.001,noise*.8+.003,max(d.r,max(d.g,d.b))),a=min(8.,z.a*(1.-go)+1.);
+o=vec4(mix(z.rgb,mix(c,n/w,.85),1./a),a);}`,
+night:`uniform sampler2D pic;uniform float gain;void main(){vec3 c=texture(pic,uv).rgb;float l=lum(c),k=gain/(1.+l*(gain-1.));c*=k;float m=lum(c);c=mix(vec3(m),c,1.-.25*smoothstep(3.,8.,k));o=vec4(min(c,1.),1.);}`,
 // small, soft brightness of now (r) and of the camera frame before (g)
 small:`uniform sampler2D cam,prev;uniform vec2 px;
 void main(){float s=0.;for(int y=-2;y<=2;y++)for(int x=-2;x<=2;x++)s+=lum(texture(cam,uv+vec2(x,y)*px*1.2).rgb);o=vec4(s/25.,texture(prev,uv).r,0.,1.);}`,
@@ -397,7 +403,7 @@ function makeEngine(canvas) {
     if (B) { for (const k in B) { const b = B[k]; if (b.layer) { gl.deleteTexture(b.tex); b.layer.forEach(f => gl.deleteFramebuffer(f.fb)); } else (b.all || [b]).forEach(q => { gl.deleteTexture(q.tex); gl.deleteFramebuffer(q.fb); }); } }
     W = canvas.width = w; H = canvas.height = h; N = layers;
     const long = Math.max(w, h), s = n => [Math.max(2, Math.round(w * n / long)), Math.max(2, Math.round(h * n / long))];
-    B = { cam: target(w, h, BYTE), worn: target(w, h, BYTE), peek: target(...s(320), BYTE), small: pair(...s(160), HALF), scene: pair(w, h, HALF), still: pair(...s(320), HALF), clear: pair(...s(320), HALF, true), open: target(...s(320), HALF, true), gap: target(...s(320), HALF, true), fill: target(...s(112), HALF, true), empty: target(w, h, BYTE), mask: pair(...s(320), HALF, true), flow: pair(...s(160), HALF), stay: pair(w, h, HALF), now: target(w, h, BYTE), melt: pair(w, h, HALF), mosh: pair(w, h, BYTE), trails: pair(w, h, HALF), mixed: target(w, h, BYTE), dance: target(w, h, BYTE), moves: target(w, h, BYTE), drop: target(w, h, BYTE), water: pair(...s(320), HALF), shape: target(w, h, BYTE), fb: pair(w, h, HALF), look: target(w, h, BYTE, true), guard: pair(1, 1, HALF), mean: target(1, 1, BYTE) };
+    B = { cam: target(w, h, BYTE), crop: target(w, h, BYTE), calm: pair(w, h, HALF), worn: target(w, h, BYTE), peek: target(...s(320), BYTE), small: pair(...s(160), HALF), scene: pair(w, h, HALF), still: pair(...s(320), HALF), clear: pair(...s(320), HALF, true), open: target(...s(320), HALF, true), gap: target(...s(320), HALF, true), fill: target(...s(112), HALF, true), empty: target(w, h, BYTE), mask: pair(...s(320), HALF, true), flow: pair(...s(160), HALF), stay: pair(w, h, HALF), now: target(w, h, BYTE), melt: pair(w, h, HALF), mosh: pair(w, h, BYTE), trails: pair(w, h, HALF), mixed: target(w, h, BYTE), dance: target(w, h, BYTE), moves: target(w, h, BYTE), drop: target(w, h, BYTE), water: pair(...s(320), HALF), shape: target(w, h, BYTE), fb: pair(w, h, HALF), look: target(w, h, BYTE, true), guard: pair(1, 1, HALF), mean: target(1, 1, BYTE) };
     B.mask.all.forEach(q => { gl.bindTexture(gl.TEXTURE_2D, q.tex); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, 0); }); // its small copies are only fresh when the average is taken
     const hw = Math.round(w * share), hh = Math.round(h * share), tex = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.RGBA8, hw, hh, N); smooth(gl.TEXTURE_2D_ARRAY);
@@ -413,7 +419,8 @@ function makeEngine(canvas) {
     if (gl.isContextLost() || !B) return;
     M.t = (M.t + dt) % 4096; M.frames++; const t = M.t, aspect = W / H;
     if (fresh) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, raw); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); }
-    const sa = sw / sh, fit = sa > aspect ? [aspect / sa, 1] : [1, sa / aspect]; draw('crop', B.cam, { raw, fit, mirror: v.mirror });
+    const sa = sw / sh, fit = sa > aspect ? [aspect / sa, 1] : [1, sa / aspect]; const L = v.night || { gain: 1, noise: 0 }, murky = L.noise > 0 || L.gain > 1.02; draw('crop', murky ? B.crop : B.cam, { raw, fit, mirror: v.mirror });
+    if (murky) { let pic = B.crop; if (L.noise > 0) { if (fresh || !M.calmed) { B.calm.swap(); draw('calm', B.calm.now, { cam: B.crop, prev: B.calm.old, px: [1 / W, 1 / H], noise: L.noise }); } pic = B.calm.now; } M.calmed = L.noise > 0; draw('night', B.cam, { pic, gain: L.gain }); } else M.calmed = false;
     const worn = sheet && sheet('camera', W, H, [[0, 1]], fit); if (worn) paste(worn, B.cam, 1); // masks sit on the camera picture itself, so every echo wears them too
     if (fresh) { B.small.swap(); draw('small', B.small.now, { cam: B.cam, prev: B.small.old, px: [1 / B.small.now.w, 1 / B.small.now.h] }); }
     // the empty scene
@@ -424,7 +431,8 @@ function makeEngine(canvas) {
     if (known) { B.clear.swap(); draw('clear', B.clear.now, { mask: B.mask.now, prev: B.clear.old, aspect, dt, n: h.n || 0, 'a[0]': h.a || NOBODY }); }
     if (M.boot > 0 || rate * M.sceneWait >= .002 || known && (h.move || M.sceneWait > .1)) { B.scene.swap(); draw('scene', B.scene.now, { cam: B.cam, prev: B.scene.old, still: B.still.now, clear: B.clear.now, known: known ? 1 : 0, first: M.frames < 3 ? 1 : 0, soft: M.frames < 3 ? 1 : M.boot > 0 ? 1 - Math.exp(-M.sceneWait / .6) : 0, stepsize: rate * M.sceneWait, wait: Math.min(.5, M.sceneWait), sure: v.expects ? .5 : 1, lost: known && M.lost ? 1 : 0, hand: h.hand || 0, mirror: v.mirror, span: [fit[0] * sa, fit[1]], warp: known && h.move || STILL }); if (known) M.lost = false; M.sceneWait = 0; }
     const small = [1 / B.mask.now.w, 1 / B.mask.now.h];
-    B.mask.swap(); draw('mask', B.mask.now, { cam: B.cam, scene: B.scene.now, prev: B.mask.old, shapes, fit, mirror: v.mirror, how: v.how > 1.5 && h.hand > .5 ? 1 : v.how, px: small, limit: v.limit, blend: 1 - Math.exp(-dt / .07), ready: Math.min(1, Math.max(0, -M.boot * 2)) });
+    // a camera in the hand or party lamps change everything: then only recognition says who is a person
+    B.mask.swap(); draw('mask', B.mask.now, { cam: B.cam, scene: B.scene.now, prev: B.mask.old, shapes, fit, mirror: v.mirror, how: v.how > 1.5 && (h.hand > .5 || v.night?.dark > .5) ? 1 : v.how, px: small, limit: v.limit, blend: 1 - Math.exp(-dt / .07), ready: Math.min(1, Math.max(0, -M.boot * 2)) });
     if (behind) { const mips = z => { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, z.tex); gl.generateMipmap(gl.TEXTURE_2D); }; draw('open', B.open, { cam: B.cam, mask: B.mask.now, scene: B.scene.now, clear: B.clear.now, known: known ? 1 : 0, aspect }); mips(B.open); draw('gap', B.gap, { open: B.open, scene: B.scene.now }); mips(B.gap);
       draw('fill', B.fill, { open: B.open, aspect }); mips(B.fill);
       draw('empty', B.empty, { fill: B.fill, cam: B.cam, scene: B.scene.now, open: B.open, gap: B.gap, tick: M.tock = ((M.tock || 0) + 1) % 997 }); }
@@ -714,7 +722,7 @@ const SEES = (() => {
   // the number after worker.js goes up whenever that file changes, so that no browser mixes an old one with a new page
   function open(e, tell) {
     e.state = 'loading'; e.busy = false; if (!told) { told = true; tell('Loading the machine’s eyes (15 to 35 MB, only the first time)…'); }
-    try { e.worker = new Worker(new URL('vision/worker.js?4', document.baseURI), { type: 'module' }); } catch (err) { fail(e, err.message, tell); return; }
+    try { e.worker = new Worker(new URL('vision/worker.js?5', document.baseURI), { type: 'module' }); } catch (err) { fail(e, err.message, tell); return; }
     e.worker.onerror = q => fail(e, q.message || 'its files did not load', tell);
     e.worker.onmessage = q => { const m = q.data; if (m.failed) { fail(e, m.failed, tell); return; } if (e.state !== 'on') { e.state = 'on'; e.tries = 0; tell('The machine is looking. Nothing leaves this device.'); } e.busy = false; e.took = performance.now() - e.sent; if (e.skip) { e.skip = false; return; }
       if (m.job === 'shapes') mask = { data: m.mask, w: m.mw, h: m.mh, fresh: true, at: clock }; else if (m.job === 'things') follow(m.found); else if (m.job === 'faces') followFaces(m, e.part); else followBodies(m.found); };
@@ -772,15 +780,16 @@ const SEES = (() => {
       if (!b.mood) { b.mood = best; b.pop = 0; } if (best !== b.mood) { b.wait = (b.wait || 0) + dt; if (b.wait > (best === 'sad' ? 1.2 : best === 'happy' || best === 'neutral' ? .25 : .4)) { b.mood = best; b.wait = 0; b.pop = 0; } } else b.wait = 0; b.pop = Math.min(1, (b.pop || 0) + dt / .45); }); // sad only when it lasts
   }
   const strip = document.createElement('canvas'), stc = strip.getContext('2d');
+  const eyeNight = () => NIGHT.now.dark > .05 && NIGHT.now.noise + (NIGHT.now.mid < .2) > 0 ? { noise: NIGHT.now.noise, mid: NIGHT.now.mid } : null;
   function askFaces(e, src, w, h) {
     const who = bodies.filter(b => b.a > .3 && b.bare > .5 && b.pts[0].v > .3).slice(0, 3), z = 224, P = e.part = part(w, h); if (P.w < 1 || P.h < 1) who.length = 0; if (who.length) { strip.width = z * who.length; strip.height = z; }
     who.forEach((b, i) => { const s = b.r * h * 3.4; stc.save(); stc.beginPath(); stc.rect(i * z, 0, z, z); stc.clip(); stc.drawImage(src, b.x * w - s / 2, b.y * h - s / 2, s, s, i * z, 0, z, z); stc.restore(); });
     const pw = P.w * w, ph = P.h * h, k = Math.min(P === ALL_OF_IT ? 1 : 2.5, 560 / Math.min(pw, ph)); small.width = Math.round(pw * k); small.height = Math.round(ph * k); sc.drawImage(src, P.x * w, P.y * h, pw, ph, 0, 0, small.width, small.height);
-    e.busy = true; e.asked = clock; e.sent = performance.now(); Promise.all([createImageBitmap(small), who.length ? createImageBitmap(strip) : null]).then(([pic, strip]) => e.worker ? e.worker.postMessage({ job: 'faces', pic, strip, ids: who.map(b => b.id), at: clock }, strip ? [pic, strip] : [pic]) : pic.close()).catch(() => e.busy = false);
+    e.busy = true; e.asked = clock; e.sent = performance.now(); Promise.all([createImageBitmap(small), who.length ? createImageBitmap(strip) : null]).then(([pic, strip]) => e.worker ? e.worker.postMessage({ job: 'faces', night: eyeNight(), pic, strip, ids: who.map(b => b.id), at: clock }, strip ? [pic, strip] : [pic]) : pic.close()).catch(() => e.busy = false);
   }
   function ask(e, job, src, w, h) {
     e.busy = true; e.asked = clock; e.sent = performance.now(); const k = Math.min(1, (job === 'shapes' ? 256 : 480) / Math.min(w, h)); small.width = Math.round(w * k); small.height = Math.round(h * k); sc.drawImage(src, 0, 0, small.width, small.height);
-    createImageBitmap(small).then(pic => e.worker ? e.worker.postMessage({ job, pic, at: clock }, [pic]) : pic.close()).catch(() => e.busy = false);
+    createImageBitmap(small).then(pic => e.worker ? e.worker.postMessage({ job, pic, at: clock, night: eyeNight() }, [pic]) : pic.close()).catch(() => e.busy = false);
   }
   // each frame. need: { things, bodies, shapes }. known: what the made-up street says about itself, or null.
   function look(src, w, h, dt, t, need, known, tell) {
@@ -851,16 +860,37 @@ const SEES = (() => {
   return { look, paint, called, feel(b, s, t) { const was = clock; clock = t; feel(b, s); clock = was; }, get folk() { return blob ? [blob] : persons(); }, set scale(q) { scale = q; }, set edge(q) { edge = q; }, get edge() { return edge; }, inside, count, handsUp, get empty() { return empty; }, get mask() { return mask; }, get heads() { return heads; }, turn(all) { const list = heads.filter(b => b.a > .5); if (list.length) (all ? list : [list[turned++ % list.length]]).forEach(b => { b.flip = (b.flip || 0) + 1; b.pop = 0; }); }, headOf(q) { if (!q) return null; const near = (x, y) => x > q.x - q.w * .1 && x < q.x + q.w * 1.1 && y > q.y - q.h * .15 && y < q.y + q.h * .5, b = heads.find(b => b.a > .4 && near(b.x, b.y)); if (b) return [b.x, b.y, b.r]; const p = bodies.find(b => b.a > .4 && b.pts[0].v > .3 && near(b.pts[0].x, b.pts[0].y)); if (!p) return null; const [x, y, r] = head(p.pts, x => x * wide, y => y, .01); return [x / wide, y - r * .12, r]; }, wipe() { things = []; bodies = []; faces = []; heads = []; past = []; paths.clear(); mask = null; empty = 0; for (const k in eyes) if (eyes[k].busy) eyes[k].skip = true; }, get things() { return things; }, get bodies() { return bodies; }, eyes };
 })();
 
+// Low light: how dark is the camera picture, and how much does it rustle? From that: how strongly the picture is calmed (engine.js, shader night),
+// how much brighter it gets, and what the machine's eyes are told (vision/worker.js). In good light nothing changes.
+const NIGHT = (() => {
+  const N = 40, c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true }), out = { gain: 1, noise: 0, dark: 0, mid: .5 }, AT = [[.2, .25], [.7, .2], [.25, .7], [.75, .72], [.5, .45]];
+  c.width = N * AT.length; c.height = N * 2; let wait = 1, was = null, first = true, asks = 1, rough = 0;
+  // brighter(l): dark tones rise the most, bright ones stay below white
+  const lift = l => l * out.gain / (1 + l * (out.gain - 1));
+  function see(src, w, h, dt, how) {
+    wait += dt; if (w > 32 && (was ? wait > .03 : wait > .3)) { // small pieces at full size, twice in a row: what changes between them is noise (the middle one of five pieces: people move in some, and black ones have none)
+      AT.forEach(([u, v], i) => x.drawImage(src, Math.round((w - N) * u), Math.round((h - N) * v), N, N, i * N, 0, N, N)); if (!was) { x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, w, h, 0, N, N, N); }
+      const d = x.getImageData(0, 0, c.width, N * 2).data, l = i => (d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11) / 255, now = d.slice(0, c.width * N * 4); if (!was) { const all = []; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) all.push(l(((j + N) * c.width + i) * 4)); all.sort((a, b) => a - b); const mid = Math.max(.012, all[all.length * .6 | 0]); out.mid += (mid - out.mid) * (first ? 1 : .25); first = false; was = now; wait = 0; }
+      else { const all = []; AT.forEach((_, i) => { let e = 0, n = 0; for (let j = 0; j < N; j++) for (let k = i * N; k < (i + 1) * N; k += 2) { const z = (j * c.width + k) * 4; for (let q = 0; q < 3; q++) { e += Math.abs(now[z + q] - was[z + q]); n++; } } if (e) all.push(e / n / 255); }); // the same picture twice says nothing
+        if (all.length) { all.sort((a, b) => a - b); rough += (Math.min(.05, all[all.length >> 1] * 1.1) - rough) * .3; } was = null; wait = 0; }
+    }
+    asks = how === 0 ? 0 : how === 2 ? .38 : .27; const m = out.mid, G = asks && m < asks ? Math.min(how === 2 ? 10 : 7, asks * (1 - m) / (m * (1 - asks))) : 1, k = 1 - Math.exp(-dt / 1.2); // slowly, so that party lamps don't pump the picture
+    out.gain += (G - out.gain) * k; out.dark = Math.max(0, Math.min(1, (.3 - m) / .12)); out.noise = how === 0 ? 0 : rough * out.gain > .012 && rough > .0008 && out.dark > 0 ? Math.max(.004, rough) : 0; return out;
+  }
+  return { see, lift, now: out, forget() { was = null; wait = 1; first = true; rough = 0; } };
+})();
+
 // How the camera itself moved, so that the remembered empty room can move along: a phone in the hand is never still.
 // A tiny grey copy of the picture is laid over an earlier one and moved, turned and scaled until it fits. People are left out of it.
 // Lengths are in picture heights, from the middle, y down. move = [x, y, scale, turn]: the point q of now was at q + move(q) before
 const STEADY = (() => {
   let key = null, W = 0, H = 0, move = [0, 0, 0, 0], hand = 0, bad = 0; const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true });
   const half = p => { const w = p.w >> 1, h = p.h >> 1, d = new Float32Array(w * h), o = new Float32Array(w * h); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const a = j * 2 * p.w + i * 2; d[j * w + i] = (p.d[a] + p.d[a + 1] + p.d[a + p.w] + p.d[a + p.w + 1]) / 4; o[j * w + i] = Math.min(p.o[a], p.o[a + 1], p.o[a + p.w], p.o[a + p.w + 1]); } return { w, h, d, o }; };
-  function shot(src, sw, sh, mask) {
-    const k = 112 / Math.max(sw, sh); W = Math.max(16, Math.round(sw * k / 4) * 4); H = Math.max(16, Math.round(sh * k / 4) * 4); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; key = null; } x.drawImage(src, 0, 0, W, H); const q = x.getImageData(0, 0, W, H).data, g = new Float32Array(W * H), d = new Float32Array(W * H), o = new Float32Array(W * H).fill(1);
-    for (let i = 0; i < g.length; i++) g[i] = (q[i * 4] * .3 + q[i * 4 + 1] * .59 + q[i * 4 + 2] * .11) / 255; for (let j = 1; j < H - 1; j++) for (let i = 1; i < W - 1; i++) { const a = j * W + i; d[a] = (g[a] * 4 + (g[a - 1] + g[a + 1] + g[a - W] + g[a + W]) * 2 + g[a - W - 1] + g[a - W + 1] + g[a + W - 1] + g[a + W + 1]) / 16; }
+  function shot(src, sw, sh, mask, folk) {
+    const k = 112 / Math.max(sw, sh); W = Math.max(16, Math.round(sw * k / 4) * 4); H = Math.max(16, Math.round(sh * k / 4) * 4); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; key = null; } x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, W, H); const q = x.getImageData(0, 0, W, H).data, g = new Float32Array(W * H), d = new Float32Array(W * H), o = new Float32Array(W * H).fill(1);
+    for (let i = 0; i < g.length; i++) g[i] = NIGHT.lift((q[i * 4] * .3 + q[i * 4 + 1] * .59 + q[i * 4 + 2] * .11) / 255); for (let j = 1; j < H - 1; j++) for (let i = 1; i < W - 1; i++) { const a = j * W + i; d[a] = (g[a] * 4 + (g[a - 1] + g[a + 1] + g[a - W] + g[a + W]) * 2 + g[a - W - 1] + g[a - W + 1] + g[a + W - 1] + g[a + W + 1]) / 16; }
     if (mask) for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { let m = 0; for (const [u, v] of [[0, 0], [3, 0], [-3, 0], [0, 3], [0, -3]]) { const a = Math.min(mask.w - 1, Math.max(0, Math.round((i + u + .5) / W * mask.w))), b = Math.min(mask.h - 1, Math.max(0, Math.round((j + v + .5) / H * mask.h))); m = Math.max(m, mask.data[b * mask.w + a]); } if (m > 50) o[j * W + i] = 0; }
+    if (folk && NIGHT.now.dark > .3 && folk.reduce((s, q) => s + q.w * q.h, 0) < .55) for (const q of folk) for (let j = Math.max(0, Math.floor((q.y - .03) * H)); j < Math.min(H, (q.y + q.h + .03) * H); j++) for (let i = Math.max(0, Math.floor((q.x - .05) * W)); i < Math.min(W, (q.x + q.w + .05) * W); i++) o[j * W + i] = 0; // in the dark the silhouettes can come late
     const p = { w: W, h: H, d, o }, p2 = half(p); return [half(p2), p2, p];
   }
   function fit(was, now, m, rounds) { // least squares, a few rounds; what doesn't fit (somebody nobody recognized) counts less
@@ -872,8 +902,8 @@ const STEADY = (() => {
     return { err, used: used / (w * h) };
   }
   // → { move or null, lost, hand 0..1 }
-  function see(src, w, h, mask, dt) {
-    hand = Math.max(0, hand - dt / 2.5); const now = shot(src, w, h, mask); if (!key) { key = now; move = [0, 0, 0, 0]; return { move: null, lost: false, hand }; }
+  function see(src, w, h, mask, dt, folk) {
+    hand = Math.max(0, hand - dt / 2.5); const now = shot(src, w, h, mask, folk); if (!key) { key = now; move = [0, 0, 0, 0]; return { move: null, lost: false, hand }; }
     let m = move.slice(), q = null; for (let l = 0; l < 3; l++) { const r = fit(key[l], now[l], m, l === 2 ? 3 : 5); if (l === 2 || !r.used) q = r; if (!r.used) break; }
     if (!q.used) return { move: null, lost: false, hand }; // people fill the picture: nothing to go by
     const far = Math.hypot(m[0], m[1]) + Math.hypot(m[2], m[3]) * .8, odd = !(far < .3) || q.err > .075; bad = odd ? bad + 1 : 0; if (odd) { if (bad < 3) return { move: null, lost: false, hand }; bad = 0; key = now; move = [0, 0, 0, 0]; hand = 1; return { move: null, lost: true, hand }; } // another view altogether
@@ -956,7 +986,7 @@ const STAR = (() => {
   let was = null, wait = 0, held = 0, top = .02, show = 0, at = null, spot = null, calm = 0; const people = new Map(), sparks = [];
   // moving in time: movement that comes back at the same place of every beat (or half beat) points one way when it is added up around a circle
   function watch(src, w, h, dt, folk, ear) {
-    wait += dt; if (wait > .075 && w > 16) { const step = Math.min(.3, wait); wait = 0; x.drawImage(src, 0, 0, W, H); const d = x.getImageData(0, 0, W, H).data, now = new Float32Array(W * H), move = new Float32Array(W * H); for (let i = 0; i < W * H; i++) now[i] = (d[i * 4] * .3 + d[i * 4 + 1] * .59 + d[i * 4 + 2] * .11) / 255; if (was) for (let i = 0; i < W * H; i++) move[i] = Math.abs(now[i] - was[i]); was = now;
+    wait += dt; if (wait > .075 && w > 16) { const step = Math.min(.3, wait); wait = 0; x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, W, H); const d = x.getImageData(0, 0, W, H).data, now = new Float32Array(W * H), move = new Float32Array(W * H); for (let i = 0; i < W * H; i++) now[i] = NIGHT.lift((d[i * 4] * .3 + d[i * 4 + 1] * .59 + d[i * 4 + 2] * .11) / 255); if (was) for (let i = 0; i < W * H; i++) move[i] = Math.abs(now[i] - was[i]); was = now;
       const boxes = folk.map(q => [Math.max(0, Math.floor(q.x * W)), Math.max(0, Math.floor(q.y * H)), Math.min(W, Math.ceil((q.x + q.w) * W)), Math.min(H, Math.ceil((q.y + q.h) * H))]); let rest = 0, n = 0; // the room itself: a camera in the hand or a changing light moves everything
       for (let j = 0; j < H; j += 2) for (let i = 0; i < W; i += 2) if (!boxes.some(b => i >= b[0] && i < b[2] && j >= b[1] && j < b[3])) { rest += move[j * W + i]; n++; } rest = n ? rest / n : 0;
       const beat = ear.sure > .3 ? ear.phase : null, fade = Math.exp(-step / 5);
@@ -1267,7 +1297,7 @@ const SCENES = [
   scene('Moshed strangers', { mosh: .8, swap: 1 }, { 'mosh.smear': 2.2, 'mosh.every': 9 })
 ];
 const HITS = [0, 8, 16, 32, 64, 128];
-const MASTER = { strength: R('Strength', 0, 2, 1, v => 'x ' + v.toFixed(1)), memory: R('Memory', 3, 30, 8, sec, 1.6), sense: R('Finds people', 0, 1, .55, pct), forget: R('Forgets what stands still', 8, 300, 45, sec, 2), by: C('Finds people by', ['Movement', 'Recognition', 'Both'], 2) };
+const MASTER = { night: C('Low light', ['Leave it dark', 'Brighter by itself', 'Much brighter'], 1), strength: R('Strength', 0, 2, 1, v => 'x ' + v.toFixed(1)), memory: R('Memory', 3, 30, 8, sec, 1.6), sense: R('Finds people', 0, 1, .55, pct), forget: R('Forgets what stands still', 8, 300, 45, sec, 2), by: C('Finds people by', ['Movement', 'Recognition', 'Both'], 2) };
 const MUSIC = { much: R('How much', 0, 1, .6, pct), drop: C('The drop', ['Nothing special', 'Calms down, then bursts'], 1), jobs: C('Instruments', ['All do the same', 'Each has its own job'], 1), crown: C('Best dancer', ['Nothing', 'Spotlight and crown'], 1), people: C('People', ['Stay as they are', 'One move', 'Two moves at once'], 1), turns: C('Next move after', ['4 hits', '8 hits', '16 hits', '32 hits'], 1), tint: R('Bright colours', 0, 1, .3, pct), wild: R('How wild', 0, 1, .65, pct), sense: R('Sensitivity', 0, 1, .55, pct), gate: R('Gate', 0, 1, .15, pct), smooth: R('Smoothness', 0, 1, .4, pct), follow: C('Follows', ['Bass', 'Everything', 'Highs', 'Voices'], 1), mode: C('Moves with', ['Hits and loudness', 'Loudness', 'Hits', 'A steady beat']), moves: C('Moves', ['All effects', 'Time', 'Traces', 'Colour', 'Shape']), next: C('New look in party mode', ['By time', '8 hits', '16 hits', '32 hits', '64 hits', '128 hits']) };
 const THINGS = ['dog', 'cat', 'bird', 'bicycle', 'car', 'motorcycle', 'bus', 'truck', 'skateboard', 'umbrella', 'backpack', 'handbag', 'suitcase', 'bottle', 'wine glass', 'cup', 'cell phone', 'laptop', 'book', 'chair', 'couch', 'potted plant', 'teddy bear', 'pizza', 'cake', 'banana', 'sports ball', 'tie'];
 const SIGHTS = { p1: '1 person or more', p2: '2 people or more', p3: '3 people or more', p4: '4 people or more', p6: '6 people or more', p9: '9 people or more', hands: 'both hands up', none: 'nobody for 20 s', none60: 'nobody for 1 min' }; THINGS.forEach(t => SIGHTS['t ' + t] = (/^[aeiou]/.test(t) ? 'an ' : 'a ') + t);
@@ -1304,7 +1334,7 @@ const wanted = k => S.on[k] ? S.amt[k] : 0, ease = x => x * x * (3 - 2 * x);
 function morphTo(q, time, even) { morph = { from: { ...cur }, t: 0, time: Math.max(.6, time), even }; const bw = S.bw; Object.assign(S, load(q)); S.bw = bw; }
 // what the empty room needs to stay empty: how the camera itself moved, and who is seen only by the squares, not by the silhouettes
 function roomHelp(src, w, h, dt, mask, folk) {
-  const o = STEADY.see(src, w, h, mask, dt); o.a = new Float32Array(24); o.n = 0; if (!mask) return o;
+  const o = STEADY.see(src, w, h, mask, dt, folk); o.a = new Float32Array(24); o.n = 0; if (!mask) return o;
   for (const q of folk) { if (o.n > 5) break; let s = 0, n = 0; for (let j = 1; j < 12; j++) for (let i = 1; i < 12; i++) { const x = q.x + q.w * i / 12, y = q.y + q.h * j / 12; if (x < 0 || y < 0 || x >= 1 || y >= 1) continue; n++; s += mask.data[Math.floor(y * mask.h) * mask.w + Math.floor(x * mask.w)] > 90; } if (n && s / n < .15) boxed(q, o.a, o.n++); } return o;
 }
 function values(dt) {
@@ -1432,7 +1462,7 @@ async function camera(again) {
   try {
     const got = await navigator.mediaDevices.getUserMedia({ video: ask, audio: false }); if (!wantCamera) { got.getTracks().forEach(t => t.stop()); return; }
     stream = got; const track = got.getVideoTracks()[0]; track.onended = lost; if (filmUrl) { URL.revokeObjectURL(filmUrl); filmUrl = ''; }
-    video.removeAttribute('src'); video.srcObject = got; await video.play(); real(); source = 'camera'; SEES.wipe(); lastMoved = performance.now(); engine.forget(); STEADY.forget(); retry = 0;
+    video.removeAttribute('src'); video.srcObject = got; await video.play(); real(); source = 'camera'; SEES.wipe(); lastMoved = performance.now(); engine.forget(); STEADY.forget(); NIGHT.forget(); retry = 0;
     const id = track.getSettings?.().deviceId; if (id) S.camera = id; if (PHONES.open) stay(1); await cameras(); say('Learning the empty scene. Stay out of the picture for three seconds.'); setTimeout(() => { if (source === 'camera') say('Camera is on. Nothing leaves this device.'); }, 4000);
   } catch (e) {
     if (again && e.name !== 'NotAllowedError') { lost(); return; }
@@ -1448,7 +1478,7 @@ async function cameras() { try { const list = (await navigator.mediaDevices.enum
 function film(file) {
   if (!file) return; if (!file.type.startsWith('video/')) { say('That is not a film.', 1); return; }
   wantCamera = false; stopStream(); if (filmUrl) URL.revokeObjectURL(filmUrl); video.srcObject = null; filmUrl = video.src = URL.createObjectURL(file);
-  video.play().then(() => { real(); source = 'film'; SEES.wipe(); engine.forget(); STEADY.forget(); say('Playing ' + file.name + ', round and round.'); face(); }).catch(() => { source = 'street'; say('This browser can’t play that film. Try an MP4.', 1); face(); });
+  video.play().then(() => { real(); source = 'film'; SEES.wipe(); engine.forget(); STEADY.forget(); NIGHT.forget(); say('Playing ' + file.name + ', round and round.'); face(); }).catch(() => { source = 'street'; say('This browser can’t play that film. Try an MP4.', 1); face(); });
 }
 // ---- phones as cameras
 { const g = $('mini').getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 30, 30); g.fillStyle = '#000'; [[3, 3], [18, 3], [3, 18]].forEach(([x, y]) => { g.fillRect(x, y, 9, 9); g.fillStyle = '#fff'; g.fillRect(x + 2, y + 2, 5, 5); g.fillStyle = '#000'; g.fillRect(x + 3, y + 3, 3, 3); }); [[15, 15], [21, 15], [18, 18], [24, 18], [15, 21], [21, 21], [18, 24], [24, 24], [13, 4], [14, 9], [4, 14], [9, 15]].forEach(([x, y]) => g.fillRect(x, y, 3, 3)); } // a little drawing of a code until there is a real one
@@ -1468,7 +1498,7 @@ function facePhones() {
   $('scantip').textContent = ready ? 'Scan it with the phone’s camera and press Start there. Best in the same Wi-Fi. Up to six phones. The picture goes straight to this computer; a public service (PeerJS) only helps the phone find this page.' : 'Getting ready…';
   const sign = l.map(q => q.n + (q.ready ? 1 : 0) + (q.away ? 1 : 0) + (q.lost ? 1 : 0) + (PHONES.scene.includes(q) ? 1 : 0)).join() + S.phones.how + PHONES.scene.length; if (facePhones.sign !== sign) { facePhones.sign = sign; $('phonelist').replaceChildren(...l.map(q => { const d = el('div', 'aphone'), t = el('span', '', 'Phone ' + q.n + ' '), a = el('button', '', 'Show'), b = el('button', '', 'Let go'), shows = PHONES.scene.includes(q); t.append(el('small', '', !q.ready ? 'connecting' : q.lost ? 'coming back?' : q.away ? 'asleep' : shows ? 'on the picture' : 'ready')); a.type = b.type = 'button'; a.disabled = !q.ready || q.away; a.setAttribute('aria-pressed', shows && q.ready && !q.away); a.onclick = () => { if (S.phones.how === 2) S.phones.how = 0; PHONES.pick(q); masters.forEach(m => m.draw()); save(); }; b.onclick = () => PHONES.drop(q); d.append(t, a, b); return d; })); if (l.length) { const d = el('div', 'aphone'), a = el('button', '', 'Show'), main = !PHONES.scene.length; a.type = 'button'; a.setAttribute('aria-pressed', main); a.onclick = () => PHONES.pick(null); d.append(el('span', '', source === 'street' ? 'Made-up street' : source === 'film' ? 'Film' : 'Main camera'), a); $('phonelist').append(d); } }
 }
-function street() { SEES.wipe(); wantCamera = false; clearTimeout(lost.timer); stopStream(); video.pause(); source = 'street'; engine.forget(); STEADY.forget(); say('A made-up street, to try things out.'); face(); }
+function street() { SEES.wipe(); wantCamera = false; clearTimeout(lost.timer); stopStream(); video.pause(); source = 'street'; engine.forget(); STEADY.forget(); NIGHT.forget(); say('A made-up street, to try things out.'); face(); }
 
 // ---- the picture size
 let ratio = 16 / 9; const sourceRatio = () => source === 'street' ? 16 / 9 : video.videoWidth ? clamp(video.videoWidth / video.videoHeight, .5, 2) : ratio;
@@ -1502,6 +1532,7 @@ function step(dt, now) {
   if (heard.drop && S.music.on && S.music.drop && S.party.on && !twelve) left = 0; // the party's look changes at the drop too
   const v = values(dt); seen += dt; const crowned = !!(S.music.on && heard.on && S.music.crown), sparkle = !!(S.music.on && heard.on && jobs() && heard.calm < .5);
   const need = { things: ['vanish', 'swap', 'squares', 'crowd', 'threads', 'paths', 'closeups'].some(k => S.on[k] || v[k] > 0) || S.music.on && (S.music.people || S.music.jobs || S.music.crown) > 0 || (S.watch && S.rules.some(r => r.see !== 'hands')), bodies: ['bodies', 'masks'].some(k => S.on[k] || v[k] > 0) || (S.on.paths || v.paths > 0) && S.set['paths.from'] === 3 || (S.watch && S.rules.some(r => r.see === 'hands')) || !!(S.booth.on && S.booth.hands) || crowned, faces: !!(S.on.masks || v.masks > 0), odd: v['masks.odd'], shapes: S.by > 0 || twelve || S.on.swap || v.swap > 0 };
+  const night = NIGHT.see(src, w, h, fresh ? dt : 0, made ? 0 : S.night); v.night = made ? null : night;
   if (fresh || made) SEES.look(src, w, h, dt, seen, need, made ? STREET.people : null, say); if (SEES.mask?.fresh) { engine.setShapes(SEES.mask); SEES.mask.fresh = false; }
   if (crowned || sparkle || STAR.busy) { const folk = SEES.folk; if (crowned && (fresh || made)) STAR.watch(src, w, h, dt, folk, heard); STAR.step(dt, folk, heard, { crown: crowned, sparks: sparkle, headOf: SEES.headOf, wide: w / h }); }
   v.help = v.how > .5 && (fresh || !roomHelp.last) ? roomHelp.last = roomHelp(src, w, h, dt, SEES.mask, SEES.things.filter(q => q.kind === 'person' && q.a > .3)) : v.how > .5 ? { ...roomHelp.last, move: null, lost: false } : null;
@@ -1606,7 +1637,7 @@ function start() {
 start();
 masters = [];
 const add = (to, o, defs, k) => { const c = control(to + '-' + k, defs[k], () => o[k], v => { o[k] = v; if (k === 'every' && S.party.on) left = Math.min(left, v); save(); }); masters.push(c); $(to).append(c); };
-add('master', S, MASTER, 'strength'); ['by', 'memory', 'sense', 'forget'].forEach(k => add('deep', S, MASTER, k)); ['most', 'traces', 'every', 'flow', 'morph', 'vision', 'from', 'wander'].forEach(k => add('partyset', S.party, PARTY, k));
+add('master', S, MASTER, 'strength'); add('master', S, MASTER, 'night'); ['by', 'memory', 'sense', 'forget'].forEach(k => add('deep', S, MASTER, k)); ['most', 'traces', 'every', 'flow', 'morph', 'vision', 'from', 'wander'].forEach(k => add('partyset', S.party, PARTY, k));
 Object.keys(PHONE).forEach(k => add('phonectl', S.phones, PHONE, k)); masters.push({ draw: () => { facePhones.word = PHONES.open ? facePhones.word : ''; facePhones(); } });
 Object.keys(MUSIC).forEach(k => { add('musicset', S.music, MUSIC, k); if (k === 'drop') { const b = el('button', '', 'Try the drop now'); b.type = 'button'; b.id = 'trydrop'; b.onclick = () => { if (!HEARS.state.on) { say('Switch Music on first.', 1); return; } S.music.drop = 1; HEARS.tryDrop(); masters.forEach(m => m.draw()); save(); say('Calm for six seconds, then the drop.'); }; $('musicset').append(b); } if (k !== 'turns') return; // which moves are in the mix: press one to take it out or put it back
   const w = el('div', 'choice'), g = el('div', 'seg'); w.append(el('span', '', 'Moves in the mix'), g); g.setAttribute('role', 'group'); g.setAttribute('aria-label', 'Moves in the mix'); STEPS.forEach((n, i) => { const b = el('button', '', n); b.type = 'button'; b.onclick = () => { S.music.mix[i] = S.music.mix[i] ? 0 : 1; if (S.music.mix[i]) { steps.now = [i, -1]; steps.left = [4, 8, 16, 32][S.music.turns]; } w.draw(); save(); }; g.append(b); }); w.draw = () => [...g.children].forEach((b, i) => b.setAttribute('aria-pressed', !!S.music.mix[i])); w.draw(); masters.push(w); $('musicset').append(w); });
@@ -1638,7 +1669,7 @@ $('addrule').onclick = () => { if (S.rules.length < 12) S.rules.push({ see: 'p2'
 $('camera').onclick = () => { retry = 0; clearTimeout(lost.timer); camera(); }; $('film').onclick = () => $('file').click(); $('file').onchange = e => { film(e.target.files[0]); e.target.value = ''; }; $('street').onclick = street; $('phones').onclick = () => phones(); $('phonesoff').onclick = leavePhones; $('phonesfold').onclick = () => { unfolded = false; facePhones(); $('phones').focus(); }; addEventListener('keydown', e => { if (e.key === 'Escape' && unfolded && !document.body.classList.contains('full')) { unfolded = false; facePhones(); $('phones').focus(); } }); $('newcode').onclick = () => { PHONES.renew(); say('Making a new code. The old one no longer works.'); }; $('copylink').onclick = () => navigator.clipboard.writeText(PHONES.link()).then(() => say('Link copied.'), () => say(PHONES.link())); $('second').onclick = async () => { if (SCREEN.on) { SCREEN.close(); return; } if (inClaude) { say('The second screen works on the website: gdinello.github.io/camera-control', 1); return; } if (await SCREEN.open()) say('Move the new window to the projector and click in it to fill the screen.'); else say('The browser blocked the new window. Allow pop-ups for this page, then press again.', 1); }; SCREEN.changed = () => { $('second').setAttribute('aria-pressed', SCREEN.on); if (SCREEN.on && !loop2.on) { loop2.on = true; loop2(); } }; SCREEN.wake = awake; $('innerfilm').onclick = () => $('file2').click(); $('file2').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; const q = dressed.film || document.createElement('video'); q.muted = q.loop = q.playsInline = true; q.setAttribute('playsinline', ''); if (q.src) URL.revokeObjectURL(q.src); q.src = URL.createObjectURL(f); q.play().then(() => { dressed.film = q; S.set['swap.kind'] = 2; S.at = null; say('People are now a window onto ' + f.name + '.'); face(); save(); }).catch(() => say('This browser can’t play that film. Try an MP4.', 1)); }; $('which').onchange = e => { S.camera = e.target.value; camera(); };
 $('rec').onclick = record; $('shot').onclick = snapshot; $('fullb').onclick = () => full(true); $('leave').onclick = () => full(false); $('party').onclick = () => setParty(!S.party.on); $('dice').onclick = () => take(surprise(), null); $('alloff').onclick = () => { S.watch = 0; S.bw = 0; if (S.ghosts.on) { S.ghosts.on = 0; GHOSTS.stop(); } if (S.party.on) setParty(false); if (MIDNIGHT.trying) MIDNIGHT.stop(); morphTo({ amt: {}, set: { ...S.set }, bw: 0 }, .6); S.at = null; face(); save(); };
 $('keep').onclick = () => { keeping = !keeping; faceScenes(); if (keeping) say('Now press a number to keep this look there.'); };
-$('bw').onclick = () => { S.bw = S.bw ? 0 : 1; face(); save(); }; $('mirror').onclick = () => { S.mirror = S.mirror ? 0 : 1; engine.forget(); STEADY.forget(); face(); save(); }; $('show').onclick = () => { showPeople = !showPeople; face(); }; $('learn').onclick = () => { engine.learn(); say('Learning the empty scene. Stay out of the picture for three seconds.'); };
+$('bw').onclick = () => { S.bw = S.bw ? 0 : 1; face(); save(); }; $('mirror').onclick = () => { S.mirror = S.mirror ? 0 : 1; engine.forget(); STEADY.forget(); NIGHT.forget(); face(); save(); }; $('show').onclick = () => { showPeople = !showPeople; face(); }; $('learn').onclick = () => { engine.learn(); say('Learning the empty scene. Stay out of the picture for three seconds.'); };
 $('shape').onchange = e => { S.shape = e.target.value; resize(); save(); }; $('quality').onchange = e => { S.quality = e.target.value; slowFor = 0; resize(); save(); };
 addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return; const k = e.key.toLowerCase(); if (k === 'escape' && document.body.classList.contains('full')) full(false); else if (k === 'f') full(!document.body.classList.contains('full')); else if (k === 'r') record(); else if (k === 's') snapshot(); else if (k === 'p') setParty(!S.party.on); else if (k === 'm') setMusic(!S.music.on); else if (k === 'd') $('dice').click(); });
 addEventListener('dragover', e => e.preventDefault()); addEventListener('drop', e => { e.preventDefault(); film(e.dataTransfer.files[0]); });

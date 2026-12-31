@@ -77,3 +77,9 @@ With Music on, every hit moves the people themselves, also when no effect is on.
 - `steady.js` measures how the camera itself moves (shift, turn, zoom, people left out), and the remembered room moves with it.
 - Nothing is learnt where people are recognized, or close to them. Until recognition is ready, Vanish waits.
 - What nobody has seen yet is filled from its surroundings: colours flow in from the edges, sideways most of all (`fill` in `engine.js`). It becomes the real room as soon as the person or the camera moves.
+
+## Low light
+
+- `night.js` measures how dark and how noisy the camera is. In the dark, the picture is averaged where nothing moves and then made brighter (**Low light**: Leave it dark, Brighter by itself, Much brighter). In good light nothing changes.
+- The machine's eyes get their own cleaned picture (`calm` in `vision/worker.js`). Brightening alone made recognition worse, because it brightens the noise too.
+- In the dark only recognition decides who is a person, because changing lamps look like movement everywhere.
