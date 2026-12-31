@@ -60,6 +60,6 @@ The old picture stays and the measured movement pushes it around in blocks, by w
 
 With Music on, every hit moves the people themselves, also when no effect is on: they double, get dragged, grow or send out waves (shader `dance`). **People** chooses the move, or lets them take turns every eight hits; **How wild** sets how far. At most three hits a second count, and only people move, so the whole picture doesn't flash.
 
-## Emoji of the face
+## Masks: faces that match
 
-**Masks**, "Emoji of the face", puts 😄 😍 😢 😠 😮 or 😐 on everybody, after what their face does right now (MediaPipe Face Landmarker, 3.7 MB more). A kiss, a wink or two heads together count as in love. It reads expressions, not feelings, and it runs on the device. In Party, Masks always wears it, and Squares and Masks are fully on or off.
+**Masks** turns everybody into a creature of their own (drawn in `faces.js`) that makes the face its person makes: happy, in love (a kiss, or two heads together), sad, angry, surprised, neutral, silly (a wink or a big laugh), sleepy or sly. Now and then it does what it wants: cool, dizzy, sick. MediaPipe Face Landmarker (3.7 MB more) reads expressions, not feelings, on the device. The app learns each resting face, and every other look is a close one, for faces across the room. In Party, Squares and Masks are fully on or off.

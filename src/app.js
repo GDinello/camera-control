@@ -31,7 +31,7 @@ const FX = {
   paths: { name: 'Paths', group: 'vision', tip: 'Draws the way everybody moved: their feet, their head when the feet can’t be seen, or their hands like a pen of light.', set: { from: C('Follows', ['By itself', 'Feet', 'Head', 'Hands']), keep: R('Stays for', 3, 300, 40, sec, 2.5), wide: R('Width', 0, 1, .4, pct), look: C('Look', ['Lines', 'Footsteps']), place: C('Where', INOUT) } },
   closeups: { name: 'Close-ups', group: 'vision', tip: 'A wall of little screens, one for everybody in the picture, like in a control room.', set: { crazy: R('Names', 0, 1, .5, crazily), every: R('A new name after', 3, 60, 10, sec, 1.6), many: R('At most', 1, 6, 4, v => Math.round(v)), look: C('Shows', ['The whole figure', 'The upper part']), what: C('Of', ['People', 'Everything']), place2: C('Side', ['One side', 'Other side']), place: C('Where', INOUT) } },
   swap: { name: 'Body swap', group: 'vision', tip: 'People wear each other. Somebody alone swaps with a thing in the room, such as the couch, or stands on their own head.', set: { kind: C('They wear', ['Each other', 'The empty room', 'A film', 'Things in the room']), head: C('Their own head', ['Swap it too', 'Keep it']), change: R('New partners every', 5, 120, 20, sec, 1.6) } },
-  masks: { name: 'Masks', group: 'vision', tip: 'Everybody wears one, also in their echoes and trails. The emoji follows the face: happy, in love (a kiss, a wink or two heads together), sad, angry, surprised or neutral. A costume, not a protection: it can miss somebody.', set: { look: C('Mask', ['Bar', 'Dot', 'Mosaic', 'Smile', 'Emoji of the face']), size: R('Size', .6, 2.5, 1.1, v => 'x ' + v.toFixed(1)) } }
+  masks: { name: 'Masks', group: 'vision', tip: 'Everybody becomes a creature that makes the face they make: smile, frown, wink, kiss, close your eyes. Two heads together fall in love. A costume, not a protection: it can miss somebody.', set: { size: R('Size', .6, 2.5, 1.1, v => 'x ' + v.toFixed(1)), weird: R('How weird', 0, 1, .75, pct), odd: R('Does what it wants', 0, 1, .15, pct), every: R('A new creature every', 5, 180, 30, sec, 1.8) } }
 };
 const GROUPS = { time: 'Time', traces: 'Traces', colour: 'Colour', shape: 'Shape', vision: 'Machine vision' }, KEYS = Object.keys(FX);
 const ALL = []; for (const k of KEYS) for (const s in FX[k].set) ALL.push([k, s, k + '.' + s, FX[k].set[s]]);
@@ -55,8 +55,8 @@ const SCENES = [
   scene('Neon people', { drawn: 1, echoes: .8 }, { 'drawn.look': 1, 'drawn.thick': 1.8, 'echoes.apart': .4 }),
   scene('Bone dance', { bodies: 1, cutouts: 1 }, { 'bodies.trail': 4, 'cutouts.fill': 3 }),
   scene('Control room', { closeups: 1, squares: .9, paths: .8 }, { 'squares.look': 1, 'squares.colour': 2 }),
-  scene('All connected', { threads: 1, echoes: .6, masks: 1 }, { 'threads.look': 1, 'masks.look': 1, 'echoes.look': 2 }),
-  scene('Paper people', { cutouts: 1, echoes: 1, masks: 1 }, { 'cutouts.behind': 2, 'cutouts.fill': 1, 'echoes.look': 3, 'echoes.apart': .5, 'masks.look': 3 }),
+  scene('All connected', { threads: 1, echoes: .6, masks: 1 }, { 'threads.look': 1, 'echoes.look': 2 }),
+  scene('Paper people', { cutouts: 1, echoes: 1, masks: 1 }, { 'cutouts.behind': 2, 'cutouts.fill': 1, 'echoes.look': 3, 'echoes.apart': .5 }),
   scene('Ribbon street', { bodies: 1, vanish: .8 }, { 'bodies.look': 2, 'bodies.trail': 6 }),
   scene('Strangers', { swap: 1, echoes: .5, slow: .08 }, { 'echoes.apart': .6 }),
   scene('Chalk street', { drawn: 1, stay: .8 }, { 'drawn.look': 2, 'drawn.thick': 1.6, 'stay.every': 3, 'stay.fade': 40 }),
@@ -169,7 +169,7 @@ const isVision = k => FX[k].group === 'vision', plainPart = q => Object.keys(q.a
 // with "Stays as I set it" the tiles of the machine vision are left alone and only the rest of the look changes
 function keepVision(q) { if (!S.party.vision) return q; const o = { ...q, amt: {}, set: { ...q.set } }; KEYS.forEach(k => { if (!isVision(k)) { if (q.amt[k]) o.amt[k] = q.amt[k]; } else { if (S.on[k]) o.amt[k] = S.amt[k]; for (const s in FX[k].set) o.set[k + '.' + s] = S.set[k + '.' + s]; } }); return o; }
 // at a party nothing gets too strong: every effect lands between two thirds of the limit and the limit, and one that is weaker stays as it is
-const gentle = q => { const o = { ...q, amt: {} }; if (q.amt.masks) o.set = { ...q.set, 'masks.look': 4 }; for (const k in q.amt) o.amt[k] = FULL.includes(k) && q.amt[k] > 0 ? 1 : Math.min(q.amt[k], topOf(k) * (2 + q.amt[k]) / 3); return o; };
+const gentle = q => { const o = { ...q, amt: {} }; for (const k in q.amt) o.amt[k] = FULL.includes(k) && q.amt[k] > 0 ? 1 : Math.min(q.amt[k], topOf(k) * (2 + q.amt[k]) / 3); return o; };
 function nextByItself() {
   const own = S.mine.map((q, i) => q && { q, at: 'm' + i }).filter(Boolean), sc = SCENES.map((q, i) => ({ q, at: i })), from = S.party.from;
   let list = from === 0 ? sc : from === 1 ? (own.length ? own : sc) : from === 2 ? [] : [...sc, ...own];
@@ -273,7 +273,7 @@ function step(dt, now) {
   if (S.party.on) { left -= dt; if (byHits && beats < HITS[S.music.next] && left <= 0 && silent < 45) left = .5; if (left <= 0) { beats = 0; nextByItself(); } } silent = heard.hit ? 0 : silent + dt;
   MIDNIGHT.sound(S.midnight); watch(dt);
   const v = values(dt); seen += dt;
-  const need = { things: ['swap', 'squares', 'crowd', 'threads', 'paths', 'closeups'].some(k => S.on[k] || v[k] > 0) || S.music.on && [1, 4, 6].includes(S.music.people) || (S.watch && S.rules.some(r => r.see !== 'hands')), bodies: ['bodies', 'masks'].some(k => S.on[k] || v[k] > 0) || (S.on.paths || v.paths > 0) && S.set['paths.from'] === 3 || (S.watch && S.rules.some(r => r.see === 'hands')) || !!(S.booth.on && S.booth.hands), faces: !!(S.on.masks || v.masks > 0), shapes: S.by > 0 || twelve || S.on.swap || v.swap > 0 };
+  const need = { things: ['swap', 'squares', 'crowd', 'threads', 'paths', 'closeups'].some(k => S.on[k] || v[k] > 0) || S.music.on && [1, 4, 6].includes(S.music.people) || (S.watch && S.rules.some(r => r.see !== 'hands')), bodies: ['bodies', 'masks'].some(k => S.on[k] || v[k] > 0) || (S.on.paths || v.paths > 0) && S.set['paths.from'] === 3 || (S.watch && S.rules.some(r => r.see === 'hands')) || !!(S.booth.on && S.booth.hands), faces: !!(S.on.masks || v.masks > 0), odd: v['masks.odd'], shapes: S.by > 0 || twelve || S.on.swap || v.swap > 0 };
   if (fresh || made) SEES.look(src, w, h, dt, seen, need, made ? STREET.people : null, say); if (SEES.mask?.fresh) { engine.setShapes(SEES.mask); SEES.mask.fresh = false; }
   engine.frame(src, w, h, fresh, dt, v, (where, W, H, moments, fit) => { fitted = fit; let c = SEES.paint(where, W, H, moments, fit, S.mirror, v, src, w, h); if (where === 'glitch' && S.ghosts.on) { if (!c) { c = ghostSheet; if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } c.getContext('2d').clearRect(0, 0, W, H); } const x = c.getContext('2d'); x.save(); const n = GHOSTS.paint(x, W, H, dt, S); x.restore(); if (!n && c === ghostSheet) c = null; } if (where === 'top' && twelve) { if (!c) { c = topSheet; if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } c.getContext('2d').clearRect(0, 0, W, H); } MIDNIGHT.paint(c.getContext('2d'), W, H, dt, S.midnight, src, w, h, SEES.mask, made ? STREET.people : SEES.things.filter(q => q.kind === 'person'), x => { x = (x - .5) / fit[0]; return (S.mirror ? .5 - x : .5 + x) * W; }, y => ((y - .5) / fit[1] + .5) * H); } return c; });
   if (S.ghosts.on && source !== 'none') GHOSTS.remember(dt, S, engine.state.boot > 0 ? 0 : engine.state.busy, engine.peek);
