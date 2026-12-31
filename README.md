@@ -45,4 +45,4 @@ The source is in `src`: `node src/build.js` puts the parts into `index.html`.
 ## Second screen and phones
 
 - **Second screen** opens a window with only the picture, for a projector. Its page finds the controls again after a reload.
-- **Phones** shows a QR code. `phone.html` sends a phone's camera to the page over WebRTC, without sound; up to six phones, shown one at a time, in turn or side by side. [PeerJS](https://peerjs.com) and its public server help the two find each other, and may relay the encrypted picture if there is no direct way. The code is random and "New code" ends the old one.
+- **Phones** shows a QR code, and a second one that joins the Wi-Fi when its name and password are filled in (they stay in the browser). `phone.html` sends a phone's camera to the page over WebRTC, without sound; up to six phones, shown one at a time, in turn or side by side. [PeerJS](https://peerjs.com) and its public server help the two find each other, and may relay the encrypted picture if there is no direct way. The code is random and "New code" ends the old one.

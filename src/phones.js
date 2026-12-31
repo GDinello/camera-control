@@ -8,7 +8,9 @@ const PHONES = (() => {
   const live = () => list.filter(q => q.ready && !q.away);
   const send = (q, m) => { try { if (q.conn?.open) q.conn.send(m); } catch (e) {} };
   function link() { const u = new URL('phone.html', location.href.split('#')[0]); u.search = ''; u.hash = id; return u.href; }
-  function code(c) { const q = qrcode(0, 'M'); q.addData(link()); q.make(); const n = q.getModuleCount(), s = 8, g = c.getContext('2d'); c.width = c.height = (n + 8) * s; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#000'; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (q.isDark(i, j)) g.fillRect((j + 4) * s, (i + 4) * s, s, s); }
+  // what a phone understands as "join this Wi-Fi"; signs with a meaning of their own get a \ in front
+  const wifi = (name, pass) => { const e = s => s.replace(/([\\;,:"])/g, '\\$1'); return name ? 'WIFI:T:' + (pass ? 'WPA' : 'nopass') + ';S:' + e(name) + ';' + (pass ? 'P:' + e(pass) + ';' : '') + ';' : ''; };
+  function code(c, text) { qrcode.stringToBytes = s => [...new TextEncoder().encode(s)]; const q = qrcode(0, 'M'); q.addData(text || link(), 'Byte'); q.make(); const n = q.getModuleCount(), s = 8, g = c.getContext('2d'); c.width = c.height = (n + 8) * s; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#000'; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (q.isDark(i, j)) g.fillRect((j + 4) * s, (i + 4) * s, s, s); }
   async function start(say, change) {
     tell = say; changed = change; if (open) return; open = true; libs = libs || Promise.all([load('phones/peerjs.min.js'), load('phones/qrcode.js')]);
     try { await libs; } catch (e) { libs = null; open = false; throw e; } if (!open) return;
@@ -51,5 +53,5 @@ const PHONES = (() => {
     else { if (was && k < 1) put(was.video, 0, 0, W, H); if (now) { x.globalAlpha = was ? k * k * (3 - 2 * k) : 1; put(now.video, 0, 0, W, H); x.globalAlpha = 1; } }
     return [true, cut];
   }
-  return { start, stop, draw, pick, drop, renew, code, link, sheet, live, get list() { return list; }, get now() { return now; }, get ready() { return !!peer?.open; }, get open() { return open; }, shape(S) { const l = live(), v = l.length === 1 ? l[0].video : null; return v?.videoWidth ? Math.max(.5, Math.min(2, v.videoWidth / v.videoHeight)) : 16 / 9; } };
+  return { start, stop, draw, pick, drop, renew, code, wifi, link, sheet, live, get list() { return list; }, get now() { return now; }, get ready() { return !!peer?.open; }, get open() { return open; }, shape(S) { const l = live(), v = l.length === 1 ? l[0].video : null; return v?.videoWidth ? Math.max(.5, Math.min(2, v.videoWidth / v.videoHeight)) : 16 / 9; } };
 })();

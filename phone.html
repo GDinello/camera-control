@@ -51,7 +51,7 @@ function join() {
     conn.on('open', () => { if (!mine()) return; call = p.call(host, stream, { metadata: { phone: token } }); call.on('close', () => mine() && again('Connection lost. Trying again…')); const pc = call.peerConnection; pc?.addEventListener('connectionstatechange', () => { if (pc.connectionState === 'connected') { const s = pc.getSenders().find(s => s.track); try { const q = s.getParameters(); if (q.encodings?.length) { q.encodings[0].maxBitrate = 3e6; s.setParameters(q).catch(() => {}); } } catch (e) {} } if (pc.connectionState === 'failed' && mine()) again('Connection lost. Trying again…'); }); });
     conn.on('close', () => mine() && again('Connection lost. Trying again…')); });
   p.on('error', e => { if (!mine()) return; again(e.type === 'peer-unavailable' ? 'The screen is not there right now. Trying again…' : 'No way through yet. Trying again…'); });
-  clearTimeout(timer); timer = setTimeout(() => { if (mine() && !heard) again('No way through yet. Is this phone in the same Wi-Fi as the screen? Trying again…'); }, 15000);
+  clearTimeout(timer); timer = setTimeout(() => { if (mine() && !heard) again('No way through yet. Join the same Wi-Fi as the screen: scan the first code, if one is shown. Trying again…'); }, 15000);
 }
 async function swap() { if (turning) return; turning = true; try { stream.getTracks().forEach(t => t.stop()); const s = await eye(); if (!on) { s.getTracks().forEach(t => t.stop()); return; } stream = s; await call?.peerConnection?.getSenders().find(q => q.track?.kind === 'video' || !q.track)?.replaceTrack(s.getVideoTracks()[0]); } catch (e) { state('The camera did not start (' + e.name + '). Press Turn camera again.'); } finally { turning = false; } }
 $('flip').onclick = () => { back = !back; swap(); };
