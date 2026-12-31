@@ -37,7 +37,7 @@ html .full #stage,html .full #stage.tall{position:fixed;inset:0;z-index:9;border
 #rec{border-color:var(--hot);min-width:96px;font-variant-numeric:tabular-nums}#rec.going{background:#e5322d;border-color:#e5322d;color:#fff}
 .right{display:grid;gap:12px}
 .group{display:grid;gap:7px}.time{--c:var(--time)}.traces{--c:var(--traces)}.colour{--c:var(--colour)}.shape{--c:#b9a2ff}.vision{--c:#d6ef62}
-.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.traces .tiles{grid-template-columns:repeat(5,minmax(0,1fr))}
 .tile{position:relative;overflow:hidden;border:1.5px solid var(--line);border-radius:10px;background:var(--panel);cursor:ew-resize;touch-action:pan-y;user-select:none;-webkit-user-select:none;display:grid;align-items:center;padding:0 8px 5px;font-size:13px;font-weight:500;color:var(--soft)}
 .tile canvas{grid-column:1/-1;width:calc(100% + 16px);margin:0 -8px 5px;aspect-ratio:132/84;filter:grayscale(1) brightness(.55);position:relative}
 .tile i,.bar i{position:absolute;left:0;top:0;bottom:0;width:0;background:color-mix(in srgb,var(--c) 34%,transparent);pointer-events:none}
@@ -57,10 +57,11 @@ summary{cursor:pointer;font:700 15px var(--title);min-height:26px}details .contr
 label{display:flex;gap:6px;align-items:center;color:var(--soft);font-size:14px}
 .under{grid-column:1;display:grid;gap:12px;align-content:start}
 @media(min-width:1001px) and (min-height:560px){body{height:100vh;height:100dvh;display:flex;flex-direction:column;padding-bottom:0;overflow:hidden}main{flex:1;min-height:0;grid-template-rows:auto minmax(0,1fr);align-items:stretch}main>.right{grid-row:1/3}main>.right,.under{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--line) transparent;scrollbar-gutter:stable;padding:3px 5px 20px 3px;margin:-3px -5px 0 -3px;align-content:start}}
-@media(min-width:1240px){.left .opt span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}.left .row{gap:6px}.left .row button{padding:0 10px}#rec{min-width:80px}.left .opt select{padding:0 4px;width:104px}.left #quality{width:78px}main{grid-template-columns:minmax(0,1fr) minmax(0,1.08fr)}#stage{max-height:42vh;max-height:42dvh;width:min(100%,calc(42vh*var(--shape)))}#stage.tall{height:46vh;height:46dvh;max-height:none}#groups{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px;align-items:start}#groups .vision{grid-column:1/-1}#groups .vision .tiles{grid-template-columns:repeat(9,minmax(0,1fr))}#groups .tile{font-size:12px;padding-inline:6px}#groups .tile canvas{width:calc(100% + 12px);margin-inline:-6px}}
+@media(min-width:1240px){.left .opt span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}.left .row{gap:6px}.left .row button{padding:0 10px}#rec{min-width:80px}.left .opt select{padding:0 4px;width:104px}.left #quality{width:78px}main{grid-template-columns:minmax(0,1fr) minmax(0,1.08fr)}#stage{max-height:42vh;max-height:42dvh;width:min(100%,calc(42vh*var(--shape)))}#stage.tall{height:46vh;height:46dvh;max-height:none}#groups{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px;align-items:start}#groups .vision{grid-column:1/-1}#groups .vision .tiles{grid-template-columns:repeat(9,minmax(0,1fr))}#groups .tile{font-size:12px;padding-inline:6px}#groups .tile canvas{width:calc(100% + 12px);margin-inline:-6px}#groups .traces .tile{font-size:11px;letter-spacing:-.02em;padding-inline:4px}#groups .traces .tile canvas{width:calc(100% + 8px);margin-inline:-4px}}
 @media(max-width:1000px){.under{display:contents}main{display:flex;flex-direction:column;align-items:stretch;gap:12px}main>.right{display:contents}#settings{order:1;align-self:stretch}.extra{order:2;align-self:stretch}#master,#master~*{order:2}.left{position:sticky;top:0;z-index:3;background:var(--bg);padding-block:6px}#stage,#stage.tall{width:100%}#stage{max-height:46dvh}#stage.tall{height:46dvh}}
 @media(max-width:480px){body{padding-inline:12px}.tiles{gap:5px}.tile{font-size:11.5px;padding-inline:5px}.tile canvas{width:calc(100% + 10px);margin-inline:-5px}.tile b{font-size:11.5px}h1{width:100%}#scenes{grid-template-columns:repeat(3,minmax(0,1fr))}#stage{max-height:38dvh}#stage.tall{height:44dvh;max-height:44dvh}.left .row{gap:6px}.left button{padding:0 9px}#rec{min-width:78px}  .rule{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 34px}.rule span{display:none}.rule b{grid-row:2;grid-column:1/3}.rule b:empty{display:none}label.opt{flex:1 1 40%;margin:0}.opt select{flex:1}}
 @media(prefers-reduced-motion:no-preference){.tile canvas{transition:filter .2s}}
+@media(max-width:480px){.traces .tile{font-size:11px;letter-spacing:-.02em;padding-inline:4px}.traces .tile canvas{width:calc(100% + 8px);margin-inline:-4px}}
 </style>
 </head>
 <body>
@@ -176,13 +177,22 @@ if(bands>.5)f=floor(clamp(f,0.,.999)*(bands+1.))/bands;if(flip>.5)f=1.-f;f=clamp
 if(split<=0.)o=both(f);else{vec4 a=both(f),b=both(f+split),c=both(f+split*2.);o=vec4(a.r,b.g,c.b,max(a.a,max(b.a,c.a)));}}`,
 melt:`uniform sampler2D now,flow,prev;uniform float dt,pull,heal;
 void main(){vec2 v=texture(flow,uv).rg;o=mix(texture(prev,clamp(uv-v*dt*pull,0.,1.)),texture(now,uv),heal);}`,
+// datamosh: the last picture stays and only the movement goes on, block by block, as when a film has lost its whole pictures.
+// Steps of whole pixels, rounded by chance, so that it stays sharp however long it goes on. from..to: which blocks get the clean picture now
+mosh:`uniform sampler2D now,flow,prev;uniform float dt,pull,leak,size,from,to,tick;
+float dice(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+void main(){ivec2 at=ivec2(gl_FragCoord.xy),most=textureSize(prev,0);vec2 res=vec2(most),b=floor(gl_FragCoord.xy/size);vec4 n=texelFetch(now,at,0);
+float turn=dice(b+7.);if(turn>=from&&turn<to){o=n;return;}
+vec2 v=texture(flow,(b+.5)*size/res).rg;float fast=length(v*vec2(res.x/res.y,1.));if(fast<.025){o=texelFetch(prev,at,0);return;}
+vec2 d=v*dt*pull*res;ivec2 s=ivec2(floor(d+vec2(dice(b+tick*1.7),dice(b*1.3+tick*2.3+9.))));vec4 p=texelFetch(prev,clamp(at-s,ivec2(0),most-1),0);
+float go=smoothstep(.025,.2,fast);if(dice(b*1.9+tick*3.1)<leak*leak*3.*dt*go)p=n;o=mix(p,n,leak*go*min(1.,dt*1.2));}`,
 trails:`uniform sampler2D now,prev;uniform float decay,look,t,dt;uniform vec2 wind;
 void main(){vec4 p=wind==vec2(0.)?texture(prev,uv):texture(prev,uv-wind*dt);p.a*=decay;vec4 n=texture(now,uv);float m=smoothstep(.25,.75,n.a);
 vec3 c=n.rgb;if(look>.5&&look<1.5)c=hsv(t/8.,.85,.35+.9*lum(n.rgb));o=mix(p,vec4(c,1.),m);}`,
 // lays people, copies, stamps and trails over the scene
-mix:GLSL_PAST+`uniform sampler2D now,melt,trails,stay,scene;uniform float d1,d2,w,amelt,avanish,edge,atrails,tlook,astay,aecho,copies,apart,elook,cut,behind,fill,t;uniform vec2 px;
+mix:GLSL_PAST+`uniform sampler2D now,melt,mosh,trails,stay,scene;uniform float d1,d2,w,amelt,amosh,avanish,edge,atrails,tlook,astay,aecho,copies,apart,elook,cut,behind,fill,t;uniform vec2 px;
 vec3 fire(float a){return clamp(vec3(a*2.4,a*a*1.7,pow(a,5.)*1.1),0.,1.);}
-void main(){vec4 s=texture(now,uv);if(amelt>0.)s=mix(s,texture(melt,uv),amelt*(1.-.6*smoothstep(.2,.7,s.a)));
+void main(){vec4 s=texture(now,uv);if(amelt>0.)s=mix(s,texture(melt,uv),amelt*(1.-.6*smoothstep(.2,.7,s.a)));if(amosh>0.)s.rgb=mix(s.rgb,texture(mosh,uv).rgb,amosh);
 float who=s.a,seen=who*(1.-avanish);vec3 c=s.rgb;if(avanish>0.){float g=who;for(int i=0;i<8;i++){float r=float(i)*.7854;vec2 q=vec2(cos(r),sin(r))*px;g=max(g,max(texture(now,uv+q*2.).a,texture(now,uv+q*4.5).a*.9));}c=mix(c,texture(scene,uv).rgb,avanish*smoothstep(.04,.26,g));}float a=seen;
 if(cut>0.){vec3 z=behind<.5?vec3(.03,.02,.03):behind<1.5?vec3(.95,.93,.9):behind<2.5?hsv(t/60.+uv.y*.22+uv.x*.1,.75,.62):past(uv,min(6.,have*every*.8)).rgb*vec3(.55,.6,.9);float in_=smoothstep(.3,.62,who);c=mix(c,z,cut*(1.-in_));if(fill>.5)c=mix(c,fill<1.5?vec3(.97,.95,.92):fill<2.5?hsv(uv.x*.8+t/40.,.8,.4+.8*lum(s.rgb)):vec3(.03,.02,.03),cut*in_*(1.-avanish));}float front=1.-smoothstep(.2,.7,who)*(1.-avanish);
 if(astay>0.){vec4 q=texture(stay,uv);float k=q.a*astay*front;c=mix(c,q.rgb,k);a=max(a,k);}
@@ -318,7 +328,7 @@ function makeEngine(canvas) {
     if (B) { for (const k in B) { const b = B[k]; if (b.layer) { gl.deleteTexture(b.tex); b.layer.forEach(f => gl.deleteFramebuffer(f.fb)); } else (b.all || [b]).forEach(q => { gl.deleteTexture(q.tex); gl.deleteFramebuffer(q.fb); }); } }
     W = canvas.width = w; H = canvas.height = h; N = layers;
     const long = Math.max(w, h), s = n => [Math.max(2, Math.round(w * n / long)), Math.max(2, Math.round(h * n / long))];
-    B = { cam: target(w, h, BYTE), worn: target(w, h, BYTE), peek: target(...s(320), BYTE), small: pair(...s(160), HALF), scene: pair(w, h, HALF), still: pair(...s(320), HALF), known: target(...s(320), HALF, true), empty: target(w, h, BYTE), mask: pair(...s(320), HALF, true), flow: pair(...s(160), HALF), stay: pair(w, h, HALF), now: target(w, h, BYTE), melt: pair(w, h, HALF), trails: pair(w, h, HALF), mixed: target(w, h, BYTE), water: pair(...s(320), HALF), shape: target(w, h, BYTE), fb: pair(w, h, HALF), look: target(w, h, BYTE, true), guard: pair(1, 1, HALF), mean: target(1, 1, BYTE) };
+    B = { cam: target(w, h, BYTE), worn: target(w, h, BYTE), peek: target(...s(320), BYTE), small: pair(...s(160), HALF), scene: pair(w, h, HALF), still: pair(...s(320), HALF), known: target(...s(320), HALF, true), empty: target(w, h, BYTE), mask: pair(...s(320), HALF, true), flow: pair(...s(160), HALF), stay: pair(w, h, HALF), now: target(w, h, BYTE), melt: pair(w, h, HALF), mosh: pair(w, h, BYTE), trails: pair(w, h, HALF), mixed: target(w, h, BYTE), water: pair(...s(320), HALF), shape: target(w, h, BYTE), fb: pair(w, h, HALF), look: target(w, h, BYTE, true), guard: pair(1, 1, HALF), mean: target(1, 1, BYTE) };
     B.mask.all.forEach(q => { gl.bindTexture(gl.TEXTURE_2D, q.tex); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, 0); }); // its small copies are only fresh when the average is taken
     const hw = Math.round(w * share), hh = Math.round(h * share), tex = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.RGBA8, hw, hh, N); smooth(gl.TEXTURE_2D_ARRAY);
@@ -326,7 +336,7 @@ function makeEngine(canvas) {
     M.head = N - 1; M.have = 0; M.since = 1e9; M.boot = 3; M.was = {}; M.phase = 0; M.frames = 0;
   }
   // steps and flowed are counted up, never worked out from t: after hours a small change of a rate would race through hundreds of steps
-  const M = { t: 0, steps: 0, flowed: 0, busy: 0, boot: 3, was: {}, frames: 0, sceneWait: 0, decay: 1, fade: 0, press: 0, big: 0 };
+  const M = { t: 0, steps: 0, flowed: 0, busy: 0, boot: 3, was: {}, frames: 0, sceneWait: 0, decay: 1, fade: 0, press: 0, big: 0, clean: 0, sweep: 1, tick: 0 };
 
   // src: a video, canvas or picture. v: the settings, already glided (see values() in app.js).
   function frame(src, sw, sh, fresh, dt, v, sheet) {
@@ -364,10 +374,14 @@ function makeEngine(canvas) {
     if (M.was.stay) { M.press -= dt; if (v.stamp) M.press = 0; M.fade += dt / v['stay.fade']; const press = M.press <= 0; if (press || M.fade > .006) { B.stay.swap(); draw('stay', B.stay.now, { cam, mask: B.mask.now, prev: B.stay.old, press: press ? 1 : 0, fade: M.fade }); M.fade = 0; if (press) M.press = v['stay.every']; } }
     const melted = woke('melt');
     if (M.was.melt) { B.melt.swap(); draw('melt', B.melt.now, { now: B.now, flow: B.flow.now, prev: B.melt.old, dt, pull: v['melt.pull'], heal: melted ? 1 : 1 - Math.exp(-dt / v['melt.heal']) }); }
+    const first = woke('mosh');
+    if (M.was.mosh) { // the clean picture comes back block by block within a second, never at once
+      M.clean -= dt; if (first) { M.clean = v['mosh.every']; M.sweep = 1; } if (v['mosh.on'] && v.hears ? v.clean : M.clean <= 0) { if (M.sweep >= 1) M.sweep = 0; M.clean = v['mosh.every']; } const from = M.sweep; M.sweep = Math.min(1, M.sweep + dt / 1.1); M.tick = (M.tick + 1) % 997;
+      B.mosh.swap(); draw('mosh', B.mosh.now, { now: B.now, flow: B.flow.now, prev: B.mosh.old, dt, pull: v['mosh.smear'] * (.5 + .5 * Math.min(1, v.mosh)), leak: v['mosh.leak'], size: Math.max(2, Math.round(v['mosh.size'] * Math.max(W, H) / 1280)), from: first ? 0 : from, to: first ? 1.01 : M.sweep >= 1 && from < 1 ? 1.01 : M.sweep, tick: M.tick }); }
     if (woke('trails')) { wipe(B.trails); M.decay = 1; }
     if (M.was.trails) { M.decay *= Math.exp(-3 * dt / v['trails.length']); const d = M.decay < .99 ? M.decay : 1; if (d < 1) M.decay = 1; B.trails.swap(); draw('trails', B.trails.now, { now: B.now, prev: B.trails.old, decay: d, look: v['trails.look'], t, dt, wind: [v['trails.side'] * .25, v['trails.rise'] * .25] }); }
     const full = [1 / W, 1 / H];
-    draw('mix', B.mixed, { ...past, now: B.now, melt: B.melt.now, trails: B.trails.now, stay: B.stay.now, scene: B.empty, d1, d2, w, amelt: M.was.melt ? Math.min(1, v.melt * 1.4) : 0, avanish: v.vanish, edge: v['vanish.edge'], atrails: M.was.trails ? v.trails : 0, tlook: v['trails.look'], astay: M.was.stay ? v.stay : 0, aecho: v.echoes, copies: v['echoes.copies'], apart: v['echoes.apart'], elook: v['echoes.look'], px: small, cut: v.cutouts, behind: v['cutouts.behind'], fill: v['cutouts.fill'], t });
+    draw('mix', B.mixed, { ...past, now: B.now, melt: B.melt.now, mosh: B.mosh.now, trails: B.trails.now, stay: B.stay.now, scene: B.empty, d1, d2, w, amelt: M.was.melt ? Math.min(1, v.melt * 1.4) : 0, amosh: M.was.mosh ? Math.min(1, v.mosh * 2.2) : 0, avanish: v.vanish, edge: v['vanish.edge'], atrails: M.was.trails ? v.trails : 0, tlook: v['trails.look'], astay: M.was.stay ? v.stay : 0, aecho: v.echoes, copies: v['echoes.copies'], apart: v['echoes.apart'], elook: v['echoes.look'], px: small, cut: v.cutouts, behind: v['cutouts.behind'], fill: v['cutouts.fill'], t });
     const moments = w > .999 ? [[d1, 1]] : [[d1, w], [d2, 1 - w]], inside = sheet && sheet('glitch', W, H, moments, fit); if (inside) paste(inside, B.mixed, 1);
     const k = v.feedback > .002 ? Math.exp(-dt / (.05 + 5 * v.feedback ** 2)) : 0;
     B.fb.swap(); draw('feedback', B.fb.now, { pic: B.mixed, prev: B.fb.old, k, look: v['feedback.look'], zoom: Math.exp(v['feedback.zoom'] * dt * .5), turn: v['feedback.turn'] * dt * .5, drift: v['feedback.drift'] * dt * 2.5, slide: [v['feedback.side'] * dt * .25, 0], aspect });
@@ -452,6 +466,7 @@ const drawTile = (() => {
     trails(c, a, s) { wall(c, '#6d4e56', '#3e3241'); const l = s['trails.look'], n = Math.round(6 + 34 * a); for (let i = n; i > 0; i--) { const q = l === 1 ? hues(i / 5) : l === 3 ? '#140e18' : l === 2 ? `hsl(${50 - i} 100% ${70 - i}%)` : COAT; walker(c, 104 - i * 2.3, q, { one: l ? q : 0, a: .32 * (1 - i / (n + 1)) }); } walker(c, 104, COAT); },
     feedback(c, a) { c.drawImage(plain, 0, 0); for (let i = 1; i < 2 + a * 6; i++) { const k = 1 - i * .125; c.save(); c.translate(66, 42); c.rotate(i * .06 * a); c.scale(k, k); c.filter = 'none'; c.drawImage(plain, -66, -42); c.strokeStyle = hues(i); c.lineWidth = 2.5; c.strokeRect(-66, -42, W, H); c.restore(); } },
     melt(c, a) { c.drawImage(plain, 0, 0); for (let x = 0; x < W; x += 3) { const top = 24 + 12 * Math.sin(x / 9), len = (12 + 40 * Math.abs(Math.sin(x * .37 + 1))) * a; c.drawImage(plain, x, top, 3, 6, x, top, 3, 6 + len); } },
+    mosh(c, a) { wall(c); walker(c, 84, COAT); const q = c.canvas, n = Math.round(10 + 60 * a), k = q.width / W, r = i => { const x = Math.sin(i * 127.1 + 3) * 43758.5; return x - Math.floor(x); }; for (let i = 0; i < n; i++) { const y = 12 + Math.floor(r(i) * 8) * 8, x = 58 + Math.floor(r(i + 50) * 5) * 8, d = Math.round((6 + 44 * r(i + 99)) * a); try { c.drawImage(q, x * k, y * k, 8 * k, 8 * k, x - d, y + Math.round((r(i + 7) - .5) * 8 * a), 8, 8); } catch (e) {} } },
     vanish(c, a) { wall(c); walker(c, 70, COAT, { a: 1 - a }); c.save(); c.setLineDash([3, 4]); c.strokeStyle = '#fff3dc'; c.lineWidth = 1.6; c.globalAlpha = .35 + .65 * a; c.beginPath(); c.arc(71, 19, 7, 0, 7); c.moveTo(61, 26); c.lineTo(79, 26); c.lineTo(85, 44); c.moveTo(61, 26); c.lineTo(57, 48); c.moveTo(61, 52); c.lineTo(55, 76); c.moveTo(79, 52); c.lineTo(83, 76); c.stroke(); c.restore(); },
     split(c, a) { wall(c, '#2a2229', '#1b161c'); c.globalCompositeOperation = 'lighter'; [['#ff2a2a', 0], ['#22ff44', 1], ['#3355ff', 2]].forEach(([q, i]) => walker(c, 86 - i * 19 * a, q, { one: q })); c.globalCompositeOperation = 'source-over'; },
     acid(c, a, s) { const p = [i => `hsl(${i * 36} 95% 58%)`, i => ['#13042b', '#7a0c78', '#ff5a1f', '#ffd97a'][i % 4], i => ['#3dff7a', '#e0239a', '#182a5c', '#f2ff5e'][i % 4], i => ['#2b6f7a', '#e9d7b0', '#b33a2c', '#101018'][i % 4]][s['acid.colours']]; c.drawImage(plain, 0, 0); c.globalAlpha = .3 + .7 * a; for (let i = 9; i > 0; i--) { c.fillStyle = p(i); c.beginPath(); c.ellipse(70, 46, i * 9.5, i * 7.5, .3, 0, 7); c.fill(); } walker(c, 70, p(4), { one: p(4) }); walker(c, 70, p(6), { one: p(6), s: .82 }); c.globalAlpha = 1; },
@@ -891,6 +906,7 @@ const FX = {
   melt: { name: 'Melt', group: 'traces', tip: 'Whoever moves drags the picture along with them.', set: { pull: R('Pull', .3, 4, 1.6, v => 'x ' + v.toFixed(1)), heal: R('Heals in', .5, 40, 8, sec, 2) } },
   vanish: { name: 'Vanish', group: 'traces', tip: 'People disappear and only what they leave behind can be seen. Best together with Trails, Echoes or Stay.', set: { edge: R('Outline', 0, 1, 0, pct) } },
   split: { name: 'Colour delay', group: 'colour', tip: 'Red, green and blue come from different moments. What stands still stays normal.', set: { apart: R('Apart', .04, 2, .3, sec, 2) } },
+  mosh: { name: 'Datamosh', group: 'traces', tip: 'The picture stays, but the movement goes on: people push the old picture around in blocks, until a clean one comes back.', set: { smear: R('Smear', .5, 5, 1.8, v => 'x ' + v.toFixed(1)), leak: R('New picture leaks in', 0, 1, .3, pct), size: R('Blocks', 6, 80, 20, v => Math.round(v), 1.6), on: C('Clean picture', ['By time', 'Every 8 hits', 'Every 32 hits']), every: R('Clean every', 2, 120, 12, sec, 2) } },
   acid: { name: 'Acid', group: 'colour', tip: 'Light and dark turn into slowly flowing colours.', set: { colours: C('Colours', ['Rainbow', 'Heat', 'Poison', 'Burnt film']), bands: R('Bands', .6, 6, 1.6, v => v.toFixed(1)), flow: R('Flow', 0, 1, .3, pct), on: C('On', WHERE) } },
   blocks: { name: 'Blocks', group: 'colour', tip: 'Databender’s broken blocks, changing one by one.', set: { size: R('Size', 0, 1, .45, pct), every: R('Change every', 1, 20, 4, sec, 2), tint: R('Colour damage', 0, 1, .5, pct), old: R('From the past', 0, 1, .4, pct), on: C('On', WHERE) } },
   pulse: { name: 'Pulse', group: 'colour', tip: 'The picture burns into the dark and blows out into light, as slowly as breathing. It never flashes.', set: { breath: R('One breath', 4, 60, 12, sec, 2) } },
@@ -934,7 +950,9 @@ const SCENES = [
   scene('Paper people', { cutouts: 1, echoes: 1, masks: 1 }, { 'cutouts.behind': 2, 'cutouts.fill': 1, 'echoes.look': 3, 'echoes.apart': .5, 'masks.look': 3 }),
   scene('Ribbon street', { bodies: 1, vanish: .8 }, { 'bodies.look': 2, 'bodies.trail': 6 }),
   scene('Strangers', { swap: 1, echoes: .5, slow: .08 }, { 'echoes.apart': .6 }),
-  scene('Chalk street', { drawn: 1, stay: .8 }, { 'drawn.look': 2, 'drawn.thick': 1.6, 'stay.every': 3, 'stay.fade': 40 })
+  scene('Chalk street', { drawn: 1, stay: .8 }, { 'drawn.look': 2, 'drawn.thick': 1.6, 'stay.every': 3, 'stay.fade': 40 }),
+  scene('Lost signal', { mosh: .9 }, {}),
+  scene('Moshed strangers', { mosh: .8, swap: 1 }, { 'mosh.smear': 2.2, 'mosh.every': 9 })
 ];
 const HITS = [0, 8, 16, 32, 64, 128];
 const MASTER = { strength: R('Strength', 0, 2, 1, v => 'x ' + v.toFixed(1)), memory: R('Memory', 3, 30, 8, sec, 1.6), sense: R('Finds people', 0, 1, .55, pct), forget: R('Forgets what stands still', 8, 300, 45, sec, 2), by: C('Finds people by', ['Movement', 'Recognition', 'Both'], 2) };
@@ -967,7 +985,7 @@ addEventListener('pagehide', () => { try { localStorage.setItem(STORE, JSON.stri
 
 // ---- from the settings to what is on the picture: quick glide by hand, long morph between scenes
 const cur = {}; KEYS.forEach(k => cur[k] = 0); ALL.forEach(([, , id]) => cur[id] = S.set[id]); cur.bw = S.bw;
-let morph = null, clock = 0, crowded = 1; const QUICK = ['ripples', 'feedback', 'split', 'melt', 'trails', 'echoes', 'mirrors']; // the rest changes large areas, so it only swells slowly with the music
+let moshHits = 0, morph = null, clock = 0, crowded = 1; const QUICK = ['ripples', 'feedback', 'split', 'melt', 'mosh', 'trails', 'echoes', 'mirrors']; // the rest changes large areas, so it only swells slowly with the music
 const wanted = k => S.on[k] ? S.amt[k] : 0, ease = x => x * x * (3 - 2 * x);
 function morphTo(q, time, even) { morph = { from: { ...cur }, t: 0, time: Math.max(.6, time), even }; const bw = S.bw; Object.assign(S, load(q)); S.bw = bw; }
 function values(dt) {
@@ -992,7 +1010,8 @@ function values(dt) {
   v.swapped = v.swap > 0 ? partners(dt, v['swap.change'], v['swap.kind']) : null;
   v.how = source === 'street' ? 0 : SEES.mask ? S.by : 0; v.expects = source !== 'street' && S.by > 0 && !SEES.mask && SEES.eyes.shapes.state !== 'failed' ? 1 : 0;
   KEYS.forEach((k, i) => { const sway = S.party.on ? 1 + S.party.wander * .45 * Math.sin(clock / (7 + i * 1.7) + i * 2) : 1; v[k] = clamp(cur[k] * S.strength * sway * (FX[k].group === 'vision' ? 1 : many) * (FX[k].group === 'vision' ? 1 : QUICK.includes(k) ? 1 - mm(k) * .75 + mm(k) * 1.1 * h.quick : 1 - mm(k) * .6 + mm(k) * .85 * h.slow), 0, 1); if (v[k] < .002) v[k] = 0; });
-  if (m) { const q = part ? 0 : m * h.quick, z = push('feedback'); v['feedback.zoom'] = v['feedback.zoom'] * (1 + 2 * z) + .25 * z; v['split.apart'] *= 1 + 1.6 * push('split'); v['melt.pull'] *= 1 + 1.8 * push('melt'); v['mirrors.near'] *= 1 + .22 * push('mirrors'); v['drawn.thick'] *= 1 + 1.2 * push('drawn'); v['paths.wide'] = Math.min(1, v['paths.wide'] + .6 * q); v['squares.sure'] = Math.max(.2, v['squares.sure'] - .1 * q); if (h.hit) { v.kick = mm('ripples'); v.stamp = mm('stay') > 0 && v.stay > 0 && h.hits % 4 === 0; } }
+  if (m) { const q = part ? 0 : m * h.quick, z = push('feedback'); v['feedback.zoom'] = v['feedback.zoom'] * (1 + 2 * z) + .25 * z; v['split.apart'] *= 1 + 1.6 * push('split'); v['melt.pull'] *= 1 + 1.8 * push('melt'); v['mosh.smear'] *= 1 + 1.6 * push('mosh'); v['mirrors.near'] *= 1 + .22 * push('mirrors'); v['drawn.thick'] *= 1 + 1.2 * push('drawn'); v['paths.wide'] = Math.min(1, v['paths.wide'] + .6 * q); v['squares.sure'] = Math.max(.2, v['squares.sure'] - .1 * q); if (h.hit) { v.kick = mm('ripples'); v.stamp = mm('stay') > 0 && v.stay > 0 && h.hits % 4 === 0; } }
+  v.hears = S.music.on && HEARS.state.on ? 1 : 0; v.clean = false; if (v.hears && h.hit && ++moshHits >= (v['mosh.on'] === 2 ? 32 : 8)) { moshHits = 0; v.clean = true; } if (v.hears && silent > 20) v.hears = 0; // no music for a while: by time again
   MIDNIGHT.wild(v, S.midnight); return v;
 }
 

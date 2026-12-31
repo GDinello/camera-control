@@ -46,3 +46,7 @@ The source is in `src`: `node src/build.js` puts the parts into `index.html`.
 
 - **Second screen** opens a window with only the picture, for a projector. Its page finds the controls again after a reload.
 - **Phones** shows a QR code, and a second one that joins the Wi-Fi when its name and password are filled in (they stay in the browser). `phone.html` sends a phone's camera to the page over WebRTC, without sound; up to six phones, shown one at a time, in turn or side by side. [PeerJS](https://peerjs.com) and its public server help the two find each other. The code is random and "New code" ends the old one.
+
+## Datamosh
+
+The old picture stays and the measured movement pushes it around in blocks, by whole pixels, so it stays sharp. A clean picture returns block by block, by time or every 8 or 32 hits of the music.

@@ -15,6 +15,7 @@ const FX = {
   melt: { name: 'Melt', group: 'traces', tip: 'Whoever moves drags the picture along with them.', set: { pull: R('Pull', .3, 4, 1.6, v => 'x ' + v.toFixed(1)), heal: R('Heals in', .5, 40, 8, sec, 2) } },
   vanish: { name: 'Vanish', group: 'traces', tip: 'People disappear and only what they leave behind can be seen. Best together with Trails, Echoes or Stay.', set: { edge: R('Outline', 0, 1, 0, pct) } },
   split: { name: 'Colour delay', group: 'colour', tip: 'Red, green and blue come from different moments. What stands still stays normal.', set: { apart: R('Apart', .04, 2, .3, sec, 2) } },
+  mosh: { name: 'Datamosh', group: 'traces', tip: 'The picture stays, but the movement goes on: people push the old picture around in blocks, until a clean one comes back.', set: { smear: R('Smear', .5, 5, 1.8, v => 'x ' + v.toFixed(1)), leak: R('New picture leaks in', 0, 1, .3, pct), size: R('Blocks', 6, 80, 20, v => Math.round(v), 1.6), on: C('Clean picture', ['By time', 'Every 8 hits', 'Every 32 hits']), every: R('Clean every', 2, 120, 12, sec, 2) } },
   acid: { name: 'Acid', group: 'colour', tip: 'Light and dark turn into slowly flowing colours.', set: { colours: C('Colours', ['Rainbow', 'Heat', 'Poison', 'Burnt film']), bands: R('Bands', .6, 6, 1.6, v => v.toFixed(1)), flow: R('Flow', 0, 1, .3, pct), on: C('On', WHERE) } },
   blocks: { name: 'Blocks', group: 'colour', tip: 'Databender’s broken blocks, changing one by one.', set: { size: R('Size', 0, 1, .45, pct), every: R('Change every', 1, 20, 4, sec, 2), tint: R('Colour damage', 0, 1, .5, pct), old: R('From the past', 0, 1, .4, pct), on: C('On', WHERE) } },
   pulse: { name: 'Pulse', group: 'colour', tip: 'The picture burns into the dark and blows out into light, as slowly as breathing. It never flashes.', set: { breath: R('One breath', 4, 60, 12, sec, 2) } },
@@ -58,7 +59,9 @@ const SCENES = [
   scene('Paper people', { cutouts: 1, echoes: 1, masks: 1 }, { 'cutouts.behind': 2, 'cutouts.fill': 1, 'echoes.look': 3, 'echoes.apart': .5, 'masks.look': 3 }),
   scene('Ribbon street', { bodies: 1, vanish: .8 }, { 'bodies.look': 2, 'bodies.trail': 6 }),
   scene('Strangers', { swap: 1, echoes: .5, slow: .08 }, { 'echoes.apart': .6 }),
-  scene('Chalk street', { drawn: 1, stay: .8 }, { 'drawn.look': 2, 'drawn.thick': 1.6, 'stay.every': 3, 'stay.fade': 40 })
+  scene('Chalk street', { drawn: 1, stay: .8 }, { 'drawn.look': 2, 'drawn.thick': 1.6, 'stay.every': 3, 'stay.fade': 40 }),
+  scene('Lost signal', { mosh: .9 }, {}),
+  scene('Moshed strangers', { mosh: .8, swap: 1 }, { 'mosh.smear': 2.2, 'mosh.every': 9 })
 ];
 const HITS = [0, 8, 16, 32, 64, 128];
 const MASTER = { strength: R('Strength', 0, 2, 1, v => 'x ' + v.toFixed(1)), memory: R('Memory', 3, 30, 8, sec, 1.6), sense: R('Finds people', 0, 1, .55, pct), forget: R('Forgets what stands still', 8, 300, 45, sec, 2), by: C('Finds people by', ['Movement', 'Recognition', 'Both'], 2) };
@@ -91,7 +94,7 @@ addEventListener('pagehide', () => { try { localStorage.setItem(STORE, JSON.stri
 
 // ---- from the settings to what is on the picture: quick glide by hand, long morph between scenes
 const cur = {}; KEYS.forEach(k => cur[k] = 0); ALL.forEach(([, , id]) => cur[id] = S.set[id]); cur.bw = S.bw;
-let morph = null, clock = 0, crowded = 1; const QUICK = ['ripples', 'feedback', 'split', 'melt', 'trails', 'echoes', 'mirrors']; // the rest changes large areas, so it only swells slowly with the music
+let moshHits = 0, morph = null, clock = 0, crowded = 1; const QUICK = ['ripples', 'feedback', 'split', 'melt', 'mosh', 'trails', 'echoes', 'mirrors']; // the rest changes large areas, so it only swells slowly with the music
 const wanted = k => S.on[k] ? S.amt[k] : 0, ease = x => x * x * (3 - 2 * x);
 function morphTo(q, time, even) { morph = { from: { ...cur }, t: 0, time: Math.max(.6, time), even }; const bw = S.bw; Object.assign(S, load(q)); S.bw = bw; }
 function values(dt) {
@@ -116,7 +119,8 @@ function values(dt) {
   v.swapped = v.swap > 0 ? partners(dt, v['swap.change'], v['swap.kind']) : null;
   v.how = source === 'street' ? 0 : SEES.mask ? S.by : 0; v.expects = source !== 'street' && S.by > 0 && !SEES.mask && SEES.eyes.shapes.state !== 'failed' ? 1 : 0;
   KEYS.forEach((k, i) => { const sway = S.party.on ? 1 + S.party.wander * .45 * Math.sin(clock / (7 + i * 1.7) + i * 2) : 1; v[k] = clamp(cur[k] * S.strength * sway * (FX[k].group === 'vision' ? 1 : many) * (FX[k].group === 'vision' ? 1 : QUICK.includes(k) ? 1 - mm(k) * .75 + mm(k) * 1.1 * h.quick : 1 - mm(k) * .6 + mm(k) * .85 * h.slow), 0, 1); if (v[k] < .002) v[k] = 0; });
-  if (m) { const q = part ? 0 : m * h.quick, z = push('feedback'); v['feedback.zoom'] = v['feedback.zoom'] * (1 + 2 * z) + .25 * z; v['split.apart'] *= 1 + 1.6 * push('split'); v['melt.pull'] *= 1 + 1.8 * push('melt'); v['mirrors.near'] *= 1 + .22 * push('mirrors'); v['drawn.thick'] *= 1 + 1.2 * push('drawn'); v['paths.wide'] = Math.min(1, v['paths.wide'] + .6 * q); v['squares.sure'] = Math.max(.2, v['squares.sure'] - .1 * q); if (h.hit) { v.kick = mm('ripples'); v.stamp = mm('stay') > 0 && v.stay > 0 && h.hits % 4 === 0; } }
+  if (m) { const q = part ? 0 : m * h.quick, z = push('feedback'); v['feedback.zoom'] = v['feedback.zoom'] * (1 + 2 * z) + .25 * z; v['split.apart'] *= 1 + 1.6 * push('split'); v['melt.pull'] *= 1 + 1.8 * push('melt'); v['mosh.smear'] *= 1 + 1.6 * push('mosh'); v['mirrors.near'] *= 1 + .22 * push('mirrors'); v['drawn.thick'] *= 1 + 1.2 * push('drawn'); v['paths.wide'] = Math.min(1, v['paths.wide'] + .6 * q); v['squares.sure'] = Math.max(.2, v['squares.sure'] - .1 * q); if (h.hit) { v.kick = mm('ripples'); v.stamp = mm('stay') > 0 && v.stay > 0 && h.hits % 4 === 0; } }
+  v.hears = S.music.on && HEARS.state.on ? 1 : 0; v.clean = false; if (v.hears && h.hit && ++moshHits >= (v['mosh.on'] === 2 ? 32 : 8)) { moshHits = 0; v.clean = true; } if (v.hears && silent > 20) v.hears = 0; // no music for a while: by time again
   MIDNIGHT.wild(v, S.midnight); return v;
 }
 
