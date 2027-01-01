@@ -1,3 +1,4 @@
+@font-face{font-family:'DM Mono';font-weight:400 500;font-display:swap;src:url(fonts/dm-mono-500.woff2) format('woff2')}@font-face{font-family:'Instrument Sans';font-weight:400 600;font-display:swap;src:url(fonts/instrument-sans.woff2) format('woff2')}@font-face{font-family:Syne;font-weight:700 800;font-display:swap;src:url(fonts/syne.woff2) format('woff2')}
 :root{color-scheme:dark;--bg:#0d0d0e;--panel:#141415;--field:#1b1b1d;--line:#29292c;--line2:#3b3b40;--ink:#e8e6e1;--soft:#98958e;--hot:#ff7043;--bad:#ff9a85;--text:"Instrument Sans",system-ui,sans-serif;--title:Syne,"Instrument Sans",sans-serif;--num:"DM Mono",ui-monospace,monospace}
 *{box-sizing:border-box}[hidden]{display:none!important}html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 var(--text);display:grid;grid-template:auto 1fr/minmax(0,1fr);height:100dvh;overflow:hidden;-webkit-text-size-adjust:100%}
@@ -78,3 +79,5 @@ button.lab{background:none;border:0;padding:0;min-height:28px;text-align:left;wh
 @media(max-width:380px){.ctl.has{grid-template-columns:98px minmax(0,1fr) 54px 24px;gap:6px}}
 
 .lampchip{flex:none;width:22px;height:22px;border-radius:50%;border:1px solid #6c6963;background:#111}
+
+#asking{position:fixed;z-index:30;left:50%;top:52px;transform:translateX(-50%);display:flex;gap:12px;align-items:center;max-width:calc(100vw - 20px);background:#ff7043;color:#0c0c0d;padding:8px 10px 8px 14px;border-radius:5px;font-weight:600}#asking[hidden]{display:none}#asking button{background:#0c0c0d;color:#fff;border:0;flex:none}.asking [data-key]{outline:1px dashed var(--hot);outline-offset:1px;cursor:crosshair}.asking [data-key] *{pointer-events:none}.livetrack{display:flex;align-items:center;gap:10px;min-height:34px}.livetrack span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.livebars{display:flex;gap:4px;height:26px;align-items:flex-end}.livebars i{width:12px;height:100%;background:var(--ink);transform-origin:bottom}.livebars i:last-child{background:var(--hot)}

@@ -31,7 +31,7 @@ const OSC = (() => {
   // ---- the connection
   function open(byHand) { S.osc.on = 1; save(); clearTimeout(retry); if (ws) { const o = ws; ws = null; o.close(); } state = 'trying'; error = ''; let was = false; let s; try { s = ws = new WebSocket(DOOR); } catch (e) { ws = null; state = 'refused'; changed(); return; } s.binaryType = 'arraybuffer';
     s.onopen = () => { if (s !== ws) return; was = true; state = 'on'; sent.clear(); zoneIn.clear(); tellPorts(); changed(); };
-    s.onmessage = e => { if (s !== ws) return; if (typeof e.data === 'string') { try { const q = JSON.parse(e.data); if (q.kind === 'chaos-osc') { told = q; error = String(q.error || ''); changed(); } } catch (x) {} return; } try { unpack(new Uint8Array(e.data), message); } catch (x) {} };
+    s.onmessage = e => { if (s !== ws) return; if (typeof e.data === 'string') { try { const q = JSON.parse(e.data); if (q.link && q.kind !== 'chaos-osc') LINK.got(q); else if (q.kind === 'chaos-osc') { told = q; error = String(q.error || ''); changed(); } } catch (x) {} return; } try { unpack(new Uint8Array(e.data), message); } catch (x) {} };
     s.onclose = () => { if (s !== ws) return; ws = null; told = null; state = 'missing'; if (S.osc.on) retry = setTimeout(() => open(), 4000); if (byHand || was || open.was !== state) changed(); open.was = state; }; if (byHand) changed(); }
   function close() { S.osc.on = 0; save(); clearTimeout(retry); state = 'off'; told = null; const o = ws; ws = null; o?.close(); changed(); }
   const tellPorts = () => ws?.readyState === 1 && ws.send(JSON.stringify({ in: S.osc.in, host: S.osc.host, to: S.osc.to }));

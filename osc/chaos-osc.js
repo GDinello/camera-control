@@ -48,7 +48,7 @@ server.on('upgrade', (q, s) => {
   let got = Buffer.alloc(0); const gone = () => { if (pages.delete(page)) say('Chaos Camera has left.'); if (lamps.page === page) { clearTimeout(lamps.end); lamps.end = setTimeout(darken, 5000); } };
   s.on('data', d => { got = Buffer.concat([got, d]); for (;;) { if (got.length < 2) return; const kind = got[0] & 15; let n = got[1] & 127, at = 2; if (!(got[1] & 128) || n === 127 || !(got[0] & 128)) { s.destroy(); return; } if (n === 126) { if (got.length < 4) return; n = got.readUInt16BE(2); at = 4; } if (got.length < at + 4 + n) return; const mask = got.subarray(at, at + 4), b = Buffer.from(got.subarray(at + 4, at + 4 + n)); for (let i = 0; i < n; i++) b[i] ^= mask[i & 3]; got = got.subarray(at + 4 + n);
       if (kind === 8) { s.end(Buffer.from([136, 0])); return; } if (kind === 9) page.send(10, b); else if (kind === 2 && b[0] === 1) glow(b, page); else if (kind === 2) { if (!(to === listen && /^(127\.|localhost$)/.test(host))) out.send(b, to, host, () => {}); } else if (kind === 1) { try { const q = JSON.parse(b.toString()); if (q.lights) lights(q.lights, page); else asked(q); } catch (e) {} } } });
-  s.on('close', gone); s.on('error', gone);
+  s.on('end', () => s.destroy()); s.on('close', gone); s.on('error', gone);
 });
 server.on('error', e => { console.log(e.code === 'EADDRINUSE' ? 'The helper is already running in another window.' : e.message); process.exit(1); });
 server.listen(PORT, '127.0.0.1', () => { console.log('\nChaos Camera, helper for OSC and lights. Leave this window open; Ctrl C ends it.\nIn Chaos Camera: Modulation, OSC, Connect.\n' + (here().length ? 'Other devices in this network reach it at ' + here().join(' or ') + '.\n' : '')); hear(); });

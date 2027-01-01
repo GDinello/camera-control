@@ -7,12 +7,12 @@
 <meta name="description" content="An experimental instrument for live cameras: computer vision, image processing, masks and projection mapping in the browser.">
 <meta name="theme-color" content="#0d0d0e"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Chaos Camera"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="icon" href="icon.png?2"><link rel="apple-touch-icon" href="icon.png?2">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@500&family=Instrument+Sans:wght@400;500;600&family=Syne:wght@700;800&display=swap">
+<link rel="manifest" href="manifest.webmanifest">
 <style>/*STYLE*/</style>
 </head>
 <body>
-<header><h1 aria-label="Chaos Camera"><i aria-hidden="true">Chaos Camera</i><i aria-hidden="true">Chaos Camera</i><i aria-hidden="true">Chaos Camera</i></h1><span id="say" role="status"></span><span id="fps" title="Pictures per second, and the size of the composition"></span><button id="newer" hidden>New version: reload</button><button id="help" title="Short guide (H)" aria-label="Short guide"><span>Guide</span></button><div id="phonebox"><button id="phones" class="off" aria-expanded="false" aria-controls="phoneset"><canvas id="tinycode" width="29" height="29"></canvas>Phones<b id="phonecount"></b></button><div id="phoneset" hidden></div></div></header>
+<header><h1 aria-label="Chaos Camera"><i aria-hidden="true">Chaos Camera</i><i aria-hidden="true">Chaos Camera</i><i aria-hidden="true">Chaos Camera</i></h1><span id="say" role="status"></span><span id="fps" title="Pictures per second, and the size of the composition"></span><button id="newer" hidden>New version: reload</button><button id="install" hidden title="Installs Chaos Camera on this computer, to use it without the internet">Install</button><button id="help" title="Short guide (H)" aria-label="Short guide"><span>Guide</span></button><div id="phonebox"><button id="phones" class="off" aria-expanded="false" aria-controls="phoneset"><canvas id="tinycode" width="29" height="29"></canvas>Phones<b id="phonecount"></b></button><div id="phoneset" hidden></div></div></header>
+<div id="asking" role="status" hidden><span></span><button class="small">Cancel</button></div>
 <main>
 <div id="left">
 <div id="stage"><canvas id="view" aria-label="The picture"></canvas><canvas id="edit"></canvas><div id="stagecodes" class="codes" hidden><div hidden><canvas></canvas><span></span></div><div><canvas></canvas><span></span></div></div>
