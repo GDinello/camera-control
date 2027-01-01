@@ -6,15 +6,15 @@ It opens without any effect. Nothing is recorded until you record it.
 
 ## Signal path
 
-Inputs → mixer → effects and readings → grade → masks → mapping → output window
+Inputs → mixer → effects and computer vision → grade → masks → mapping → output window
 
 **Input.** Cameras, phones, films, images, another window, and a test signal. Each input has its own crop, rotation and mirroring. The mixer shows one input, a sequence, a grid, interleaved strips or layers; input B serves as a second picture for masks, displacement and isolation.
 
-**Readings.** What the machine measures, drawn as material: detection with 80 categories, pose, hands, face mesh, expression masks, contours, motion vectors, feature tracking, presence, trajectories, relations, inspection, readout. With "Picture under the readings" at 0 they stand alone on black. Recognition works with shapes and categories and never identifies anybody. Each model is loaded the first time it is used.
+**Computer vision.** What the machine measures, drawn as material: detection with 80 categories, pose, hands, face mesh, expression masks, contours, motion vectors, feature tracking, presence, trajectories, relations, inspection, readout. With "Picture under the readings" at 0 they stand alone on black. Recognition works with shapes and categories and never identifies anybody. Each model is loaded the first time it is used.
 
 **Effects.** Time (delay, slit scan, channel delay, echo), trace (hold, trails, feedback, melt, datamosh), material (relief, pixel sort, reaction, flow lines, displace, macroblocks) and figure (absence, isolate, exchange, fragment, recall).
 
-**Masks.** Up to twelve layers: smoke, clouds, cells, static, bands, liquid, gradients, a loaded image or film, a drawing, the figures, brightness, movement, presence, reaction. A mask limits the composition, only the effects, reveals input B, or lies over the projection. Layers multiply, add, subtract or take the difference. Drawing tools: polygon, freehand, rectangle, ellipse, line, brush, eraser, and point editing.
+**Masks.** Up to twelve layers: smoke, clouds, cells, static, bands, liquid, gradients, a loaded image or film, a drawing, the figures, brightness, movement, presence, reaction. A mask limits the composition, only the effects, reveals input B, or lies over the projection. Noise starts as a **frame** around the picture; the Placement menu moves it inwards, to the centre, to one side, into the corners or over the whole picture. A layer adds to the ones above it, cuts them away, or shows the difference, always only where it lies itself; a fourth choice keeps only the overlap. Drawing tools: polygon, freehand, rectangle, ellipse, line, brush, eraser, and point editing.
 
 **Grade.** Exposure, brightness, contrast, gamma, levels, saturation, hue, temperature, tint, invert, false colour, threshold, sharpen, blur, glow, chromatic aberration, vignette, grain.
 
@@ -34,13 +34,13 @@ Inputs → mixer → effects and readings → grade → masks → mapping → ou
 
 **In front of an audience.** Hold keeps the second window and full screen still while the next look is prepared. Black fades them out and in. Lock, in Mapping, protects the surfaces from being moved. The browser asks before the page is closed while the second window or a recording is running.
 
-**Modulation.** Time, sound from the microphone, what the camera sees, or a MIDI controller can move any setting. **Zones** are areas drawn on the picture that react to figures or movement: they move settings, call up states and play notes. **MIDI out** sends zones as notes and any signal as a controller, for example to Ableton Live.
+**Modulation.** Time, sound from the microphone, what the camera sees, or a MIDI controller can move any setting. **Zones** are areas drawn on the picture that react to figures or movement: they move settings, call up states and play notes. **MIDI out** sends zones as notes and any signal as a controller, for example to Ableton Live. **OSC** works in both directions, see below.
 
 **Studies.** 25 studies as starting points, your own states, automatic morphing between them, and triggers that call up a state when something is seen. A project file holds everything except the films and images themselves and recorded figures; on another computer the project asks for the files. In the same browser films, images and the whole setup come back after a reload.
 
 ## Keys
 
-K black, P hold, F full screen, S still, R record, C clear all, X chance, B readings alone, 1 to 9 own states, H short guide, Ctrl or Cmd Z undo, with Shift redo.
+K black, P hold, F full screen, S still, R record, C clear all, X chance, B computer vision alone, 1 to 9 own states, H short guide, Ctrl or Cmd Z undo, with Shift redo.
 
 ## Notes
 
@@ -59,3 +59,24 @@ The version made for New Year's Eve 2026, with its party mode, is commit `2e3779
 ## Made with
 
 [MediaPipe](https://github.com/google-ai-edge/mediapipe) and its models by Google, Apache License 2.0 (see `vision/LICENSE`), [PeerJS](https://github.com/peers/peerjs), MIT (see `phones`), and qrcode-generator by Kazuhiko Arase, MIT.
+
+## OSC
+
+A web page cannot send or receive OSC by itself, because OSC travels over UDP. `osc/chaos-osc.js` is a small helper that passes it on. It has to run on the computer that shows Chaos Camera, and needs only Node.js:
+
+```
+node chaos-osc.js
+```
+
+Then press Connect under Modulation, OSC, and allow access to this device if the browser asks. The helper listens on UDP port 9000 and sends to 127.0.0.1:9001; both can be changed in the app. Other devices in the same network can send to the computer's address. Only Chaos Camera's own page may connect to the helper. Use Chrome on a computer; Safari and phones may refuse the connection.
+
+| Address | Values |
+| --- | --- |
+| `/chaos/set/<setting>` such as `/chaos/set/echo` or `/chaos/set/echo/copies` | 0 to 1 over the range of the slider; the number of the choice for named choices; `#rrggbb` for colours |
+| `/chaos/study`, `/chaos/state` | number from 1, or name; then seconds of transition |
+| `/chaos/mask/<n>/on`, `opacity`, `level`, `reach`, `placement`, `speed`, … | 0 to 1; placement 0 to 7: whole picture, frame, centre, top, bottom, left, right, corners |
+| `/chaos/surface/<n>/on`, `/chaos/hold`, `/chaos/black`, `/chaos/automatic` | 0 or 1 |
+| `/chaos/a`, `/chaos/b` | number of the input |
+| `/chaos/clear`, `/chaos/chance`, `/chaos/undo`, `/chaos/redo`, `/chaos/still` | none, or 1 |
+
+Any other address can move a setting: choose the signal "OSC control" in a connection and press Learn. Sent: `/chaos/movement`, `/chaos/brightness`, `/chaos/zone/<n>`, `/chaos/zone/<n>/in`, and with "People too" `/chaos/people`, `/chaos/area`, `/chaos/figure` (across, down, size). Any signal can also be sent to an address of its own, as the target "OSC out: value".
