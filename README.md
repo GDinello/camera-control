@@ -32,6 +32,8 @@ Inputs → mixer → effects and computer vision → grade → masks → mapping
 
 **Mapping.** Up to sixteen surfaces (rectangle, ellipse, polygon, triangle) with four corners in true perspective or a mesh up to 8 × 8, their own part of the picture or a single input shown directly, blending, colour, and soft edges with an adjustable curve for overlapping projectors. Handles move by mouse or, pixel by pixel, with the arrow keys. A test card helps to align them. "Second window" opens the output for a projector.
 
+**Generative.** Patterns made without a camera: twenty generators (Binary, Square wave, Register, Barcode, Halftone, Signals, Smoke, Contours, Cells, Liquid, Currents, Gradient, Grid, Stripes, Moiré, Tiles, Corridor, Ridges, Automaton, Glyphs), up to three in layers, with own colours, warp, feedback and five forms of wave. Brightness, figures or movement of a chosen input, or the sound, can shape them. A pattern can be an input of the mixer, lie on a surface of the mapping or be a mask. Up to eight patterns are kept with the project.
+
 **Light lines.** Lines drawn point by point along real edges (a door frame, a shelf), straight or curved, open or closed. Light stays steady, runs along, fills them up, marches in dashes, breathes or sparks. It is set off by time, hits of the sound, somebody in a zone, a MIDI note or OSC, at most three times a second. Lines and surfaces share one list of sixteen.
 
 **In front of an audience.** Hold keeps the second window and full screen still while the next look is prepared. Black fades them out and in. Lock, in Mapping, protects the surfaces from being moved. The browser asks before the page is closed while the second window or a recording is running.
@@ -79,6 +81,7 @@ Then press Connect under Modulation, OSC, and allow access to this device if the
 | `/chaos/set/<setting>` such as `/chaos/set/echo` or `/chaos/set/echo/copies` | 0 to 1 over the range of the slider; the number of the choice for named choices; `#rrggbb` for colours |
 | `/chaos/study`, `/chaos/state` | number from 1, or name; then seconds of transition |
 | `/chaos/mask/<n>/on`, `opacity`, `level`, `reach`, `placement`, `speed`, … | 0 to 1; placement 0 to 7: whole picture, frame, centre, top, bottom, left, right, corners |
+| `/chaos/pattern/<n>/<layer>/number`, `first`, `second`, `warp`, `speed`, `shaped`, `opacity` | 0 to 1; `generator` takes 0 to 19 |
 | `/chaos/line/<n>` | sets off the n-th light line, when it is set to OSC |
 | `/chaos/surface/<n>/on`, `/chaos/hold`, `/chaos/black`, `/chaos/automatic` | 0 or 1 |
 | `/chaos/a`, `/chaos/b` | number of the input |

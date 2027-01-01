@@ -50,7 +50,7 @@ const MODULES = {
   key: { group: 'grade', name: 'Threshold', note: 'Reduces the picture to black and white at one level.', set: { level: R('Level', 0, 1, .45), soft: R('Softness', 0, .5, .04), raster: C('Raster', ['None', 'Ordered', 'Diffuse']) } },
   lens: { group: 'grade', name: 'Definition', fixed: true, set: { sharpen: R('Sharpen', 0, 2, 0), blur: R('Blur', 0, 1, 0), glow: R('Glow', 0, 1, 0), glowfrom: R('Glow from', 0, 1, .6), aberration: R('Chromatic aberration', 0, 1, 0), vignette: R('Vignette', 0, 1, 0), grain: R('Grain', 0, 1, 0) } }
 };
-const GROUPS = { time: 'Time', trace: 'Trace', material: 'Material', figure: 'Figure', vision: 'Computer vision', grade: 'Grade' };
+const GROUPS = { time: 'Time', trace: 'Trace', material: 'Material', figure: 'Figure', vision: 'Computer vision', grade: 'Grade', gen: 'Generative' };
 // the effects that form a chain: their order can be changed ('.place') and some can be kept to a part of the picture ('.within')
 const CHAIN = ['frag', 'feed', 'displace', 'relief', 'sort', 'react', 'lines', 'blocks'], WITHIN = ['feed', 'displace', 'relief', 'react', 'lines'];
 CHAIN.forEach((k, i) => { if (WITHIN.includes(k)) MODULES[k].set.within = C('Within', ['Everywhere', 'Figures', 'Surroundings', 'Movement', 'Bright parts', 'Dark parts']); MODULES[k].set.place = { ...R('Place', 0, 7, i, whole), hidden: true }; });
@@ -61,7 +61,7 @@ const LOOK = Object.keys(PARAM); // what a saved state holds: effects, readings 
 const KEPT = 'chaos-camera-2', uid = () => Math.random().toString(36).slice(2, 9);
 const START = () => ({ version: 1, set: Object.fromEntries(LOOK.map(k => [k, PARAM[k].def])), last: {},
   comp: { shape: 0, quality: SMALL ? 0 : 1, auto: 1, light: 1, figures: 0, memory: 8, smooth: .15, flash: 1, mirror: 0 },
-  mix: { a: '', layout: 0, cut: 0, every: 12, fade: .8, count: 6, run: .1, dir: 0, op: 0, b: '', takeover: 1 }, inputs: [], masks: [], maskOn: 1,
+  mix: { a: '', layout: 0, cut: 0, every: 12, fade: .8, count: 6, run: .1, dir: 0, op: 0, b: '', takeover: 1 }, inputs: [], patterns: [], masks: [], maskOn: 1,
   out: { on: 0, lock: 0, shape: 0, card: 0, code: 0 }, surfaces: [], zones: [], midi: { out: '', channel: 1 }, osc: { on: 0, in: 9000, host: '127.0.0.1', to: 9001, send: 1 }, mods: [], states: [], rules: [], ruleOn: 0,
   seq: { on: 0, from: 0, order: 1, every: 30, morph: 12, limit: 1, vision: 0, hit: 0 }, sound: { on: 0, mic: '', sense: .5, gate: .25, smooth: .35 }, rate: 0 });
 let S = START();
@@ -70,7 +70,7 @@ const clampP = (k, v) => { const p = PARAM[k]; if (!p) return v; if (p.colour) r
 function adopt(q) {
   const s = START(); if (!q || typeof q !== 'object') return s; const fill = (to, from) => { for (const k in to) if (from && typeof from[k] === typeof to[k] && from[k] === from[k]) to[k] = from[k]; };
   for (const k of LOOK) if (q.set && k in q.set) s.set[k] = clampP(k, q.set[k]); for (const k of ['comp', 'mix', 'out', 'seq', 'sound', 'midi', 'osc']) fill(s[k], q[k]); fill(s, { maskOn: q.maskOn, ruleOn: q.ruleOn });
-  for (const k of ['inputs', 'masks', 'surfaces', 'zones', 'mods', 'states', 'rules']) if (Array.isArray(q[k])) s[k] = q[k].filter(o => o && typeof o === 'object').slice(0, 48); s.seq.on = 0; s.sound.on = 0;
+  for (const k of ['inputs', 'patterns', 'masks', 'surfaces', 'zones', 'mods', 'states', 'rules']) if (Array.isArray(q[k])) s[k] = q[k].filter(o => o && typeof o === 'object').slice(0, 48); s.seq.on = 0; s.sound.on = 0;
   s.states = s.states.filter(o => o.set).map(o => ({ id: o.id || uid(), name: String(o.name || 'State').slice(0, 40), thumb: /^data:image\//.test(o.thumb) ? o.thumb : '', set: Object.fromEntries(Object.entries(o.set).filter(([k]) => PARAM[k]).map(([k, v]) => [k, clampP(k, v)])) })); return s;
 }
 let saving = 0; const save = () => { clearTimeout(saving); saving = setTimeout(() => { try { localStorage.setItem(KEPT, JSON.stringify(project(true))); } catch (e) { try { localStorage.setItem(KEPT, JSON.stringify(project(false))); } catch (e) {} } }, 400); };

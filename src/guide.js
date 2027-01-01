@@ -1,7 +1,7 @@
 // The short guide: the way of the picture through the instrument, three ways to begin, and what each panel is for.
 const GUIDE = (() => {
   const d = document.createElement('dialog'); d.id = 'guide'; d.setAttribute('aria-labelledby', 'guidehead'); let made = false; const close = () => d.close(), to = (tab, then) => () => { close(); UI.go(tab); then?.(); };
-  const PATH = [['input', 'Input', 'Cameras, phones, films'], ['vision', 'Computer vision', 'What the machine sees'], ['effects', 'Effects', 'Time, traces, material, figure'], ['mask', 'Masks', 'Where it applies'], ['grade', 'Grade', 'Light, colour, lens'], ['map', 'Mapping', 'Onto real surfaces']];
+  const PATH = [['input', 'Input', 'Cameras, phones, films'], ['gen', 'Generative', 'Patterns without a camera'], ['vision', 'Computer vision', 'What the machine sees'], ['effects', 'Effects', 'Time, traces, material, figure'], ['mask', 'Masks', 'Where it applies'], ['grade', 'Grade', 'Light, colour, lens'], ['map', 'Mapping', 'Onto real surfaces']];
   const START = [
     ['Look', 'Open a camera. Then go through the studies. Each one is a starting point whose settings you can change.', 'Open the studies', 'sequence'],
     ['Combine', 'Open a second camera, or open the card of the first and duplicate it one second later. Then choose Grid, Strips or Layers as the arrangement.', 'Open the inputs', 'input'],
@@ -13,6 +13,7 @@ const GUIDE = (() => {
     ['Several cameras', 'With the arrangement One at a time, the machine can choose: the most people, the nearest person, who faces the camera, or a raised hand.'],
     ['Posture memory', 'In Effects, under Figure. An earlier picture with the same posture takes a person’s place. Add Absence to see only the past.'],
     ['Order and limits', 'Several effects at once form a chain. At the end of Effects you can change its order. Under the plus of an effect, “Within” limits it to figures, surroundings or movement.'],
+    ['Generative', 'Twenty generators make patterns, up to three in layers. “Shaped by” lets brightness, figures, movement or sound decide where the marks are. “Goes to” turns a pattern into an input, a surface or a mask.'],
     ['Light lines', 'In Mapping, + Light line lets you click along a real edge, such as a door frame. Light then moves along it, set off by time, sound, somebody in a zone, MIDI or OSC.'],
     ['In front of an audience', 'Hold keeps the second window and full screen still while you prepare the next look. Black fades them out and in. In Mapping, Lock protects the surfaces from a wrong touch.'],
     ['Undo', 'The two arrows under the picture step through your looks. A double press on a slider sets it back.'],
