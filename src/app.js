@@ -29,8 +29,9 @@ function partners(v) { // who wears whom; pairs stay together until their time i
   dressed.n = n; for (const [id, w] of worn) if (now - w.seen > 5) worn.delete(id); return dressed;
 }
 const wants = k => S.set[k] > .004 || V[k] > .002, recallSheet = document.createElement('canvas');
-const figureUsers = () => ['echo', 'hold', 'trails', 'absent', 'isolate', 'exchange', 'frag', 'recall', 'contour', 'heat'].some(wants) || wants('relief') && V['relief.from'] === 1 || wants('sort') && V['sort.where'] > 0 || wants('blocks') && V['blocks.on'] > 0 || wants('react') && V['react.from'] === 0 || wants('track') && V['track.where'] === 1 || wants('feed') && V['feed.look'] === 3 || WITHIN.some(k => wants(k) && (V[k + '.within'] === 1 || V[k + '.within'] === 2)) || S.maskOn && S.masks.some(m => m.on && (m.kind === 10 || m.kind === 13 || m.kind === 14));
+const figureUsers = () => ['echo', 'transfer', 'hold', 'trails', 'absent', 'isolate', 'exchange', 'frag', 'recall', 'contour', 'heat'].some(wants) || wants('relief') && V['relief.from'] === 1 || wants('sort') && V['sort.where'] > 0 || wants('blocks') && V['blocks.on'] > 0 || wants('react') && V['react.from'] === 0 || wants('track') && V['track.where'] === 1 || wants('feed') && V['feed.look'] === 3 || WITHIN.some(k => wants(k) && (V[k + '.within'] === 1 || V[k + '.within'] === 2)) || S.maskOn && S.masks.some(m => m.on && (m.kind === 10 || m.kind === 13 || m.kind === 14));
 
+let brought = false;
 function step(dt) {
   clock += dt; stepDt = dt; const [W, H] = COMP.size, heard = HEARS.hear(dt, clock, S.sound.on, { gate: S.sound.gate, sense: S.sound.sense, smooth: S.sound.smooth, follow: 1, mode: 0 });
   CONTROL.tick(dt); SEQ.tick(dt); CONTROL.rules(dt); runMorph(dt); glide(dt);
@@ -38,6 +39,8 @@ function step(dt) {
   const sensed = wants('readout') || S.zones.some(z => !z.by) || CONTROL.wants('people'), need = { shapes: S.comp.figures !== 1 && (figureUsers() || sensed), things: ['boxes', 'links', 'crops', 'readout', 'exchange', 'frag', 'absent'].some(wants) || wants('paths') && V['paths.from'] !== 3 || sensed, bodies: wants('pose') || wants('creature') || wants('paths') && V['paths.from'] === 3, hands: wants('hands') || CONTROL.wants('hands'), faces: wants('creature') || wants('mesh'), mesh: wants('mesh'), odd: V['creature.odd'] };
   const night = known || !got.any ? null : NIGHT.see(src, W, H, got.fresh ? dt : 0, S.comp.light);
   if (got.fresh || known) SEES.look(src, W, H, dt, clock, need, known, say); if (SEES.mask?.fresh) { engine.setShapes(SEES.mask); SEES.mask.fresh = false; }
+  const bring = wants('transfer'); if (bring && !brought) { if (!INPUTS.hasB) { const q = INPUTS.list().find(o => !INPUTS.visible.includes(o.id)); if (q) { S.mix.b = q.id; save(); UI.all(); } else say('Transfer needs a second input as B.', 1); } engine.noGuest(); } brought = bring;
+  { const g = SEES.guests(INPUTS.B, W, H, clock, bring && INPUTS.hasB, say); if (g) engine.setGuest(g, g.pic); else if (bring && !INPUTS.hasB) engine.noGuest(); }
   const own = known && figureUsers(); if (own) engine.setShapes(INPUTS.outline()); const how = own ? 1 : known || !SEES.mask ? 0 : [1, 0, 2][S.comp.figures], expects = !known && need.shapes && !SEES.mask && SEES.eyes.shapes.state !== 'failed';
   if (how > .5 && !own) { if (got.fresh || !help) help = roomHelp(src, W, H, dt, SEES.mask, SEES.things.filter(q => q.kind === 'person' && q.a > .3)); else help = { ...help, move: null, lost: false }; } else help = null;
   SENSE.tick(dt, engine.grid); if (wants('track')) TRACK.tick(dt, V['track.many'], V['track.where'] === 1, V['track.trail']); else TRACK.clear(); around(dt); ZONES.tick(dt);

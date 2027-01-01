@@ -9,7 +9,7 @@ const GUIDE = (() => {
   const MORE = [
     ['Modulation', 'Connects sound, movement, hands, zones or a MIDI controller to any setting. Zones are areas of the picture that react to people.'],
     ['Sequence', 'Morphs by itself between studies or your own states. Triggers call up a state when something is seen. Save the whole setup here as a project file.'],
-    ['A and B', 'A is the picture you work on. B is a second input held ready: for masks, for the surroundings in Isolate, for Displace.'],
+    ['A and B', 'A is the picture you work on. B is a second input held ready: Transfer puts its people into the room of A, and masks, Isolate and Displace can use it too.'],
     ['Order and limits', 'Several effects at once form a chain. At the end of Effects you can change its order. Under the plus of an effect, “Within” limits it to figures, surroundings or movement.'],
     ['Undo', 'The two arrows under the picture step through your looks. A double press on a slider sets it back.'],
     ['People', 'Everything is computed on this device. The machine finds people, it does not identify them. Recall and recordings keep pictures of them: tell the people you film.']];

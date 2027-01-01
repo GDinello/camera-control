@@ -116,6 +116,11 @@ void main(){vec4 c=texture(over,vec2(uv.x,uv.y));o=vec4(c.rgb,c.a)*much;}`,
 void main(){vec3 z=vec3(0.);vec2 r=vec2(textureSize(pic,0));float l=max(0.,log2(max(r.x,r.y)/16.)-.5);for(int y=0;y<12;y++)for(int x=0;x<12;x++)z+=textureLod(pic,(vec2(x,y)+.5)/12.,l).rgb;float a=lum(z/144.),b=texture(prev,vec2(.5)).r;o=vec4(min(clamp(a,b-most,b+most),a*1.8+.003),a,0.,1.);}`,
 
   // ---- written for this version
+  // figures of input B in this room: what one camera sees, standing where another one looks
+  guest: `uniform sampler2D cam,mask,film,shape;uniform float much,look,layer,size,absent,part;uniform vec2 at;
+void main(){vec2 q=vec2((uv.x-.5-at.x)/size+.5,(uv.y+at.y)/size);vec4 m=texture(mask,uv);float in_=step(0.,q.x)*step(q.x,1.)*step(0.,q.y)*step(q.y,1.),g=smoothstep(.38,.7,texture(shape,vec2(q.x,1.-q.y)).r)*in_;
+if(layer>.5)g*=1.-smoothstep(.3,.7,m.r)*(1.-absent);if(part>.5){float k=g*much*(1.-absent);o=vec4(max(m.r,k),m.g,max(m.b,k),m.a);return;}
+vec3 c=texture(cam,uv).rgb,f=texture(film,clamp(q,0.,1.)).rgb;if(look>.5&&look<1.5)f=vec3(lum(f));else if(look>1.5&&look<2.5)f=vec3(.94);else if(look>2.5&&look<3.5)f=vec3(.02);else if(look>3.5)f=mix(c,f,.45);o=vec4(mix(c,f,g*much),1.);}`,
   copy: `uniform sampler2D pic;void main(){o=vec4(texture(pic,uv).rgb,1.);}`,
   now: GLSL_PAST + `
 uniform sampler2D small,flow;uniform float d1,d2,w,slices,axis,bands,flip,split,aspect,t;
