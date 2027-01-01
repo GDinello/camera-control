@@ -22,7 +22,7 @@ Inputs → mixer → effects and readings → grade → masks → mapping → ou
 
 **Two places.** Transfer puts the people seen by a second camera into the room of the first, in front of or behind the people there. With Absence, the room is emptied for them.
 
-**Posture memory.** Keeps a cut-out of every new posture and, when somebody takes a similar one, puts the earlier picture in their place, whoever it was and whichever camera saw it. It compares joints, never faces. Off until you turn it on; the cut-outs stay in the page's memory and are gone when it closes.
+**Posture memory.** Keeps a cut-out of every new posture and, when somebody takes a similar one, puts the earlier picture in their place, whoever it was and whichever camera saw it. It compares joints, never faces. Composed of three, a body gets its head, trunk and legs from three different people. Off until you turn it on; the cut-outs stay in the page's memory and are gone when it closes.
 
 **The machine chooses the camera.** In the Sequence arrangement, the picture can go to the input with the most movement, the most people, the nearest person, whoever faces the camera, or a raised hand.
 
