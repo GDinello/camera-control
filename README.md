@@ -26,17 +26,18 @@ Inputs → mixer → effects and readings → grade → masks → mapping → ou
 
 **Modulation.** Time, sound from the microphone, what the camera sees, or a MIDI controller can move any setting. **Zones** are areas drawn on the picture that react to figures or movement: they move settings, call up states and play notes. **MIDI out** sends zones as notes and any signal as a controller, for example to Ableton Live.
 
-**Sequence.** 25 studies as starting points, your own states, automatic morphing between them, and triggers that call up a state when something is seen. A project file holds everything except films and images of inputs, and recorded figures.
+**Sequence.** 25 studies as starting points, your own states, automatic morphing between them, and triggers that call up a state when something is seen. A project file holds everything except the films and images themselves and recorded figures; on another computer the project asks for the files. In the same browser films, images and the whole setup come back after a reload.
 
 ## Keys
 
-F full screen, S still, R record, C clear all, X chance, B readings alone, 1 to 9 own states, Ctrl or Cmd Z undo, with Shift redo.
+F full screen, S still, R record, C clear all, X chance, B readings alone, 1 to 9 own states, H short guide, Ctrl or Cmd Z undo, with Shift redo.
 
 ## Notes
 
 - **Flash limiter** (Input, Composition) keeps the brightness of the whole picture from jumping. It is on at the start. Small areas can still flicker, and light that is switched off on purpose in the mapping is not limited.
 - **Phones** scan the code in the top right corner and send their camera over WebRTC, without sound, up to six at once and in the same network. The public [PeerJS](https://peerjs.com) service helps them find the page. If a direct connection is impossible there is no relay.
 - **Recall** and recordings hold pictures of people. Recall is off until it is switched on and is forgotten when the page closes. Tell the people you film.
+- A camera that is unplugged comes back by itself when it is connected again.
 - Cameras need an https address or localhost. WebGL 2 is required. Chrome and Edge offer the most: MIDI, window capture and several cameras.
 
 ## Building

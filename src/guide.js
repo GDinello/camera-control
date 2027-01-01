@@ -1,0 +1,18 @@
+// The short guide: the way of the picture through the instrument, three ways to begin, and what each panel is for.
+const GUIDE = (() => {
+  const d = document.createElement('dialog'); d.id = 'guide'; d.setAttribute('aria-labelledby', 'guidehead'); let made = false; const close = () => d.close(), to = (tab, then) => () => { close(); UI.go(tab); then?.(); };
+  const PATH = [['input', 'Input', 'Cameras, phones, films'], ['vision', 'Readings', 'What the machine sees'], ['effects', 'Effects', 'Time, traces, material, figure'], ['mask', 'Masks', 'Where it applies'], ['grade', 'Grade', 'Light, colour, lens'], ['map', 'Mapping', 'Onto real surfaces']];
+  const START = [
+    ['Look', 'Open a camera. In Sequence, go through the studies. Each one is a starting point whose settings you can change.', 'Open the studies', 'sequence'],
+    ['Combine', 'Open a second camera, or open the card of the first and duplicate it one second later. Then choose Grid, Strips or Layers as the arrangement.', 'Open the inputs', 'input'],
+    ['Project', 'Start the mapping and drag the corners of the surface onto a wall or an object. Send it out with Second window.', 'Open the mapping', 'map']];
+  const MORE = [
+    ['Modulation', 'Connects sound, movement, hands, zones or a MIDI controller to any setting. Zones are areas of the picture that react to people.'],
+    ['Sequence', 'Morphs by itself between studies or your own states. Triggers call up a state when something is seen. Save the whole setup here as a project file.'],
+    ['A and B', 'A is the picture you work on. B is a second input held ready: for masks, for the surroundings in Isolate, for Displace.'],
+    ['Order and limits', 'Several effects at once form a chain. At the end of Effects you can change its order. Under the plus of an effect, “Within” limits it to figures, surroundings or movement.'],
+    ['Undo', 'The two arrows under the picture step through your looks. A double press on a slider sets it back.'],
+    ['People', 'Everything is computed on this device. The machine finds people, it does not identify them. Recall and recordings keep pictures of them: tell the people you film.']];
+  function open() { const h = UI.h; if (!made) { made = true; d.append(h('div', { class: 'gtop' }, h('h2', { id: 'guidehead' }, 'Short guide'), h('button', { class: 'icon', 'aria-label': 'Close', onclick: close }, '×')), h('p', {}, 'The picture passes through the panels from left to right. What comes later works on what came before.'), h('div', { class: 'path' }, PATH.map(([k, n, t]) => h('button', { onclick: to(k) }, h('b', {}, n), h('span', {}, t)))), h('h3', {}, 'Three ways to begin'), h('div', { class: 'begin' }, START.map(([n, t, b, k]) => h('div', {}, h('b', {}, n), h('p', {}, t), h('button', { class: 'small', onclick: to(k) }, b)))), h('h3', {}, 'Good to know'), h('dl', {}, MORE.map(([n, t]) => [h('dt', {}, n), h('dd', {}, t)])), h('p', { class: 'keys2' }, 'Keys: F full screen, S still, R record, C clear, X chance, B readings alone, 1 to 9 own states, H this guide.')); document.body.append(d); d.addEventListener('click', e => { if (e.target === d) close(); }); } if (!d.open) d.showModal(); d.scrollTop = 0; }
+  return { open, close, get on() { return d.open; } };
+})();

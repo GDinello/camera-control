@@ -32,8 +32,8 @@ const SEQ = (() => {
   const STUDIES = [
     st('Chronophotography', { echo: .9, 'echo.copies': 7, 'echo.apart': .35, 'echo.look': 0, 'colour.saturation': .25, 'light.contrast': .15 }),
     st('Observation', { boxes: 1, 'boxes.look': 1, 'boxes.colour': 1, links: .8, 'links.look': 1, readout: 1, 'colour.saturation': 0, 'look.base': .7 }),
-    st('Absence', { absent: 1, trails: .9, 'trails.length': 14, 'trails.look': 0 }),
-    st('Slit', { slit: .8, 'slit.axis': 0, channel: .4, 'channel.apart': .1 }),
+    st('Absence', { absent: 1, lines: .9, 'lines.under': 1 }),
+    st('Slit', { slit: 1, 'slit.axis': 1 }),
     st('Terrain', { relief: 1, 'relief.lines': 84, 'relief.height': .17, 'relief.ink': 0 }),
     st('Kinesphere', { pose: 1, 'pose.look': 2, 'pose.trail': 5, 'pose.colour': 1, 'look.base': 0 }),
     st('Isobars', { contour: 1, 'contour.many': 12, 'contour.run': .15, 'look.base': .25, 'colour.saturation': 0 }),
@@ -42,7 +42,7 @@ const SEQ = (() => {
     st('Growth', { react: 1, 'react.kind': 0, 'react.look': 0, 'colour.saturation': .2, 'light.contrast': .1 }),
     st('Current', { lines: 1, 'lines.ink': 0, 'lines.under': .18, 'lines.length': 1.3, 'colour.saturation': .3 }),
     st('Ordered', { sort: 1, 'sort.axis': 0, 'sort.level': .32, 'sort.hold': 4 }),
-    st('Presence', { heat: 1, 'heat.memory': 120, 'look.base': .5, 'colour.saturation': 0 }),
+    st('Presence', { heat: 1, 'heat.memory': 120, 'look.base': .3, 'colour.saturation': 0 }),
     st('Constellation', { track: 1, 'track.many': 220, 'track.link': .6, 'track.trail': 1.2, 'look.base': .12 }),
     st('Exchange', { exchange: 1, echo: .5, 'echo.apart': .6 }),
     st('Partition', { frag: 1, 'frag.kind': 0, 'frag.depth': .45, channel: .5, 'channel.apart': .15 }),
@@ -50,11 +50,11 @@ const SEQ = (() => {
     st('Cyanotype', { palette: 1, 'palette.map': 4, isolate: .8, 'isolate.behind': 1, hold: .8, 'hold.every': 4 }),
     st('Raster', { key: 1, 'key.level': .5, 'key.raster': 1, trails: .8, 'trails.look': 3, 'trails.length': 6 }),
     st('Expression', { creature: 1, echo: .5, 'echo.apart': .7, 'echo.copies': 3 }),
-    st('Night watch', { flow: 1, 'flow.look': 0, palette: .9, 'palette.map': 3, boxes: 1, 'boxes.colour': 3, 'boxes.look': 1, 'lens.grain': .35, 'lens.vignette': .5 }),
+    st('Strata', { isolate: 1, 'isolate.behind': 0, relief: 1, 'relief.within': 1, echo: .7, 'echo.apart': .5 }),
+    st('Notation', { pose: 1, track: .8, 'look.base': 0 }),
+    st('Residue', { absent: 1, heat: 1, 'heat.memory': 90 }),
     st('Contour bodies', { relief: 1, 'relief.within': 1, hold: .6, 'hold.every': 2 }),
-    st('Unstable room', { displace: 1, 'displace.by': 0, 'displace.within': 2, 'displace.far': .12, trails: .5, 'trails.length': 3 }),
-    st('Friction', { lines: .7, 'lines.within': 3, feed: .5, 'feed.within': 3 }),
-    st('Turbulence', { displace: .8, 'displace.by': 0, 'displace.far': .07, 'displace.scale': 2.4, trails: .6, 'trails.rise': .3 })
+    st('Unstable room', { displace: 1, 'displace.by': 0, 'displace.within': 2, 'displace.far': .12, trails: .5, 'trails.length': 3 })
   ];
   const keepVision = m => S.seq.vision === 1 && (MODULES[m].group === 'vision' || MODULES[m].group === 'vision base');
   function go(q, seconds, by) { if (!by) PAST.touch(true); at = q.id; morphTo(q.set, seconds, by === 'sequence' ? keepVision : undefined); left = S.seq.every; hits = 0; changed(); }
