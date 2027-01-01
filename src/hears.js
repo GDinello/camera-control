@@ -2,6 +2,15 @@
 // sound goes only into an analyser, never to the speakers, so it can't howl.
 // Nine bands from bass to hiss, each measured in decibels against its own recent quiet and loud, so a small phone microphone, a quiet
 // room and a loud party all give the same movement. Hits are sudden rises; the tempo is found from how the hits repeat.
+// An iPhone treats sound from a page like the sound of a game and silences it with its switch. Here the page says what it is doing: playing music, or listening as well.
+// Under "play" alone the microphone would get nothing, so it has its own word. The silent loop beside it is for iPhones too old to know the words (before iOS 17).
+const ALOUD = (() => {
+  const now = { song: false, mic: false }, phone = /iP(hone|ad|od)/.test(navigator.userAgent) || /Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1; let loop = null;
+  const silence = () => { const n = 4800, b = new ArrayBuffer(44 + n * 2), d = new DataView(b), w = (o, t) => [...t].forEach((c, i) => d.setUint8(o + i, c.charCodeAt(0))); w(0, 'RIFF'); d.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, 1, true); d.setUint32(24, 48000, true); d.setUint32(28, 96000, true); d.setUint16(32, 2, true); d.setUint16(34, 16, true); w(36, 'data'); d.setUint32(40, n * 2, true); const a = new Audio(URL.createObjectURL(new Blob([b], { type: 'audio/wav' }))); a.loop = true; a.setAttribute('playsinline', ''); return a; };
+  function face() { const s = navigator.audioSession, want = now.mic ? 'play-and-record' : now.song ? 'playback' : 'auto'; try { if (s && s.type !== want) s.type = want; } catch (e) {} if (!phone) return; try { if (now.song) { loop = loop || silence(); if (loop.paused) loop.play().catch(() => {}); } else loop?.pause(); } catch (e) {} }
+  addEventListener('pointerdown', () => { if (now.song) face(); }, true); document.addEventListener('visibilitychange', () => { if (!document.hidden && now.song) face(); }); // a call or another app may have taken the sound away
+  return { set(k, v) { now[k] = v; face(); }, get now() { return { ...now, loop: !!loop && !loop.paused }; } };
+})();
 const HEARS = (() => {
   const EDGES = [35, 90, 160, 280, 500, 900, 1600, 2800, 5000, 11000], N = EDGES.length - 1, PARTS = [[0, 1, 2], [0, 1, 2, 3, 4, 5, 6, 7, 8], [6, 7, 8], [3, 4, 5, 6]]; // bass, everything, highs, voices
   let ctx = null, node = null, stream = null, data = null, wave = null, retry = 0, wantMic = '', top = .01, gain = 0, lastHit = -9, flux = [], thin = 0, pulse = 0, soft = 0, phase = 0, period = .5, nextLook = 0, starting = 0;
@@ -21,7 +30,7 @@ const HEARS = (() => {
   }
   function onset(k, t, rise) { const j = JOBS[k], l = j.list; let m = 0, v = 0; for (const q of l) m += q[1] / l.length; for (const q of l) v += (q[1] - m) ** 2 / l.length; const yes = H.open && l.length > 12 && rise > m + 1.7 * Math.sqrt(v) && rise > j.least && t - j.last > j.gap && (k !== 'snare' || rise > .6 * Math.max(...l.map(q => q[1]))); l.push([t, rise]); while (l[0][0] < t - 2) l.shift(); if (yes) j.last = t; return yes; }
   async function start(mic = wantMic) {
-    if (!navigator.mediaDevices?.getUserMedia) throw new Error('no microphone here'); wantMic = mic; const mine = ++starting; ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); ctx.resume().catch(() => {}); // asked for while the finger is still on the button: iPhones want that
+    if (!navigator.mediaDevices?.getUserMedia) throw new Error('no microphone here'); wantMic = mic; ALOUD.set('mic', true); const mine = ++starting; ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); ctx.resume().catch(() => {}); // asked for while the finger is still on the button: iPhones want that
     const audio = { echoCancellation: false, noiseSuppression: false, autoGainControl: false }; if (mic) audio.deviceId = { ideal: mic }; const got = await navigator.mediaDevices.getUserMedia({ audio, video: false }); if (mine !== starting) { got.getTracks().forEach(t => t.stop()); return; }
     const keep = starting; stop(); starting = keep; stream = got; node = ctx.createAnalyser(); node.fftSize = 2048; node.smoothingTimeConstant = 0; ctx.createMediaStreamSource(stream).connect(node); data = new Float32Array(node.frequencyBinCount); wave = new Float32Array(node.fftSize); flux = []; top = .01; H.on = true;
     stream.getAudioTracks()[0].onended = () => { H.on = false; retry = 5; };
