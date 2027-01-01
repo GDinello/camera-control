@@ -37,6 +37,7 @@ const MODULES = {
   paths: { group: 'vision', name: 'Trajectories', note: 'The line each person, or hand, has drawn through the picture.', set: { from: C('Of', ['Body', 'Feet', 'Head', 'Hands']), keep: R('Kept for', 3, 300, 40, sec, 2.5), wide: R('Width', 0, 1, .15), look: C('Rendering', ['Line', 'Samples']), colour: C('Colour', COLOURS.slice(0, 4)) } },
   links: { group: 'vision', name: 'Relations', note: 'Measures the distance between everything that was found.', set: { who: C('Between', ['People', 'Everything']), look: C('Rendering', ['Lines', 'Distances', 'Surface']), far: R('Reach', .1, 1.4, .6), colour: C('Colour', COLOURS.slice(0, 4), 1) } },
   crops: { group: 'vision', name: 'Inspection', note: 'Enlarged details of everything that was found, beside the picture.', set: { many: R('At most', 1, 8, 4, whole), what: C('Of', ['People', 'Everything'], 1), zoom: R('Field', .3, 1.5, 1, times), side: C('Side', ['Right', 'Left']), odd: R('Misreading', 0, 1, 0, v => v < .01 ? 'none' : pct(v)) } },
+  zones: { group: 'vision', name: 'Zones', note: 'Shows the zones drawn in Modulation in the picture, with what happens in them.', set: { look: C('Rendering', ['Outline and value', 'Outline', 'Filled by value', 'Flash on entry']), colour: C('Colour', ['White', 'Orange', 'Green']) } },
   readout: { group: 'vision', name: 'Readout', note: 'Everything the system measures at this moment, as figures.', set: { size: R('Size', .6, 2, 1, times), side: C('Side', ['Left', 'Right']) } },
   look: { group: 'vision base', name: 'Readings', fixed: true, set: { base: R('Picture under the readings', 0, 1, 1), order: C('Readings are drawn', ['Over the effects', 'Before the effects']), weight: R('Line weight', .5, 3, 1, times) } },
 
@@ -47,6 +48,10 @@ const MODULES = {
   lens: { group: 'grade', name: 'Definition', fixed: true, set: { sharpen: R('Sharpen', 0, 2, 0), blur: R('Blur', 0, 1, 0), glow: R('Glow', 0, 1, 0), glowfrom: R('Glow from', 0, 1, .6), aberration: R('Chromatic aberration', 0, 1, 0), vignette: R('Vignette', 0, 1, 0), grain: R('Grain', 0, 1, 0) } }
 };
 const GROUPS = { time: 'Time', trace: 'Trace', material: 'Material', figure: 'Figure', vision: 'Readings', grade: 'Grade' };
+// the effects that form a chain: their order can be changed ('.place') and some can be kept to a part of the picture ('.within')
+const CHAIN = ['frag', 'feed', 'displace', 'relief', 'sort', 'react', 'lines', 'blocks'], WITHIN = ['feed', 'displace', 'relief', 'react', 'lines'];
+CHAIN.forEach((k, i) => { if (WITHIN.includes(k)) MODULES[k].set.within = C('Within', ['Everywhere', 'Figures', 'Surroundings', 'Movement', 'Bright parts', 'Dark parts']); MODULES[k].set.place = { ...R('Place', 0, 7, i, whole), hidden: true }; });
+const order = () => CHAIN.slice().sort((a, b) => S.set[a + '.place'] - S.set[b + '.place'] || CHAIN.indexOf(a) - CHAIN.indexOf(b));
 const PARAM = {}; for (const m in MODULES) { const q = MODULES[m]; if (!q.fixed) PARAM[m] = { ...R(q.name, 0, 1, 0), module: m, amount: true }; for (const k in q.set) PARAM[m + '.' + k] = { ...q.set[k], module: m }; }
 const LOOK = Object.keys(PARAM); // what a saved state holds: effects, readings and grade. Inputs, masks and mapping belong to the place, not to the look
 
@@ -54,15 +59,15 @@ const KEPT = 'chaos-camera-2', uid = () => Math.random().toString(36).slice(2, 9
 const START = () => ({ version: 1, set: Object.fromEntries(LOOK.map(k => [k, PARAM[k].def])), last: {},
   comp: { shape: 0, quality: 1, light: 1, figures: 0, memory: 8, smooth: .15, flash: 1, mirror: 0 },
   mix: { a: '', layout: 0, cut: 0, every: 12, fade: .8, count: 6, run: .1, dir: 0, op: 0, b: '', takeover: 1 }, inputs: [], masks: [], maskOn: 1,
-  out: { on: 0, shape: 0, card: 0, code: 0 }, surfaces: [], mods: [], states: [], rules: [], ruleOn: 0,
+  out: { on: 0, shape: 0, card: 0, code: 0 }, surfaces: [], zones: [], midi: { out: '', channel: 1 }, mods: [], states: [], rules: [], ruleOn: 0,
   seq: { on: 0, from: 0, order: 1, every: 30, morph: 12, limit: 1, vision: 0, hit: 0 }, sound: { on: 0, mic: '', sense: .5, gate: .25, smooth: .35 }, rate: 0 });
 let S = START();
 const clampP = (k, v) => { const p = PARAM[k]; if (!p) return v; if (p.colour) return typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : p.def; v = +v; if (!(v === v)) return p.def; v = Math.max(p.min, Math.min(p.max, v)); return p.options ? Math.round(v) : v; };
 // a project, from a file or from the browser's memory: unknown things are dropped, missing ones get their starting value
 function adopt(q) {
   const s = START(); if (!q || typeof q !== 'object') return s; const fill = (to, from) => { for (const k in to) if (from && typeof from[k] === typeof to[k] && from[k] === from[k]) to[k] = from[k]; };
-  for (const k of LOOK) if (q.set && k in q.set) s.set[k] = clampP(k, q.set[k]); for (const k of ['comp', 'mix', 'out', 'seq', 'sound']) fill(s[k], q[k]); fill(s, { maskOn: q.maskOn, ruleOn: q.ruleOn });
-  for (const k of ['inputs', 'masks', 'surfaces', 'mods', 'states', 'rules']) if (Array.isArray(q[k])) s[k] = q[k].filter(o => o && typeof o === 'object').slice(0, 48); s.seq.on = 0; s.sound.on = 0;
+  for (const k of LOOK) if (q.set && k in q.set) s.set[k] = clampP(k, q.set[k]); for (const k of ['comp', 'mix', 'out', 'seq', 'sound', 'midi']) fill(s[k], q[k]); fill(s, { maskOn: q.maskOn, ruleOn: q.ruleOn });
+  for (const k of ['inputs', 'masks', 'surfaces', 'zones', 'mods', 'states', 'rules']) if (Array.isArray(q[k])) s[k] = q[k].filter(o => o && typeof o === 'object').slice(0, 48); s.seq.on = 0; s.sound.on = 0;
   s.states = s.states.filter(o => o.set).map(o => ({ id: o.id || uid(), name: String(o.name || 'State').slice(0, 40), thumb: /^data:image\//.test(o.thumb) ? o.thumb : '', set: Object.fromEntries(Object.entries(o.set).filter(([k]) => PARAM[k]).map(([k, v]) => [k, clampP(k, v)])) })); return s;
 }
 let saving = 0; const save = () => { clearTimeout(saving); saving = setTimeout(() => { try { localStorage.setItem(KEPT, JSON.stringify(project(true))); } catch (e) { try { localStorage.setItem(KEPT, JSON.stringify(project(false))); } catch (e) {} } }, 400); };
@@ -75,12 +80,15 @@ function glide(dt) { const g = 1 - Math.exp(-dt / Math.max(.02, S.comp.smooth));
 
 // ---- from one state to another
 let morph = null; const listeners = new Set(), told = k => listeners.forEach(f => f(k));
-function put(k, v, own = true) { v = clampP(k, v); if (own && morph) delete morph.to[k]; if (S.set[k] === v) return; S.set[k] = v; if (PARAM[k].amount && v > .004) S.last[k] = v; told(k); if (own) save(); }
+function put(k, v, own = true) { v = clampP(k, v); if (own && morph) delete morph.to[k]; if (S.set[k] === v) return; if (own) PAST.touch(); S.set[k] = v; if (PARAM[k].amount && v > .004) S.last[k] = v; told(k); if (own) save(); }
 const snapshot = () => { const o = {}; for (const m in MODULES) { const q = MODULES[m]; if (!q.fixed && S.set[m] < .004) continue; if (!q.fixed) o[m] = S.set[m]; for (const k in q.set) { const id = m + '.' + k; if (!q.fixed || S.set[id] !== PARAM[id].def) o[id] = S.set[id]; } } return o; };
 function morphTo(set, seconds, keep = () => false) { // keep(id): leave this one alone
   const to = {}, from = {}; for (const k of LOOK) { if (keep(PARAM[k].module)) continue; const m = PARAM[k].module, fixed = MODULES[m].fixed, gone = !fixed && !(set[m] > 0); if (PARAM[k].amount) to[k] = gone ? 0 : set[k]; else if (gone) continue; else to[k] = k in set ? set[k] : PARAM[k].def; from[k] = S.set[k]; if (!fixed && !PARAM[k].amount && S.set[m] < .004) { put(k, to[k], false); delete to[k]; } }
   if (!(seconds > .05)) { morph = null; for (const k in to) put(k, to[k], false); save(); return; } morph = { to, from, t: 0, long: seconds };
 }
 function runMorph(dt) { if (!morph) return; morph.t += dt; const k = Math.min(1, morph.t / morph.long), e = k * k * (3 - 2 * k); for (const id in morph.to) { const a = morph.from[id], b = morph.to[id], p = PARAM[id]; if (p.options || p.colour) { if (k >= .5) put(id, b, false); } else put(id, a + (b - a) * e, false); } if (k >= 1) { morph = null; save(); } }
-function clearLook(group) { if (!group) morph = null; for (const m in MODULES) if (!group || MODULES[m].group === group) { if (MODULES[m].fixed) { for (const k in MODULES[m].set) put(m + '.' + k, PARAM[m + '.' + k].def); } else put(m, 0); } }
+// undo for looks: what was there before a hand changed it. A gesture counts as one step; what the sequence does by itself is not kept
+const PAST = { back: [], on: [], at: -1e9, touch(always) { const t = performance.now(); if (always || t - PAST.at > 900) PAST.keep(); PAST.at = t; }, keep() { const q = JSON.stringify(snapshot()); if (PAST.back[PAST.back.length - 1] !== q) PAST.back.push(q); if (PAST.back.length > 80) PAST.back.shift(); PAST.on = []; PAST.changed(); },
+  go(from, to) { if (!from.length) return false; let q = from.pop(); const now = JSON.stringify(snapshot()); if (q === now && from.length) q = from.pop(); to.push(now); morphTo(JSON.parse(q), .25); PAST.at = -1e9; PAST.changed(); return true; }, undo: () => PAST.go(PAST.back, PAST.on), redo: () => PAST.go(PAST.on, PAST.back), changed() {} };
+function clearLook(group, own) { if (own) PAST.touch(true); if (!group) morph = null; for (const m in MODULES) if (!group || MODULES[m].group === group) { if (MODULES[m].fixed) { for (const k in MODULES[m].set) put(m + '.' + k, PARAM[m + '.' + k].def, false); } else put(m, 0, false); } save(); }
 const active = group => Object.keys(MODULES).filter(m => (!group || MODULES[m].group === group) && (MODULES[m].fixed ? Object.keys(MODULES[m].set).some(k => S.set[m + '.' + k] !== PARAM[m + '.' + k].def) : S.set[m] > .004));

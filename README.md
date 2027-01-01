@@ -18,15 +18,17 @@ Inputs → mixer → effects and readings → grade → masks → mapping → ou
 
 **Grade.** Exposure, brightness, contrast, gamma, levels, saturation, hue, temperature, tint, invert, false colour, threshold, sharpen, blur, glow, chromatic aberration, vignette, grain.
 
+**Chain.** Eight effects work one after the other. Their order can be changed, and five of them can be limited to figures, surroundings, movement, bright or dark parts.
+
 **Mapping.** Up to sixteen surfaces (rectangle, ellipse, polygon, triangle) with four corners in true perspective or a mesh up to 8 × 8, their own part of the picture or a single input shown directly, blending, colour, and soft edges with an adjustable curve for overlapping projectors. Handles move by mouse or, pixel by pixel, with the arrow keys. A test card helps to align them. "Second window" opens the output for a projector.
 
-**Modulation.** Time, sound from the microphone, what the camera sees, or a MIDI controller can move any setting.
+**Modulation.** Time, sound from the microphone, what the camera sees, or a MIDI controller can move any setting. **Zones** are areas drawn on the picture that react to figures or movement: they move settings, call up states and play notes. **MIDI out** sends zones as notes and any signal as a controller, for example to Ableton Live.
 
-**Sequence.** 22 studies as starting points, your own states, automatic morphing between them, and triggers that call up a state when something is seen. A project file holds everything except films and images of inputs, and recorded figures.
+**Sequence.** 25 studies as starting points, your own states, automatic morphing between them, and triggers that call up a state when something is seen. A project file holds everything except films and images of inputs, and recorded figures.
 
 ## Keys
 
-F full screen, S still, R record, C clear all, X chance, B readings alone, 1 to 9 own states, Ctrl or Cmd Z undo in drawing and mapping.
+F full screen, S still, R record, C clear all, X chance, B readings alone, 1 to 9 own states, Ctrl or Cmd Z undo, with Shift redo.
 
 ## Notes
 
