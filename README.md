@@ -18,7 +18,7 @@ Inputs → mixer → effects and readings → grade → masks → mapping → ou
 
 **Grade.** Exposure, brightness, contrast, gamma, levels, saturation, hue, temperature, tint, invert, false colour, threshold, sharpen, blur, glow, chromatic aberration, vignette, grain.
 
-**Mapping.** Up to sixteen surfaces (rectangle, ellipse, polygon, triangle) with four corners in true perspective or a mesh up to 8 × 8, their own part of the picture, blending, colour, and soft edges with an adjustable curve for overlapping projectors. Handles move by mouse or, pixel by pixel, with the arrow keys. A test card helps to align them. "Second window" opens the output for a projector.
+**Mapping.** Up to sixteen surfaces (rectangle, ellipse, polygon, triangle) with four corners in true perspective or a mesh up to 8 × 8, their own part of the picture or a single input shown directly, blending, colour, and soft edges with an adjustable curve for overlapping projectors. Handles move by mouse or, pixel by pixel, with the arrow keys. A test card helps to align them. "Second window" opens the output for a projector.
 
 **Modulation.** Time, sound from the microphone, what the camera sees, or a MIDI controller can move any setting.
 
