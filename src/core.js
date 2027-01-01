@@ -2,6 +2,7 @@
 // Everything numeric lives in one flat table, S.set, under ids such as 'trails' (the amount of a module) and 'trails.length' (one of its settings).
 const pct = v => Math.round(v * 100) + ' %', sgn = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(Math.round(v * 100)), sec = v => v < 10 ? v.toFixed(v < 1 ? 2 : 1) + ' s' : v < 90 ? Math.round(v) + ' s' : (v / 60).toFixed(1) + ' min', whole = v => String(Math.round(v)), times = v => '× ' + v.toFixed(2), deg = v => Math.round(v) + '°', ev = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2);
 const R = (name, min, max, def, say = pct, curve = 1) => ({ name, min, max, def, say, curve }), C = (name, options, def = 0) => ({ name, options, def, min: 0, max: options.length - 1 }), K = (name, def) => ({ name, colour: true, def });
+const SMALL = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600; // a phone: smaller pictures to begin with
 const COLOURS = ['By figure', 'White', 'Orange', 'Green', 'By speed'];
 const MODULES = {
   delay: { group: 'time', name: 'Delay', note: 'Plays the recent past slower than it happened. Two readings of the memory cross-fade, so it never reaches an end.', set: { reach: R('Reach', .1, 1, .8) } },
@@ -24,6 +25,7 @@ const MODULES = {
   transfer: { group: 'figure', name: 'Transfer', note: 'Places the figures of input B into this picture, so that people in two places share one room. Choose B in Input.', set: { look: C('Rendering', ['Source', 'Grey', 'White', 'Black', 'Transparent']), layer: C('Layer', ['In front', 'Behind the figures']), size: R('Size', .2, 2.5, 1, times, 2), x: R('Across', -1, 1, 0, sgn), y: R('Down', -1, 1, 0, sgn) } },
   exchange: { group: 'figure', name: 'Exchange', note: 'Figures take on the surface of each other, of the empty scene, of input B or of objects.', set: { kind: C('With', ['Each other', 'Empty scene', 'Input B', 'Objects']), head: C('Head', ['Exchanged', 'Kept']), change: R('New pairs every', 5, 120, 20, sec, 1.6) } },
   frag: { group: 'figure', name: 'Fragment', note: 'Takes the figures apart while the scene stays whole.', set: { kind: C('Into', ['Strips', 'Tiles', 'Rows of copies', 'Mosaic', 'Ring of copies', 'Twisted space', 'Mirrored figure', 'Past selves']), depth: R('Depth', 0, 1, .6), change: R('Rearranged every', 1, 60, 8, sec, 1.8) } },
+  posture: { group: 'figure', name: 'Posture memory', note: 'Keeps a cut-out of every new posture. When somebody takes a similar one, the earlier picture appears in their place, whoever it was and whichever camera saw it. With Absence, only the past remains visible. Kept only in this page’s memory; tell the people you film.', set: { near: R('Similar within', .1, .8, .38), age: R('From at least', 1, 120, 6, sec, 2), hold: R('Held for', .05, 2, .25, sec, 2), place: C('Place', ['On the figure', 'Beside it']), look: C('Rendering', ['Source', 'Grey', 'White']) } },
   recall: { group: 'figure', name: 'Recall', note: 'Remembers a few seconds of the figures at intervals and lets them return later. Kept only in this page’s memory; tell the people you film.', set: { every: R('Remembers every', 5, 300, 30, sec, 2), many: R('At once', 1, 4, 2, whole), pause: R('Pause between', 1, 60, 8, sec, 1.6), speed: R('Speed', .2, 1.5, .7, times), look: C('Rendering', ['Source', 'Pale', 'Cold', 'Shadow']) } },
 
   boxes: { group: 'vision', name: 'Detection', note: 'Finds people and 79 other categories of object, with the confidence of each reading.', set: { look: C('Frame', ['Box', 'Corners', 'Filled', 'Cross']), colour: C('Colour', ['By category', 'White', 'Orange', 'Green']), sure: R('Confidence from', .2, .9, .35), percent: C('Show confidence', ['No', 'Yes'], 1), odd: R('Misreading', 0, 1, 0, v => v < .01 ? 'none' : pct(v)), every: R('Read again every', 3, 60, 10, sec, 1.6) } },
@@ -58,7 +60,7 @@ const LOOK = Object.keys(PARAM); // what a saved state holds: effects, readings 
 
 const KEPT = 'chaos-camera-2', uid = () => Math.random().toString(36).slice(2, 9);
 const START = () => ({ version: 1, set: Object.fromEntries(LOOK.map(k => [k, PARAM[k].def])), last: {},
-  comp: { shape: 0, quality: 1, light: 1, figures: 0, memory: 8, smooth: .15, flash: 1, mirror: 0 },
+  comp: { shape: 0, quality: SMALL ? 0 : 1, auto: 1, light: 1, figures: 0, memory: 8, smooth: .15, flash: 1, mirror: 0 },
   mix: { a: '', layout: 0, cut: 0, every: 12, fade: .8, count: 6, run: .1, dir: 0, op: 0, b: '', takeover: 1 }, inputs: [], masks: [], maskOn: 1,
   out: { on: 0, shape: 0, card: 0, code: 0 }, surfaces: [], zones: [], midi: { out: '', channel: 1 }, mods: [], states: [], rules: [], ruleOn: 0,
   seq: { on: 0, from: 0, order: 1, every: 30, morph: 12, limit: 1, vision: 0, hit: 0 }, sound: { on: 0, mic: '', sense: .5, gate: .25, smooth: .35 }, rate: 0 });

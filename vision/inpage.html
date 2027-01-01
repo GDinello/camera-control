@@ -1,0 +1,8 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Recognition</title>
+<script>
+// For browsers that offer no WebGL to workers: the same worker.js runs in this hidden page instead. Slower, because it shares the page's time.
+self.OffscreenCanvas = function (w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+self.importScripts = () => { throw new TypeError('use import'); }; // MediaPipe then loads its engine as a module, as it does in the worker
+self.postMessage = m => self.answer && self.answer(m);
+</script>
+<script type="module">import './worker.js?6'; self.ready = true; self.begin && self.begin();</script>

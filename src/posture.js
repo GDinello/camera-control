@@ -1,0 +1,34 @@
+// Posture: keeps a cut-out of every new posture, and shows the closest earlier one wherever somebody takes a similar posture.
+// Only pictures in this page's memory: nothing is written down, and closing the page forgets everybody. It compares joints, never faces.
+const POSTURE = (() => {
+  const MOST = SMALL ? 50 : 120, USED = [0, 7, 8, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28], HEAVY = { 7: .5, 8: .5, 15: 2, 16: 2, 13: 1.5, 14: 1.5, 27: 1.4, 28: 1.4 }; let bank = [], clock = 0, tick = 0, made = 0; const shown = new Map();
+  // joints measured from the middle of the shoulders in lengths of the trunk, so that size and place no longer matter
+  function read(pts, k) {
+    const s = { x: (pts[11].x + pts[12].x) / 2 * k, y: (pts[11].y + pts[12].y) / 2 }, p = { x: (pts[23].x + pts[24].x) / 2 * k, y: (pts[23].y + pts[24].y) / 2 }, wide = Math.hypot((pts[11].x - pts[12].x) * k, pts[11].y - pts[12].y), seen = Math.min(pts[23].v, pts[24].v) > .5 && p.y < 1.02, long = Math.max(seen ? Math.hypot(s.x - p.x, s.y - p.y) : 0, wide * 1.25);
+    if (Math.min(pts[11].v, pts[12].v) < .5 || long < .05 ) return null; const j = USED.map(i => pts[i].v > .5 && pts[i].y < 1.02 ? [(pts[i].x * k - s.x) / long, (pts[i].y - s.y) / long] : null); return j.filter(Boolean).length < 5 ? null : { x: s.x, y: s.y, long, j };
+  }
+  function apart(a, b) { let sum = 0, n = 0, both = 0; USED.forEach((i, q) => { const w = HEAVY[i] || 1, u = a.j[q], v = b.j[q]; if (u && v) { sum += w * Math.min(1.5, Math.hypot(u[0] - v[0], u[1] - v[1])); n += w; both++; } else if (u || v) { sum += w * .25; n += w; } }); return both < 5 ? 9 : sum / n; }
+  const near = (r, test) => { let best = null, d = 9; for (const q of bank) if (!test || test(q)) { const e = apart(r, q.r); if (e < d) { d = e; best = q; } } return [best, d]; };
+  // keeps only what hangs together with the trunk, so that no piece of a neighbour comes along
+  function alone(d, w, h, from) { const seen = new Uint8Array(w * h), list = []; for (const [cx, cy] of from) for (let v = -2; v <= 2; v++) for (let u = -2; u <= 2; u++) { const a = cx + u, b = cy + v, i = b * w + a; if (a >= 0 && b >= 0 && a < w && b < h && d[i * 4 + 3] && !seen[i]) { seen[i] = 1; list.push(i); } } let n = 0; while (list.length) { const i = list.pop(), a = i % w; n++; for (const o of [a > 0 ? i - 1 : -1, a < w - 1 ? i + 1 : -1, i - w, i + w]) if (o >= 0 && o < w * h && !seen[o] && d[o * 4 + 3]) { seen[o] = 1; list.push(o); } } for (let i = 0; i < w * h; i++) if (!seen[i]) d[i * 4 + 3] = 0; return n > w * h * .06; }
+  // looks a few times a second whether a posture is new, and keeps it
+  function keep(dt, W, H, bodies, peek) {
+    clock += dt; tick -= dt; if (tick > 0) return; tick = .22; let pic = null; const k = W / H, sure = bodies.filter(b => b.a > .6 && b.miss < 3);
+    for (const b of sure) { const r = read(b.aim || b.pts, k); if (!r || near(r)[1] < .2) continue; const on = b.pts.filter(p => p.v > .4); if (on.some(p => p.x < .015 || p.x > .985)) continue; const pad = r.long * .75; let x0 = Math.min(...on.map(p => p.x)) * k - pad, x1 = Math.max(...on.map(p => p.x)) * k + pad, y0 = Math.min(...on.map(p => p.y)) - pad, y1 = Math.max(...on.map(p => p.y)) + pad * .6; x0 = Math.max(0, x0); y0 = Math.max(0, y0); x1 = Math.min(k, x1); y1 = Math.min(1, y1);
+      if (sure.some(o => o !== b && o.pts[0].x * k > x0 + pad * .5 && o.pts[0].x * k < x1 - pad * .5)) continue; // two people in one cut-out would not be one posture
+      pic = pic || peek(); if (!pic) return; const s = pic.h, x = Math.round(x0 * s), y = Math.round(y0 * s), w = Math.min(pic.w - x, Math.round((x1 - x0) * s)), h = Math.min(pic.h - y, Math.round((y1 - y0) * s)); if (w < 12 || h < 12) continue; const c = document.createElement('canvas'), im = new ImageData(w, h), d = im.data; let full = 0;
+      for (let v = 0; v < h; v++) for (let u = 0; u < w; u++) { const o = (v * w + u) * 4, i = ((v + y) * pic.w + u + x) * 4, al = pic.data[i + 3]; d[o] = pic.data[i]; d[o + 1] = pic.data[i + 1]; d[o + 2] = pic.data[i + 2]; d[o + 3] = al < 50 ? 0 : al; if (al > 128) full++; } if (full < w * h * .08 || !alone(d, w, h, [[r.x, r.y + r.long * .35], ...on.map(p => [p.x * k, p.y])].map(p => [Math.round(p[0] * s) - x, Math.round(p[1] * s) - y]))) continue; c.width = w; c.height = h; c.getContext('2d').putImageData(im, 0, 0);
+      bank.push({ id: ++made, c, r, x0, y0, s, at: clock }); if (bank.length > MOST) { const z = bank.splice(10 + Math.floor(Math.random() * (MOST - 30)), 1)[0]; z.c.width = 0; } } // when full, somebody from the middle goes
+  }
+  const grey = document.createElement('canvas'), gc = grey.getContext('2d');
+  function tone(c, look) { if (!look) return c; grey.width = c.width; grey.height = c.height; gc.drawImage(c, 0, 0); gc.globalCompositeOperation = look === 1 ? 'saturation' : 'source-in'; gc.fillStyle = look === 2 ? '#fff' : '#808080'; if (look === 1) { gc.fillRect(0, 0, c.width, c.height); gc.globalCompositeOperation = 'destination-in'; gc.drawImage(c, 0, 0); } else gc.fillRect(0, 0, c.width, c.height); return grey; }
+  function paint(x, W, H, dt, bodies, set) {
+    const k = W / H; for (const [id, q] of shown) if (!bodies.some(b => b.id === id)) { q.list.forEach(z => z.aim = 0); q.lost = (q.lost || 0) + dt; if (q.lost > .8) shown.delete(id); }
+    for (const b of bodies) { if (b.a < .4) continue; const r = read(b.pts, k); let q = shown.get(b.id); if (!q) shown.set(b.id, q = { list: [], hold: 0 }); if (!r) { q.list.forEach(z => z.aim = 0); continue; } q.r = r; q.lost = 0; q.hold -= dt; if (q.hold > 0) continue;
+      const [best, d] = near(r, e => clock - e.at > set.age), top = q.list.find(z => z.aim), still = top && apart(r, top.e.r); if (top && best === top.e) continue; if (best && d < set.near && (!top || d < still - .03)) { q.list.forEach(z => z.aim = 0); let z = q.list.find(z => z.e === best); if (!z) q.list.push(z = { e: best, a: 0 }); z.aim = 1; q.hold = set.hold; } else if (top && still > set.near * 1.2) top.aim = 0; }
+    let n = 0; x.imageSmoothingQuality = 'high'; for (const q of shown.values()) { if (!q.r) continue; const g = 1 - Math.exp(-dt / Math.max(.03, set.hold * .2)); for (const z of q.list) { z.a += (z.aim - z.a) * g; if (z.a < .02 || !z.e.c.width) continue; n++; const e = z.e, f = q.r.long / e.r.long, off = set.place ? (q.r.x < k / 2 ? 1 : -1) * q.r.long * 2.1 : 0; x.globalAlpha = z.a * set.much; x.drawImage(tone(e.c, set.look), (q.r.x + off + (e.x0 - e.r.x) * f) * H, (q.r.y + (e.y0 - e.r.y) * f) * H, e.c.width / e.s * f * H, e.c.height / e.s * f * H); } q.list = q.list.filter(z => z.aim || z.a > .02); }
+    x.globalAlpha = 1; return n;
+  }
+  function forget() { bank.forEach(q => q.c.width = 0); bank = []; shown.clear(); }
+  return { keep, paint, forget, read, apart, get count() { return bank.length; }, get bank() { return bank; }, get shown() { return shown; } };
+})();

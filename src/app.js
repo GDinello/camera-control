@@ -4,11 +4,11 @@ const SHAPES = [['As input A', 0], ['16:9', 16 / 9], ['4:3', 4 / 3], ['1:1', 1],
 const COMP = { size: [1280, 720], ratio: 16 / 9 };
 const say = (t, bad) => { $('say').textContent = t; $('say').className = bad ? 'bad' : ''; };
 const glc = document.createElement('canvas'), view = $('view'), vx = view.getContext('2d', { alpha: false }); let engine = null;
-let clock = 0, before = 0, rate = 60, busy = 0, lastError = '', recorder = null, recAt = 0, tape = null, tx = null, still = null, paused = false, stageRect = [0, 0, 16, 9], mirrorOff = 0, slowFor = 0;
+let clock = 0, before = 0, rate = 60, busy = 0, lastError = '', recorder = null, recAt = 0, tape = null, tx = null, still = null, paused = false, stageRect = [0, 0, 16, 9], mirrorOff = 0, slowFor = 0, eased = 1; // eased: the part of the chosen resolution that this device manages
 let stageView = 'comp', maskChan = 0; // what the stage shows: 'comp', 'mask', 'output'
 
 const even = n => Math.max(2, Math.round(n / 2) * 2);
-function resize() { const r = COMP.ratio = SHAPES[S.comp.shape]?.[1] || Math.max(.4, Math.min(2.6, INPUTS.ratio())), [, long, layers, share] = SIZES[S.comp.quality] || SIZES[1]; COMP.size = r >= 1 ? [long, even(long / r)] : [even(long * r), long]; engine.size(...COMP.size, layers, share); engine.output(...OUT.size()); SEES.wipe(); forgetRoom(); }
+function resize() { const r = COMP.ratio = SHAPES[S.comp.shape]?.[1] || Math.max(.4, Math.min(2.6, INPUTS.ratio())), [, full, layers, share] = SIZES[S.comp.quality] || SIZES[1], long = even(full * eased); COMP.size = r >= 1 ? [long, even(long / r)] : [even(long * r), long]; engine.size(...COMP.size, layers, share); engine.output(...OUT.size()); SEES.wipe(); forgetRoom(); }
 function forgetRoom() { STEADY.forget(); NIGHT.forget(); TRACK.clear(); help = null; }
 function newScene() { SEES.wipe(); engine.forget(); forgetRoom(); }
 
@@ -29,25 +29,25 @@ function partners(v) { // who wears whom; pairs stay together until their time i
   dressed.n = n; for (const [id, w] of worn) if (now - w.seen > 5) worn.delete(id); return dressed;
 }
 const wants = k => S.set[k] > .004 || V[k] > .002, recallSheet = document.createElement('canvas');
-const figureUsers = () => ['echo', 'transfer', 'hold', 'trails', 'absent', 'isolate', 'exchange', 'frag', 'recall', 'contour', 'heat'].some(wants) || wants('relief') && V['relief.from'] === 1 || wants('sort') && V['sort.where'] > 0 || wants('blocks') && V['blocks.on'] > 0 || wants('react') && V['react.from'] === 0 || wants('track') && V['track.where'] === 1 || wants('feed') && V['feed.look'] === 3 || WITHIN.some(k => wants(k) && (V[k + '.within'] === 1 || V[k + '.within'] === 2)) || S.maskOn && S.masks.some(m => m.on && (m.kind === 10 || m.kind === 13 || m.kind === 14));
+const figureUsers = () => ['echo', 'transfer', 'hold', 'trails', 'absent', 'isolate', 'exchange', 'frag', 'recall', 'posture', 'contour', 'heat'].some(wants) || wants('relief') && V['relief.from'] === 1 || wants('sort') && V['sort.where'] > 0 || wants('blocks') && V['blocks.on'] > 0 || wants('react') && V['react.from'] === 0 || wants('track') && V['track.where'] === 1 || wants('feed') && V['feed.look'] === 3 || WITHIN.some(k => wants(k) && (V[k + '.within'] === 1 || V[k + '.within'] === 2)) || S.maskOn && S.masks.some(m => m.on && (m.kind === 10 || m.kind === 13 || m.kind === 14));
 
-let brought = false;
+let brought = false, looked = 0, sureFor = 0; // a still image is looked at as well, ten times a second
 function step(dt) {
   clock += dt; stepDt = dt; const [W, H] = COMP.size, heard = HEARS.hear(dt, clock, S.sound.on, { gate: S.sound.gate, sense: S.sound.sense, smooth: S.sound.smooth, follow: 1, mode: 0 });
   CONTROL.tick(dt); SEQ.tick(dt); CONTROL.rules(dt); runMorph(dt); glide(dt);
   const got = INPUTS.tick(dt, W, H); if (got.cut) { SEES.wipe(); engine.learn(); forgetRoom(); } const known = INPUTS.known(W, H), src = INPUTS.A;
-  const sensed = wants('readout') || S.zones.some(z => !z.by) || CONTROL.wants('people'), need = { shapes: S.comp.figures !== 1 && (figureUsers() || sensed), things: ['boxes', 'links', 'crops', 'readout', 'exchange', 'frag', 'absent'].some(wants) || wants('paths') && V['paths.from'] !== 3 || sensed, bodies: wants('pose') || wants('creature') || wants('paths') && V['paths.from'] === 3, hands: wants('hands') || CONTROL.wants('hands'), faces: wants('creature') || wants('mesh'), mesh: wants('mesh'), odd: V['creature.odd'] };
+  const sensed = wants('readout') || S.zones.some(z => !z.by) || CONTROL.wants('people'), need = { shapes: S.comp.figures !== 1 && (figureUsers() || sensed), things: ['boxes', 'links', 'crops', 'readout', 'exchange', 'frag', 'absent'].some(wants) || wants('paths') && V['paths.from'] !== 3 || sensed, bodies: wants('pose') || wants('posture') || wants('creature') || wants('paths') && V['paths.from'] === 3, hands: wants('hands') || CONTROL.wants('hands'), faces: wants('creature') || wants('mesh'), mesh: wants('mesh'), odd: V['creature.odd'] };
   const night = known || !got.any ? null : NIGHT.see(src, W, H, got.fresh ? dt : 0, S.comp.light);
-  if (got.fresh || known) SEES.look(src, W, H, dt, clock, need, known, say); if (SEES.mask?.fresh) { engine.setShapes(SEES.mask); SEES.mask.fresh = false; }
+  if (got.fresh || known || got.any && clock - looked > .1) { SEES.look(src, W, H, Math.min(.2, clock - looked), clock, need, known, say); looked = clock; } if (SEES.mask?.fresh) { engine.setShapes(SEES.mask); SEES.mask.fresh = false; }
   const bring = wants('transfer'); if (bring && !brought) { if (!INPUTS.hasB) { const q = INPUTS.list().find(o => !INPUTS.visible.includes(o.id)); if (q) { S.mix.b = q.id; save(); UI.all(); } else say('Transfer needs a second input as B.', 1); } engine.noGuest(); } brought = bring;
   { const g = SEES.guests(INPUTS.B, W, H, clock, bring && INPUTS.hasB, say); if (g) engine.setGuest(g, g.pic); else if (bring && !INPUTS.hasB) engine.noGuest(); }
   const own = known && figureUsers(); if (own) engine.setShapes(INPUTS.outline()); const how = own ? 1 : known || !SEES.mask ? 0 : [1, 0, 2][S.comp.figures], expects = !known && need.shapes && !SEES.mask && SEES.eyes.shapes.state !== 'failed';
   if (how > .5 && !own) { if (got.fresh || !help) help = roomHelp(src, W, H, dt, SEES.mask, SEES.things.filter(q => q.kind === 'person' && q.a > .3)); else help = { ...help, move: null, lost: false }; } else help = null;
   SENSE.tick(dt, engine.grid); if (wants('track')) TRACK.tick(dt, V['track.many'], V['track.where'] === 1, V['track.trail']); else TRACK.clear(); around(dt); ZONES.tick(dt);
-  busy = SENSE.now.raw?.n || 0; if (wants('recall')) RECALL.remember(dt, { every: V['recall.every'] }, engine.state.boot > 0 ? 0 : busy, engine.peek);
+  sureFor = engine.state.boot > 0 || expects ? 0 : sureFor + dt; busy = SENSE.now.raw?.n || 0; if (wants('posture')) POSTURE.keep(dt, W, H, SEES.bodies, sureFor > 1 ? engine.peek : () => null); if (wants('recall')) RECALL.remember(dt, { every: V['recall.every'] }, sureFor > 1 ? busy : 0, engine.peek);
   engine.frame({ src, fresh: got.fresh, busSrc: INPUTS.B, busFresh: got.bFresh, dt, v: V, how, expects, order: order(), memory: S.comp.memory, limit: .2, help, night, hub, partners, flash: S.comp.flash, mips: S.out.on, masks: MASKS.layers(dt, W, H),
     worn: (w, h) => OVERLAY.paint('worn', w, h, [[0, 1]], src, engine.grid), readings: (w, h, moments) => OVERLAY.paint('readings', w, h, moments, src, engine.grid),
-    recall: wants('recall') ? (w, h) => { const c = recallSheet, x = c.getContext('2d'); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } else x.clearRect(0, 0, w, h); return RECALL.paint(x, w, h, dt, { every: V['recall.every'], many: V['recall.many'], pause: V['recall.pause'], speed: V['recall.speed'], look: V['recall.look'], much: V.recall }) ? c : null; } : null });
+    recall: wants('recall') || wants('posture') ? (w, h) => { const c = recallSheet, x = c.getContext('2d'); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } else x.clearRect(0, 0, w, h); const n = wants('posture') && POSTURE.paint(x, w, h, dt, SEES.bodies, { near: V['posture.near'], age: V['posture.age'], hold: V['posture.hold'], place: V['posture.place'], look: V['posture.look'], much: V.posture }); return (wants('recall') && RECALL.paint(x, w, h, dt, { every: V['recall.every'], many: V['recall.many'], pause: V['recall.pause'], speed: V['recall.speed'], look: V['recall.look'], much: V.recall }) || n) ? c : null; } : null });
   return got;
 }
 // ---- where it goes: the second window, the recording and the stills get the output; the stage gets what is being worked on
@@ -59,8 +59,13 @@ function send() {
   if (view.width !== r[2] || view.height !== r[3]) { view.width = r[2]; view.height = r[3]; UI.fit(); } vx.drawImage(glc, ...r, 0, 0, r[2], r[3]); stageRect = r;
   const box = $('stagecodes'); if (box.hidden === !!code) box.hidden = !code; if (code && box.made !== PHONES.link() + UI.net()) { box.made = PHONES.link() + UI.net(); twoCodes(box, UI.net()); }
 }
+// below 20 pictures a second for six seconds, the picture is worked out smaller. Never while recording, and never back up by itself, so that nothing swings
+function ease(gap) {
+  if (!S.comp.auto || self.NOAUTO || document.hidden || gap > 3000 || recorder || Math.max(...COMP.size) <= 480) { slowFor = 0; return; }
+  slowFor = gap > 50 ? slowFor + Math.min(gap, 500) : Math.max(0, slowFor - gap * 2); if (slowFor < 6000) return; slowFor = -6000; eased = Math.max(480 / SIZES[S.comp.quality][1], eased * .75); resize(); UI.all(); say('The picture is now worked out at ' + Math.max(...COMP.size) + ' pixels, to stay fluid on this device.');
+}
 function picture(now) {
-  const gap = now - before; if (gap < 15) return; before = now; if (!engine || engine.gl.isContextLost()) return; rate += (1000 / Math.max(1, gap) - rate) * .05; if (paused) return;
+  const gap = now - before; if (gap < 15) return; before = now; if (!engine || engine.gl.isContextLost()) return; rate += (1000 / Math.max(1, gap) - rate) * .05; if (paused) return; ease(gap);
   try { step(Math.min(.12, gap / 1000)); send(); if (lastError) { lastError = ''; } } catch (e) { if (lastError !== e.message) { lastError = e.message; console.error(e); say('Error in the picture: ' + e.message, 1); } }
   if (S.comp.shape === 0 && !recorder && Math.abs(Math.max(.4, Math.min(2.6, INPUTS.ratio())) - COMP.ratio) > .02) resize(); UI.tick();
 }

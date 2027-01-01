@@ -1,7 +1,7 @@
 // What the machine sees: starts the workers and follows each thing, body, face and hand from look to look. overlay.js draws what is found here.
 // One worker for each kind of look, because MediaPipe can start only one of its tools in a module worker. Each starts when it is first needed.
 const SEES = (() => {
-  const eye = () => ({ worker: null, state: 'off', busy: false, asked: 0 }), eyes = { shapes: eye(), things: eye(), bodies: eye(), faces: eye(), hands: eye(), guests: eye() }, guestPic = document.createElement('canvas'), gpc = guestPic.getContext('2d', { alpha: false }); let guest = null;
+  const eye = () => ({ worker: null, state: 'off', busy: false, asked: 0 }), eyes = { shapes: eye(), things: eye(), bodies: eye(), faces: eye(), hands: eye(), guests: eye(), scout: eye() }, guestPic = document.createElement('canvas'), gpc = guestPic.getContext('2d', { alpha: false }); let guest = null;
   let nextId = 1, things = [], bodies = [], faces = [], heads = [], hands = [], tips = [], wide = 1.78, past = [], paths = new Map(), mask = null, told = false, empty = 0, clock = 0;
   const small = document.createElement('canvas'), sc = small.getContext('2d'), shown = { x: 0, y: 0 };
   // the category, or with Misreading turned up, what the machine might have said instead
@@ -13,14 +13,18 @@ const SEES = (() => {
   const spots = new Map(); let scale = 1;
   const BONES = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28], [27, 31], [28, 32]], ENDS = [0, 15, 16, 27, 28];
   // the number after worker.js goes up whenever that file changes, so that no browser mixes an old one with a new page
+  let inPage = false; class Inside { // stands in for a worker, see vision/inpage.html
+    constructor() { const f = this.f = document.createElement('iframe'); f.hidden = true; f.src = new URL('vision/inpage.html?1', document.baseURI); this.wait = []; f.onload = () => { const w = f.contentWindow; w.answer = m => this.onmessage && this.onmessage({ data: m }); w.onerror = m => { this.onerror && this.onerror({ message: String(m) }); }; w.begin = () => { this.up = true; this.wait.splice(0).forEach(m => this.postMessage(m)); }; if (w.ready) w.begin(); }; document.body.append(f); }
+    postMessage(m) { if (this.up) this.f.contentWindow.onmessage({ data: m }); else this.wait.push(m); } terminate() { this.f.remove(); }
+  }
   function open(e, tell) {
     e.state = 'loading'; e.busy = false; if (!told) { told = true; tell('Loading the recognition models. They stay in the browser after the first time.'); }
-    try { e.worker = new Worker(new URL('vision/worker.js?6', document.baseURI), { type: 'module' }); } catch (err) { fail(e, err.message, tell); return; }
+    try { e.worker = inPage ? new Inside() : new Worker(new URL('vision/worker.js?6', document.baseURI), { type: 'module' }); } catch (err) { fail(e, err.message, tell); return; }
     e.worker.onerror = q => fail(e, q.message || 'its files did not load', tell);
     e.worker.onmessage = q => { const m = q.data; if (m.failed) { fail(e, m.failed, tell); return; } if (e.state !== 'on') { e.state = 'on'; e.tries = 0; tell('Recognition is running on this device. No picture is sent anywhere.'); } e.busy = false; e.took = performance.now() - e.sent; if (e.skip) { e.skip = false; return; }
-      if (e === eyes.guests) guest = { data: m.mask, w: m.mw, h: m.mh, fresh: true }; else if (m.job === 'shapes') mask = { data: m.mask, w: m.mw, h: m.mh, fresh: true, at: clock }; else if (m.job === 'things') follow(m.found); else if (m.job === 'faces') { if (m.net) net = m.net; followFaces(m, e.part); } else if (m.job === 'hands') followHands(m.found); else followBodies(m.found); };
+      if (e === eyes.scout) { if (e.told) e.told(m.found); } else if (e === eyes.guests) guest = { data: m.mask, w: m.mw, h: m.mh, fresh: true }; else if (m.job === 'shapes') mask = { data: m.mask, w: m.mw, h: m.mh, fresh: true, at: clock }; else if (m.job === 'things') follow(m.found); else if (m.job === 'faces') { if (m.net) net = m.net; followFaces(m, e.part); } else if (m.job === 'hands') followHands(m.found); else followBodies(m.found); };
   }
-  function fail(e, text, tell) { if (e.worker) e.worker.terminate(); e.worker = null; e.state = 'failed'; e.busy = false; e.tries = (e.tries || 0) + 1; console.warn('recognition', text); tell(/GLctx|webgl|Offscreen/i.test(text) ? 'This browser can’t run the recognition. Figures are found by what moves instead; Chrome offers both.' : 'Recognition does not run here: ' + text, 1); if (e.tries < 4) setTimeout(() => { if (e.state === 'failed') e.state = 'off'; }, 30000 * e.tries); if (e === eyes.shapes) mask = null; }
+  function fail(e, text, tell) { if (e.worker) e.worker.terminate(); e.worker = null; e.state = 'failed'; e.busy = false; e.tries = (e.tries || 0) + 1; console.warn('recognition', text); if (!inPage && /GLctx|webgl|Offscreen/i.test(text)) inPage = true; if (inPage && !e.inside) { e.inside = true; e.state = 'off'; e.tries = 0; return; } tell(/GLctx|webgl|Offscreen/i.test(text) ? 'Recognition can’t start in this browser. Figures are found by what moves instead. Chrome or a newer Safari has it.' : 'Recognition does not run here: ' + text, 1); if (e.tries < 4) setTimeout(() => { if (e.state === 'failed') e.state = 'off'; }, 30000 * e.tries); if (e === eyes.shapes) mask = null; }
   const same = (a, b) => { const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x), h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y); if (w <= 0 || h <= 0) return 0; const i = w * h; return i / (a.w * a.h + b.w * b.h - i); };
   // a person seen once as a head and once whole: one square lies in the other and both begin at the same head
   const oneHead = (a, b) => { if (a.kind !== 'person' || b.kind !== 'person') return false; const [s, l] = a.w * a.h < b.w * b.h ? [a, b] : [b, a], w = Math.min(s.x + s.w, l.x + l.w) - Math.max(s.x, l.x), h = Math.min(s.y + s.h, l.y + l.h) - Math.max(s.y, l.y); return w > 0 && h > 0 && w * h > .85 * s.w * s.h && Math.abs(s.y - l.y) < .08 * l.h && Math.abs(s.x + s.w / 2 - l.x - l.w / 2) < .25 * l.w; };
@@ -88,12 +92,14 @@ const SEES = (() => {
   // the figures of input B: the picture that was asked about is kept, so that outline and picture always belong together
   function guests(src, w, h, t, on, tell) { const e = eyes.guests; if (!on) { guest = null; return null; } if (e.state === 'off') open(e, tell); if (e.busy && performance.now() - e.sent > 90000) fail(e, 'it stopped answering', tell);
     if (guest && guest.fresh) { const g = guest; g.fresh = false; g.pic = guestPic; return g; } if (e.worker && !e.busy && src.width > 16) { guestPic.width = w; guestPic.height = h; gpc.drawImage(src, 0, 0, w, h); ask(e, 'shapes', guestPic, w, h); } return null; }
+  // looks at the inputs one after the other, for the arrangement that lets the machine choose between them
+  function scout(c, t, tell, told) { const e = eyes.scout; if (e.state === 'off') open(e, tell); if (e.busy && performance.now() - e.sent > 90000) fail(e, 'it stopped answering', tell); if (!e.worker || e.busy || t - e.asked < (inPage ? .6 : .15)) return false; e.told = told; ask(e, 'bodies', c, c.width, c.height); return true; }
   // each frame. need: which kinds of look are wanted. known: what the test signal says about itself, or null.
   function look(src, w, h, dt, t, need, known, tell) {
     clock = t; want = need;
     if (known) { if (need.things) follow(known); if (need.bodies) followBodies(known.filter(p => p.pts)); mask = null; }
     else if (w > 16) {
-      for (const job in eyes) if (need[job] && job !== 'guests') { const e = eyes[job]; if (e.state === 'off') open(e, tell); if (e.worker && !e.busy && t - e.asked > (job === 'shapes' ? .03 : .08)) job === 'faces' ? askFaces(e, src, w, h) : ask(e, job, src, w, h); } if (!need.shapes) mask = null;
+      for (const job in eyes) if (need[job] && job !== 'guests') { const e = eyes[job]; if (e.state === 'off') open(e, tell); if (e.worker && !e.busy && t - e.asked > (inPage ? (job === 'shapes' ? .12 : .5) : job === 'shapes' ? .03 : .08)) job === 'faces' ? askFaces(e, src, w, h) : ask(e, job, src, w, h); } if (!need.shapes) mask = null;
       for (const q of Object.values(eyes)) if (q.busy && performance.now() - q.sent > 90000) fail(q, 'it stopped answering', tell);
     }
     if (!need.hands) hands = []; if (!need.things) things.forEach(q => q.miss = 9); if (!need.bodies) bodies.forEach(q => q.miss = 9);
@@ -120,6 +126,6 @@ const SEES = (() => {
   }
   const count = kind => things.filter(q => q.kind === kind && q.miss < 3 && q.a > .3 && q.sure > .33).length, handsUp = () => bodies.filter(b => b.miss < 3 && b.a > .4 && b.pts[15].y < b.pts[0].y && b.pts[16].y < b.pts[0].y && b.pts[15].v > .4 && b.pts[16].v > .4).length;
   const then = t => { let lo = 0, hi = past.length - 1; while (lo < hi) { const m = lo + hi >> 1; if (past[m].t < t) lo = m + 1; else hi = m; } return past[lo] || { things: [], bodies: [] }; };
-  return { look, guests, called, then, folk: () => blob ? [blob] : persons(), set scale(q) { scale = q; }, get scale() { return scale; }, count, handsUp, get empty() { return empty; }, get mask() { return mask; }, get heads() { return heads; }, get faces() { return faces; }, get hands() { return hands; }, get paths() { return paths; }, get clock() { return clock; }, get net() { return net; }, spots, BONES, ENDS, roll,
+  return { look, guests, scout, called, then, folk: () => blob ? [blob] : persons(), set scale(q) { scale = q; }, get scale() { return scale; }, count, handsUp, get empty() { return empty; }, get mask() { return mask; }, get heads() { return heads; }, get faces() { return faces; }, get hands() { return hands; }, get paths() { return paths; }, get clock() { return clock; }, get net() { return net; }, spots, BONES, ENDS, roll,
     wipe() { things = []; bodies = []; faces = []; heads = []; hands = []; past = []; paths.clear(); mask = null; empty = 0; for (const k in eyes) if (eyes[k].busy) eyes[k].skip = true; }, get things() { return things; }, get bodies() { return bodies; }, eyes };
 })();

@@ -22,6 +22,12 @@ Inputs → mixer → effects and readings → grade → masks → mapping → ou
 
 **Two places.** Transfer puts the people seen by a second camera into the room of the first, in front of or behind the people there. With Absence, the room is emptied for them.
 
+**Posture memory.** Keeps a cut-out of every new posture and, when somebody takes a similar one, puts the earlier picture in their place, whoever it was and whichever camera saw it. It compares joints, never faces. Off until you turn it on; the cut-outs stay in the page's memory and are gone when it closes.
+
+**The machine chooses the camera.** In the Sequence arrangement, the picture can go to the input with the most movement, the most people, the nearest person, whoever faces the camera, or a raised hand.
+
+**Browsers.** Where a browser gives its workers no WebGL, recognition runs inside the page instead, more slowly. If a device falls below 20 pictures a second, the working resolution goes down by itself (Input, When slow).
+
 **Chain.** Eight effects work one after the other. Their order can be changed, and five of them can be limited to figures, surroundings, movement, bright or dark parts.
 
 **Mapping.** Up to sixteen surfaces (rectangle, ellipse, polygon, triangle) with four corners in true perspective or a mesh up to 8 × 8, their own part of the picture or a single input shown directly, blending, colour, and soft edges with an adjustable curve for overlapping projectors. Handles move by mouse or, pixel by pixel, with the arrow keys. A test card helps to align them. "Second window" opens the output for a projector.
