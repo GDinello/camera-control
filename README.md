@@ -60,6 +60,8 @@ The version made for New Year's Eve 2026, with its party mode, is commit `2e3779
 
 [MediaPipe](https://github.com/google-ai-edge/mediapipe) and its models by Google, Apache License 2.0 (see `vision/LICENSE`), [PeerJS](https://github.com/peers/peerjs), MIT (see `phones`), and qrcode-generator by Kazuhiko Arase, MIT.
 
+A click on the name of a setting returns it to its starting value; on sliders a second click brings the last value back.
+
 ## OSC
 
 A web page cannot send or receive OSC by itself, because OSC travels over UDP. `osc/chaos-osc.js` is a small helper that passes it on. It has to run on the computer that shows Chaos Camera, and needs only Node.js:
