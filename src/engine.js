@@ -10,7 +10,7 @@ function makeEngine(canvas) {
   const P = {}, vs = compile(gl.VERTEX_SHADER, FULL);
   const begin = (name, text, v = vs) => { const p = gl.createProgram(), f = compile(gl.FRAGMENT_SHADER, GLSL_HEAD + text); gl.attachShader(p, v); gl.attachShader(p, f); gl.linkProgram(p); P[name] = { p, f, v }; };
   const finish = name => { const q = P[name]; if (q.u) return q; if (!gl.getProgramParameter(q.p, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(name + ': ' + (gl.getShaderInfoLog(q.f) || gl.getShaderInfoLog(q.v) || gl.getProgramInfoLog(q.p))); q.u = {}; for (let i = 0, n = gl.getProgramParameter(q.p, gl.ACTIVE_UNIFORMS) || 0; i < n; i++) { const a = gl.getActiveUniform(q.p, i); q.u[a.name] = [gl.getUniformLocation(q.p, a.name), a.type]; } return q; };
-  const EXTRA = { map: [MAP_PIXEL, MAP_VERTEX], cover: [VEIL_PIXEL], shine: [SHINE_PIXEL], line: [LINE_PIXEL, LINE_VERTEX] }; for (const k in SHADERS) begin(k, SHADERS[k]); for (const k in EXTRA) begin(k, EXTRA[k][0], EXTRA[k][1] ? compile(gl.VERTEX_SHADER, EXTRA[k][1]) : vs); // all start to compile together; each is asked for when first needed
+  const EXTRA = { map: [MAP_PIXEL, MAP_VERTEX], beam: [BEAM_PIXEL, MAP_VERTEX], cover: [VEIL_PIXEL], shine: [SHINE_PIXEL], line: [LINE_PIXEL, LINE_VERTEX] }; for (const k in SHADERS) begin(k, SHADERS[k]); for (const k in EXTRA) begin(k, EXTRA[k][0], EXTRA[k][1] ? compile(gl.VERTEX_SHADER, EXTRA[k][1]) : vs); // all start to compile together; each is asked for when first needed
   const plain = gl.createVertexArray(); gl.bindVertexArray(plain);
   const smooth = (kind, mips) => { gl.texParameteri(kind, gl.TEXTURE_MIN_FILTER, mips ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); gl.texParameteri(kind, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(kind, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(kind, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); };
   function target(w, h, f, mips) {
@@ -51,8 +51,9 @@ function makeEngine(canvas) {
     B.hist = { tex, layer: Array.from({ length: N }, (_, i) => { const fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, tex, 0, i); return { fb, w: hw, h: hh }; }) };
     Object.assign(M, { head: N - 1, have: 0, since: 1e9, boot: 3, was: {}, phase: 0, frames: 0, trust: 0, ref: 0 }); fit();
   }
+  const need = [0, 0]; let whole = null;
   function output(w, h) { O = [w, h]; fit(); }
-  const fit = () => { const w = Math.max(W, O[0]), h = Math.max(H, O[1]); if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; } };
+  const fit = () => { const w = Math.max(W, O[0], need[0]), h = Math.max(H, O[1], need[1]); if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; } };
   const wipe = b => (b.all || [b]).forEach(q => { gl.bindFramebuffer(gl.FRAMEBUFFER, q.fb); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); });
   const NOBODY = new Float32Array(24), STILL = [0, 0, 0, 0];
   const soften = (from, to, r) => { for (const d of [[1, 0], [0, 1]]) { to.swap(); const src = d[0] ? from : to.old, step = Math.max(1, r / 5) / (d[0] ? to.now.w : to.now.h); mips(src); draw('blur', to.now, { pic: src, dir: [d[0] * step, d[1] * step], lod: Math.max(0, Math.log2(step * (d[0] ? src.w : src.h))) }); } }; // r: in pixels of the target
@@ -151,6 +152,9 @@ function makeEngine(canvas) {
     if (lines.length) { gl.blendFunc(gl.ONE, gl.ONE); set('shine', { pic: lit }); gl.drawArrays(gl.TRIANGLES, 0, 3); }
     if (M.use && M.use[3]) { gl.blendFunc(gl.ZERO, gl.SRC_COLOR); set('cover', { veil: B.stack.now }); gl.drawArrays(gl.TRIANGLES, 0, 3); } gl.disable(gl.BLEND); return [0, canvas.height - h, w, h];
   }
+  // the whole picture, kept as a texture so that each projector (and the lamps) can take its part
+  function snap(from) { if (!whole) { whole = { tex: gl.createTexture() }; gl.bindTexture(gl.TEXTURE_2D, whole.tex); smooth(gl.TEXTURE_2D, true); } gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, whole.tex); if (Array.isArray(from)) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.copyTexImage2D(gl.TEXTURE_2D, 0, gl.RGB, 0, canvas.height - from[1] - from[3], from[2], from[3], 0); } else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, from); gl.generateMipmap(gl.TEXTURE_2D); }
+  function beam(v, [w, h]) { if (w > canvas.width || h > canvas.height) { need[0] = Math.max(need[0], w); need[1] = Math.max(need[1], h); fit(); } gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); set('beam', { ...v, pic: whole }); gl.bindVertexArray(mesh); gl.bindBuffer(gl.ARRAY_BUFFER, buffer); gl.bufferData(gl.ARRAY_BUFFER, v.mesh, gl.STREAM_DRAW); gl.drawArrays(gl.TRIANGLES, 0, v.mesh.length / 5); gl.bindVertexArray(plain); return [0, canvas.height - h, w, h]; }
   function peek() { if (!B) return null; const p = B.peek, data = new Uint8Array(p.w * p.h * 4); draw('peek', p, { cam: B.cam, mask: B.mask.now }); gl.readPixels(0, 0, p.w, p.h, gl.RGBA, gl.UNSIGNED_BYTE, data); return { w: p.w, h: p.h, data }; }
-  return { gl, frame, present, peek, setShapes, setGuest, noGuest() { M.guest = false; }, size, output, grid: GRID, state: M, check: () => Object.keys(P).flatMap(k => { try { finish(k); return []; } catch (e) { return [e.message]; } }), get size_() { return [W, H]; }, get out_() { return O; }, learn() { M.boot = 3; M.lost = true; }, forget() { Object.assign(M, { have: 0, since: 1e9, boot: 3, lost: true, trust: 0, frames: 0, was: {} }); }, float: !!FLOAT };
+  return { gl, frame, present, snap, beam, peek, setShapes, setGuest, noGuest() { M.guest = false; }, size, output, grid: GRID, state: M, check: () => Object.keys(P).flatMap(k => { try { finish(k); return []; } catch (e) { return [e.message]; } }), get size_() { return [W, H]; }, get out_() { return O; }, learn() { M.boot = 3; M.lost = true; }, forget() { Object.assign(M, { have: 0, since: 1e9, boot: 3, lost: true, trust: 0, frames: 0, was: {} }); }, float: !!FLOAT };
 }

@@ -7,12 +7,12 @@ const tip=document.getElementById('tip'),full=()=>{document.fullscreenElement?do
 setInterval(()=>{try{if(opener&&opener.SCREENTAKE)opener.SCREENTAKE(window)}catch(e){}},700);<\/script></body></html>`; // finds the controls again when their page is reloaded
   function hold(w) { win = w; const d = w.document; c = d.getElementById('p'); x = c.getContext('2d', { alpha: false }); code = d.getElementById('codes'); code.made = ''; changed(); }
   const alive = () => { if (win && win.closed) { win = null; changed(); } return !!win; };
-  self.SCREENTAKE = w => { if (w !== win && w.document.getElementById('p')) hold(w); };
+  self.SCREENTAKE = w => { if (/^chaos-beam-/.test(w.name)) { BEAMS.take(w); return; } if (w !== win && w.document.getElementById('p')) hold(w); };
   async function open() {
     const w = self.open('', KEY, 'popup,width=960,height=540'); if (!w) return false; if (!w.document.getElementById('p')) { w.document.open(); w.document.write(PAGE); w.document.close(); } hold(w); w.focus();
     if ('getScreenDetails' in self && screen.isExtended) try { const all = await self.getScreenDetails(), other = all.screens.find(s => s !== all.currentScreen); if (other && alive()) { w.moveTo(other.availLeft, other.availTop); w.resizeTo(other.availWidth, other.availHeight); w.document.getElementById('tip').textContent = 'Click here to fill the screen'; } } catch (e) {} // not allowed: the window is moved by hand
     return true;
   }
   function show(from, [sx, sy, w, h], wantCode, net, over) { if (!alive()) return; try { if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } x.drawImage(from, sx, sy, w, h, 0, 0, w, h); over?.(x, w, h); code.hidden = !wantCode; if (wantCode && code.made !== PHONES.link() + net) { code.made = PHONES.link() + net; twoCodes(code, net); } } catch (e) { win = null; changed(); } }
-  return { open, show, close() { if (alive()) win.close(); win = null; changed(); }, get on() { return alive(); }, get win() { return win; }, set changed(f) { changed = f; } };
+  return { PAGE, told: () => changed(), open, show, close() { if (alive()) win.close(); win = null; changed(); }, get on() { return alive(); }, get win() { return win; }, set changed(f) { changed = f; } };
 })();

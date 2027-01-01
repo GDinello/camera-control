@@ -259,6 +259,13 @@ vec4 e=vec4(uv.x,1.-uv.x,1.-uv.y,uv.y);for(int i=0;i<4;i++)if(edges[i]>0.)a*=pow
 vec2 q=uv;if(flip.x>.5)q.x=1.-q.x;if(flip.y>.5)q.y=1.-q.y;if(spin>2.5)q=vec2(1.-q.y,q.x);else if(spin>1.5)q=1.-q;else if(spin>.5)q=vec2(q.y,1.-q.x);q=crop.xy+q*crop.zw;vec3 c=texture(pic,q).rgb;
 if(card>.5){vec2 g=abs(fract(uv*8.-.5)-.5)/fwidth(uv*8.);float l=1.-min(min(g.x,g.y),1.);vec2 k=floor(uv*8.);c=mix(mod(k.x+k.y,2.)<.5?vec3(.1):vec3(.2),vec3(1.),l);float r=abs(length((uv-.5)*size)-.4*min(size.x,size.y))/fwidth(length((uv-.5)*size));c=mix(c,vec3(1.,.44,.26),1.-smoothstep(.8,1.8,r));if(d>-.012*max(size.x,size.y)*.5)c=vec3(1.);c=mix(c,tone.rgb,.15);}
 c=clamp(((c-.5)*contrast+.5)*bright,0.,1.)*tone.rgb;a*=opacity;o=multiply>.5?vec4(mix(vec3(1.),c,a),1.):vec4(c*a,a);}`;
+// one projector: its part of the whole, soft where others overlap. The light of a screen grows with a power of the signal, so the fade is bent by the same power
+const BEAM_PIXEL = `uniform sampler2D pic;uniform vec4 crop,edges,tone;uniform float gammae,bright,lift,card,seen,aspect,number;
+void main(){vec4 e=vec4(uv.x,1.-uv.x,1.-uv.y,uv.y);float w=1.,shared=0.;for(int i=0;i<4;i++)if(edges[i]>0.){w*=smoothstep(0.,1.,clamp(e[i]/edges[i],0.,1.));if(e[i]<edges[i])shared=1.;}
+vec2 q=crop.xy+uv*crop.zw;vec3 c=texture(pic,q).rgb;
+if(card>.5&&card<1.5){vec2 p=vec2((q.x-.5)*aspect,q.y-.5)*10.,g=abs(fract(p)-.5),f=fwidth(p);float l=1.-smoothstep(.6,1.6,min((.5-g.x)/f.x,(.5-g.y)/f.y)),r=length(p),z=1.-smoothstep(.8,2.,abs(r-4.)/fwidth(r));vec3 k=mod(number,3.)<.5?vec3(1.,.44,.26):mod(number,3.)<1.5?vec3(.3,.75,1.):vec3(.6,1.,.45);c=mix(vec3(.06),k,l);c=mix(c,vec3(1.),z);vec2 b=min(uv,1.-uv)/fwidth(uv);if(min(b.x,b.y)<3.)c=vec3(1.);}
+else if(card>1.5)c=vec3(.6);
+c*=tone.rgb*bright*pow(w,1./gammae);float k=lift*(1.-shared);c=k+c*(1.-k);o=vec4(c*seen,1.);}`;
 // light lines: each piece of a line is a small rectangle; the brightest piece wins where they meet
 const LINE_VERTEX = `#version 300 es
 layout(location=2) in vec4 ends;layout(location=3) in vec2 span;uniform vec2 scale;uniform float thick,glow;out vec2 uv,at;flat out vec4 e;flat out vec2 sp;

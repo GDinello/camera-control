@@ -44,6 +44,8 @@ Inputs → mixer → effects and computer vision → grade → masks → mapping
 
 **3D.** Generative, 3D opens FBX, GLB, glTF, OBJ, STL, PLY (meshes, point clouds, Gaussian splats as points) and XYZ. A model shows as a surface, lines, points or level lines, several at once; it turns, is cut open, or is walked through from the inside. Files stay in the browser. Reading happens in `space/reader.js`, a worker built from `src/reader/` with esbuild (`npm install && npm run build` there; it contains [three.js](https://threejs.org), MIT licence).
 
+**Projectors.** Up to six windows, each with its part of the whole picture (`src/beams.js`): side by side, stacked or free, soft edges that add up evenly in light, corners, mesh, brightness, colour and black level for each, and a grid and a grey as test cards.
+
 **Modulation at the setting.** The wave beside a slider opens a connection in place: 11 time signals (shape, phase, seconds or beats, a drawn sequence of 4 to 16 steps), 11 sound signals, what the camera sees, MIDI and OSC; each with amount, direction, curve, slower fall, threshold and a second signal that limits it. The clock (`TEMPO` in `src/control.js`) follows a typed or tapped tempo, the music, or MIDI clock.
 
 **Space and Tone.** One more pass over a finished pattern layer (`GEN_TUNE` in `src/patterns.js`): size, stretch, twist, lens, ripple, polar, repeat, symmetry, slipped rows; brightness, contrast, invert, outlines, hue, colour split, glow, grain.
