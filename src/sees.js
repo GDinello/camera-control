@@ -19,7 +19,7 @@ const SEES = (() => {
   }
   function open(e, tell) {
     e.state = 'loading'; e.busy = false; if (!told) { told = true; tell('Loading the recognition models. They stay in the browser after the first time.'); }
-    try { e.worker = inPage ? new Inside() : new Worker(new URL('vision/worker.js?6', document.baseURI), { type: 'module' }); } catch (err) { fail(e, err.message, tell); return; }
+    try { e.worker = inPage ? new Inside() : new Worker(new URL('vision/worker.js?7', document.baseURI), { type: 'module' }); } catch (err) { fail(e, err.message, tell); return; }
     e.worker.onerror = q => fail(e, q.message || 'its files did not load', tell);
     e.worker.onmessage = q => { const m = q.data; if (m.failed) { fail(e, m.failed, tell); return; } if (e.state !== 'on') { e.state = 'on'; e.tries = 0; tell('Recognition is running on this device. No picture is sent anywhere.'); } e.busy = false; e.took = performance.now() - e.sent; if (e.skip) { e.skip = false; return; }
       if (e === eyes.scout) { if (e.told) e.told(m.found); } else if (e === eyes.watch) watched = { data: m.mask, w: m.mw, h: m.mh, of: e.of }; else if (e === eyes.grip) gripped = { found: m.found, of: e.of }; else if (e === eyes.guests) guest = { data: m.mask, w: m.mw, h: m.mh, fresh: true }; else if (m.job === 'shapes') mask = { data: m.mask, w: m.mw, h: m.mh, fresh: true, at: clock }; else if (m.job === 'things') follow(m.found); else if (m.job === 'faces') { if (m.net) net = m.net; followFaces(m, e.part); } else if (m.job === 'hands') followHands(m.found); else followBodies(m.found); };
@@ -58,7 +58,7 @@ const SEES = (() => {
     free.forEach(f => { const q = { id: nextId++, aim: f, x: f.x, y: f.y, r: f.r, tilt: f.tilt, miss: 0, a: 0 }; feel(q, f.s); faces.push(q); });
     m.cut.forEach(f => { const b = bodies.find(q => q.id === f.id); if (b) feel(b, f.s); });
   }
-  function followHands(found) { const free = found.slice(); hands.forEach(q => q.miss++); for (const q of hands) { let best = -1, near = .15; free.forEach((f, i) => { const d = Math.hypot(f.pts[9].x - q.aim[9].x, f.pts[9].y - q.aim[9].y); if (d < near) { near = d; best = i; } }); if (best >= 0) { const f = free.splice(best, 1)[0]; q.aim = f.pts; q.side = f.side; q.miss = 0; } } free.forEach(f => hands.push({ id: nextId++, side: f.side, aim: f.pts, pts: f.pts.map(p => ({ ...p })), trail: [], miss: 0, a: 0 })); }
+  function followHands(found) { const free = found.slice(); hands.forEach(q => q.miss++); for (const q of hands) { let best = -1, near = .15; free.forEach((f, i) => { const d = Math.hypot(f.pts[9].x - q.aim[9].x, f.pts[9].y - q.aim[9].y); if (d < near) { near = d; best = i; } }); if (best >= 0) { const f = free.splice(best, 1)[0]; q.aim = f.pts; q.ask = f.m; q.side = f.side; q.vote += ((f.side === 'Left' ? -1 : 1) - q.vote) * .12; q.miss = 0; } } free.forEach(f => hands.push({ id: nextId++, side: f.side, vote: f.side === 'Left' ? -1 : 1, aim: f.pts, ask: f.m, m: f.m && f.m.slice(), pts: f.pts.map(p => ({ ...p })), trail: [], miss: 0, a: 0 })); }
   let turn = 0, tile = 0; const ALL_OF_IT = { x: 0, y: 0, w: 1, h: 1 };
   function part(w, h) { // every other look is a close one: at a small face that is known already, or somewhere new. So faces across the room are found too
     if (++turn % 2 || want.mesh && faces.some(q => q.aim.r > .09)) return ALL_OF_IT; const few = faces.filter(q => q.aim.r <= .07), box = (cx, cy, side) => { const pw = side * h / w, x = Math.max(0, Math.min(1 - pw, cx - pw / 2)), y = Math.max(0, Math.min(1 - side, cy - side / 2)); return { x, y, w: pw, h: side }; };
@@ -86,7 +86,7 @@ const SEES = (() => {
     e.busy = true; e.asked = clock; e.sent = performance.now(); Promise.all([createImageBitmap(small), who.length ? createImageBitmap(strip) : null]).then(([pic, strip]) => e.worker ? e.worker.postMessage({ job: 'faces', mesh: !!want.mesh, night: eyeNight(), pic, strip, ids: who.map(b => b.id), at: clock }, strip ? [pic, strip] : [pic]) : pic.close()).catch(() => e.busy = false);
   }
   function ask(e, job, src, w, h) {
-    e.busy = true; e.asked = clock; e.sent = performance.now(); const k = Math.min(1, (job === 'shapes' ? 256 : 480) / Math.min(w, h)); small.width = Math.round(w * k); small.height = Math.round(h * k); sc.drawImage(src, 0, 0, small.width, small.height);
+    e.busy = true; e.asked = clock; e.sent = performance.now(); const k = Math.min(1, (job === 'shapes' ? 256 : job === 'hands' && !eyeNight() ? 720 : 480) / Math.min(w, h)); small.width = Math.round(w * k); small.height = Math.round(h * k); sc.drawImage(src, 0, 0, small.width, small.height);
     createImageBitmap(small).then(pic => e.worker ? e.worker.postMessage({ job, pic, at: clock, night: eyeNight() }, [pic]) : pic.close()).catch(() => e.busy = false);
   }
   // the figures of input B: the picture that was asked about is kept, so that outline and picture always belong together
@@ -103,7 +103,7 @@ const SEES = (() => {
     clock = t; want = need;
     if (known) { if (need.things) follow(known); if (need.bodies) followBodies(known.filter(p => p.pts)); mask = null; }
     else if (w > 16) {
-      for (const job in eyes) if (need[job] && job !== 'guests') { const e = eyes[job]; if (e.state === 'off') open(e, tell); if (e.worker && !e.busy && t - e.asked > (inPage ? (job === 'shapes' ? .12 : .5) : job === 'shapes' ? .03 : .08)) job === 'faces' ? askFaces(e, src, w, h) : ask(e, job, src, w, h); } if (!need.shapes) mask = null;
+      for (const job in eyes) if (need[job] && job !== 'guests') { const e = eyes[job]; if (e.state === 'off') open(e, tell); if (e.worker && !e.busy && t - e.asked > (inPage ? (job === 'shapes' ? .12 : .5) : job === 'shapes' ? .03 : job === 'hands' ? .025 : .08)) job === 'faces' ? askFaces(e, src, w, h) : ask(e, job, src, w, h); } if (!need.shapes) mask = null;
       for (const q of Object.values(eyes)) if (q.busy && performance.now() - q.sent > 90000) fail(q, 'it stopped answering', tell);
     }
     if (!need.hands) hands = []; if (!need.things) things.forEach(q => q.miss = 9); if (!need.bodies) bodies.forEach(q => q.miss = 9);
@@ -112,7 +112,8 @@ const SEES = (() => {
     things = things.filter(q => q.a > .02 || q.miss < 1); // squares wait for the next look, they never blink
     bodies.forEach(q => { let far = 0; q.pts.forEach((p, i) => { const a = q.aim[i], x = (a.x - p.x) * g, y = (a.y - p.y) * g; p.x += x; p.y += y; p.v += (a.v - p.v) * g; if (ENDS.includes(i)) far += Math.hypot(x, y); }); q.speed += (far / 5 / Math.max(dt, .01) - q.speed) * g; q.a += ((q.miss < gone ? 1 : 0) - q.a) * fade; }); bodies = bodies.filter(q => q.a > .02 || q.miss < 1); if (need.faces) moods(dt, w, h, known, need.odd || 0); else { faces = []; heads = []; }
     if (need.mesh) faces.forEach(q => { if (!q.aim.pts) return; if (!q.pts) q.pts = q.aim.pts.slice(); else for (let i = 0; i < q.pts.length; i++) q.pts[i] += (q.aim.pts[i] - q.pts[i]) * g; });
-    hands.forEach(q => { q.pts.forEach((p, i) => { p.x += (q.aim[i].x - p.x) * g; p.y += (q.aim[i].y - p.y) * g; }); q.a += ((q.miss < 3 ? 1 : 0) - q.a) * fade; q.trail.push({ t, p: [4, 8, 12, 16, 20].map(i => [q.pts[i].x, q.pts[i].y]) }); while (q.trail[0].t < t - 8.2) q.trail.shift(); }); hands = hands.filter(q => q.a > .02 || q.miss < 1);
+    hands.forEach(q => { const big = (Math.hypot((q.aim[0].x - q.aim[9].x) * (w / h), q.aim[0].y - q.aim[9].y) + Math.hypot((q.aim[5].x - q.aim[17].x) * (w / h), q.aim[5].y - q.aim[17].y)) / 2 || .1, soft = far => 1 - Math.exp(-dt / (.025 + .11 * Math.exp(-far * 9))); q.size = big; // a resting finger is calmed, a quick one is followed at once
+      q.pts.forEach((p, i) => { const x = q.aim[i].x - p.x, y = q.aim[i].y - p.y, k = soft(Math.hypot(x * (w / h), y) / big); p.x += x * k; p.y += y * k; }); if (q.m) q.m.forEach((v, i) => q.m[i] += (q.ask[i] - v) * soft(Math.abs(q.ask[i] - v))); q.a += ((q.miss < 3 ? 1 : 0) - q.a) * fade; q.trail.push({ t, p: [4, 8, 12, 16, 20].map(i => [q.pts[i].x, q.pts[i].y]) }); while (q.trail[0].t < t - 8.2) q.trail.shift(); }); hands = hands.filter(q => q.a > .02 || q.miss < 1);
     past.push({ t, heads: heads.map(q => ({ id: q.id, x: q.x, y: q.y, r: q.r, tilt: q.tilt, a: q.a * (q.bare ?? 1), mood: q.mood, pop: q.pop, flip: q.flip })), things: things.map(q => ({ id: q.id, born: q.born, kind: q.kind, sure: q.sure, x: q.x, y: q.y, w: q.w, h: q.h, a: q.a })), bodies: bodies.map(q => ({ id: q.id, speed: q.speed, a: q.a, pts: q.pts.map(p => ({ x: p.x, y: p.y, v: p.v })) })) }); while (past.length > 1000 || past[0].t < t - 32) past.shift();
     const walk = (key, id, x, y, full, tau, far) => { let l = paths.get(key); if (!l) { paths.set(key, l = []); l.id = id; l.x = x; l.y = y; } const g = 1 - Math.exp(-dt / tau), z = l[l.length - 1]; if (Math.hypot(x - l.x, y - l.y) > .25) { l.x = x; l.y = y; } l.x += (x - l.x) * g; l.y += (y - l.y) * g; if (!z || Math.hypot(l.x - z.x, l.y - z.y) > far) l.push({ x: l.x, y: l.y, t, full }); };
     // everybody leaves a line of their feet and one of their head; the head counts where the feet can't be seen, as in a room. Hands draw when the bodies are looked for
