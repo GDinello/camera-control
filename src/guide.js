@@ -13,7 +13,7 @@ const GUIDE = (() => {
     ['Several cameras', 'With the arrangement One at a time, the machine can choose: the most people, the nearest person, who faces the camera, or a raised hand.'],
     ['Posture memory', 'In Effects, under Figure. An earlier picture with the same posture takes a person’s place. Add Absence to see only the past.'],
     ['Order and limits', 'Several effects at once form a chain. At the end of Effects you can change its order. Under the plus of an effect, “Within” limits it to figures, surroundings or movement.'],
-    ['Generative', 'Twenty generators make patterns, up to three in layers. “Shaped by” lets brightness, figures, movement or sound decide where the marks are. “Goes to” turns a pattern into an input, a surface or a mask.'],
+    ['Generative', 'Forty generators in five groups make patterns, up to three in layers. “Line and edge” makes the marks spiky, square, rough or torn. “Shaped by” lets brightness, figures, movement or sound decide where the marks are. “Goes to” turns a pattern into an input, a surface or a mask.'],
     ['Light lines', 'In Mapping, + Light line lets you click along a real edge, such as a door frame. Light then moves along it, set off by time, sound, somebody in a zone, MIDI or OSC.'],
     ['In front of an audience', 'Hold keeps the second window and full screen still while you prepare the next look. Black fades them out and in. In Mapping, Lock protects the surfaces from a wrong touch.'],
     ['Undo', 'The two arrows under the picture step through your looks. A double press on a slider sets it back.'],
