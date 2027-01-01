@@ -44,6 +44,10 @@ Inputs → mixer → effects and computer vision → grade → masks → mapping
 
 **3D.** Generative, 3D opens FBX, GLB, glTF, OBJ, STL, PLY (meshes, point clouds, Gaussian splats as points) and XYZ. A model shows as a surface, lines, points or level lines, several at once; it turns, is cut open, or is walked through from the inside. Files stay in the browser. Reading happens in `space/reader.js`, a worker built from `src/reader/` with esbuild (`npm install && npm run build` there; it contains [three.js](https://threejs.org), MIT licence).
 
+**Modulation at the setting.** The wave beside a slider opens a connection in place: 11 time signals (shape, phase, seconds or beats, a drawn sequence of 4 to 16 steps), 11 sound signals, what the camera sees, MIDI and OSC; each with amount, direction, curve, slower fall, threshold and a second signal that limits it. The clock (`TEMPO` in `src/control.js`) follows a typed or tapped tempo, the music, or MIDI clock.
+
+**Space and Tone.** One more pass over a finished pattern layer (`GEN_TUNE` in `src/patterns.js`): size, stretch, twist, lens, ripple, polar, repeat, symmetry, slipped rows; brightness, contrast, invert, outlines, hue, colour split, glow, grain.
+
 **Materials.** A model wears up to six of 43 materials, one for each part or group of parts (tap the part in the picture): realistic (plaster, marble, steel, glass, velvet…), abstract (wire, X-ray, contours, dot screen, binary…) and made of a live input or another pattern. All are calculated in one shader (`src/skin.js`), with reflected surroundings, cast shadows, refraction and iridescence. The shape can be twisted, bent, broken into blocks or parts and repeated in rows; the lens has bloom and depth of field. Every one of these settings can be modulated.
 
 **Particles.** Generative, Particles: clouds of up to a million points (a quarter of that on phones), born from an algorithm (Swarm, Attractor, Vortex, Growth, Lattice, Field), from a loaded model or from a camera. Twelve movements (Flow, Orbit, Dissolve, Fall, Break, Slices, Wave, Web, Hand, Morph, Burst, Twist), two at a time; a model can stay solid where its points haven't left yet. `src/dust.js`.

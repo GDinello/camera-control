@@ -113,7 +113,7 @@ void main(){vec2 p=vec2(uv.x,1.-uv.y);o=vec4(texture(cam,p).rgb,smoothstep(.3,.7
   paste: `uniform sampler2D over;uniform float much;
 void main(){vec4 c=texture(over,vec2(uv.x,uv.y));o=vec4(c.rgb,c.a)*much;}`,
   guard: `uniform sampler2D pic,prev;uniform float most;
-void main(){vec3 z=vec3(0.);vec2 r=vec2(textureSize(pic,0));float l=max(0.,log2(max(r.x,r.y)/16.)-.5);for(int y=0;y<12;y++)for(int x=0;x<12;x++)z+=textureLod(pic,(vec2(x,y)+.5)/12.,l).rgb;float a=lum(z/144.),b=texture(prev,vec2(.5)).r;o=vec4(min(clamp(a,b-most,b+most),a*1.8+.003),a,0.,1.);}`,
+void main(){vec3 z=vec3(0.);vec2 r=vec2(textureSize(pic,0));float l=max(0.,log2(max(r.x,r.y)/16.)-.5);for(int y=0;y<12;y++)for(int x=0;x<12;x++)z+=textureLod(pic,(vec2(x,y)+.5)/12.,l).rgb;float a=lum(z/144.),b=texture(prev,vec2(.5)).r;o=vec4(min(clamp(a,b-most,b+most),a*1.2+.003),a,0.,1.);}`,
 
   // ---- written for this version
   // figures of input B in this room: what one camera sees, standing where another one looks

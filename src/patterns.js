@@ -57,6 +57,21 @@ if(does>1.5&&does<2.5)solid=mix(1.,smoothstep(.2,.6,up(uv,1.)),hit);
 vec3 c=texture(pic,p).rgb*solid;
 if(self>0.){vec2 e=vec2(.006/aspect,.006);vec2 g=vec2(lum(textureLod(prev,uv+vec2(e.x,0.),2.).rgb)-lum(textureLod(prev,uv-vec2(e.x,0.),2.).rgb),lum(textureLod(prev,uv+vec2(0.,e.y),2.).rgb)-lum(textureLod(prev,uv-vec2(0.,e.y),2.).rgb));vec4 b=textureLod(prev,(uv-.5)/1.011+.5-g*.02,0.)*self;c=max(c,b.rgb-1./255.);solid=max(solid,b.a);}
 o=vec4(c,solid);}`;
+// tune: the finished layer once more, bent as a whole and with its tones changed; the same for every generator
+const GEN_TUNE = `uniform sampler2D pic;uniform float aspect,t,across,down,size,stretch,twist,bulge,ripple,ripples,polar,tiles,fold,slip,level,punch,invert,outline,hue_,split,shine,grain;` + GEN_VAL + `
+vec2 inside(vec2 p){p=mod(p,2.);return 1.-abs(1.-p);}
+float h2(vec2 p){p=fract(p*vec2(.1031,.103));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.y*17.);}
+vec2 way(vec2 u){if(slip>.002){float n=floor(u.y*(6.+slip*26.)+.5),k=floor(t*1.5+h2(vec2(n,3.))*4.);u.x+=(h2(vec2(n,k))-.5)*slip*slip*.9*step(.35,h2(vec2(n,k+9.)));}vec2 p=(u-.5)*vec2(aspect,1.);p-=vec2(across*aspect,down);p/=size;p*=vec2(exp2(-stretch),exp2(stretch));float r=length(p);if(abs(bulge)>.002)p*=bulge>0.?mix(1.,pow(min(1.,r*1.15),1.6)+.12,bulge*exp(-r*r*1.2)):1.-bulge*r*r*2.2;if(ripple>.002){r=length(p);p+=p/max(r,.001)*sin(r*(8.+ripples*70.)-t*2.4)*ripple*.09/(1.+ripples*3.);}
+if(abs(twist)>.002){r=length(p);float a=twist*4.5*exp(-r*r*2.2),c=cos(a),s=sin(a);p=mat2(c,-s,s,c)*p;}
+if(fold>1.5){float n=floor(fold+.5),a=atan(p.x,p.y),w=6.28318/n;r=length(p);a=abs(mod(a+w*.5,w)-w*.5);p=vec2(sin(a),cos(a))*r;}
+if(polar>.002){r=length(p);vec2 q=vec2((abs(atan(p.x,-p.y))/3.14159-.5)*aspect,log(max(r,.004))*.45+.35);p=mix(p,q,polar);}
+return inside(p/vec2(aspect,1.)*tiles+.5);}
+vec3 turn(vec3 c,float a){const vec3 k=vec3(.57735);float x=cos(a);return c*x+cross(k,c)*sin(a)+k*dot(k,c)*(1.-x);}
+void main(){vec2 p=way(uv),dx=dFdx(p),dy=dFdy(p);float l=clamp(log2(max(length(dx*vec2(textureSize(pic,0))),length(dy*vec2(textureSize(pic,0))))),0.,5.);if(l>3.5)l=min(l,log2(max(size<1.?1./size:1.,1.)*tiles)+1.);vec3 c=textureLod(pic,p,l).rgb;
+if(split>.002){vec2 d=(uv-.5)*split*.07;c.r=textureLod(pic,way(uv+d),l).r;c.b=textureLod(pic,way(uv-d),l).b;}
+if(outline>.002){vec2 e=1.3/vec2(textureSize(pic,0))*(1.+l);float a=val(textureLod(pic,p+vec2(e.x,0.),l).rgb)-val(textureLod(pic,p-vec2(e.x,0.),l).rgb),b=val(textureLod(pic,p+vec2(0.,e.y),l).rgb)-val(textureLod(pic,p-vec2(0.,e.y),l).rgb);c=mix(c,mix(k0.rgb,k2.rgb,min(1.,length(vec2(a,b))*1.6)),outline);}
+if(shine>.002)c+=(textureLod(pic,p,3.).rgb+textureLod(pic,p,4.5).rgb+textureLod(pic,p,6.).rgb)*shine*.45;
+if(invert>.002)c=mix(c,k0.rgb+k2.rgb-c,invert);c=(c-.5)*(punch<0.?1.+punch*.8:1.+punch*3.)+.5;c*=level;if(abs(hue_)>.002)c=turn(c,hue_*3.14159);if(grain>.002)c+=(h2(gl_FragCoord.xy+floor(t*12.)*17.)-.5)*grain*.5*(.3+dot(c,vec3(.33)));o=vec4(clamp(c,0.,1.),1.);}`;
 // grain: the marks of the upper layer as a small grey picture from which the lower one grows, together with what shapes it already
 const GEN_GRAIN = `uniform sampler2D above,also;uniform float k;` + GEN_VAL + `void main(){o=vec4(max(val(textureLod(above,uv,2.).rgb),texture(also,uv).r*k));}`;
 const GEN_JOIN = `uniform sampler2D pic,under;uniform float op,much;void main(){vec4 c=texture(pic,uv);vec3 u=texture(under,uv).rgb,r=op<.5?c.rgb+u*(1.-c.a):op<1.5?u+c.rgb:op<2.5?u*(1.-c.a+c.rgb):op<3.5?abs(u-c.rgb):max(u,c.rgb);o=vec4(mix(u,clamp(r,0.,1.),much),1.);}`;
