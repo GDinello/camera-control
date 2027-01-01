@@ -1,14 +1,15 @@
 // Looks at one camera picture at a time and says what is where. Runs beside the page, so the picture never waits for it.
 // MediaPipe (Google, Apache 2.0). One kind of look per worker: things (EfficientDet-Lite0, 80 everyday kinds), bodies (Pose Landmarker),
-// shapes (Selfie Segmenter, people's silhouettes) and faces (Face Landmarker: how far a mouth smiles or eyebrows go down). Nothing is sent anywhere, and none of them can tell who somebody is.
-import { FilesetResolver, ObjectDetector, PoseLandmarker, ImageSegmenter, FaceLandmarker } from './vision_bundle.mjs';
+// shapes (Selfie Segmenter, people's silhouettes), hands (Hand Landmarker) and faces (Face Landmarker: how far a mouth smiles or eyebrows go down). Nothing is sent anywhere, and none of them can tell who somebody is.
+import { FilesetResolver, ObjectDetector, PoseLandmarker, ImageSegmenter, FaceLandmarker, HandLandmarker } from './vision_bundle.mjs';
 const here = f => new URL(f, import.meta.url).href, wasm = { wasmLoaderPath: here('vision_wasm_module_internal.js'), wasmBinaryPath: here('vision_wasm_module_internal.wasm') };
 const base = f => ({ baseOptions: { modelAssetPath: here(f), delegate: 'CPU' }, runningMode: 'IMAGE' }), tools = {};
 const MAKE = {
   things: () => ObjectDetector.createFromOptions(wasm, { ...base('efficientdet_lite0.tflite'), scoreThreshold: .2, maxResults: 20 }),
   bodies: () => PoseLandmarker.createFromOptions(wasm, { ...base('pose_landmarker_lite.task'), numPoses: 4 }),
   shapes: () => ImageSegmenter.createFromOptions(wasm, { ...base('selfie_segmenter.tflite'), outputCategoryMask: false, outputConfidenceMasks: true }),
-  faces: () => FaceLandmarker.createFromOptions(wasm, { ...base('face_landmarker.task'), numFaces: 6, outputFaceBlendshapes: true, minFaceDetectionConfidence: .4, minFacePresenceConfidence: .4 })
+  faces: () => FaceLandmarker.createFromOptions(wasm, { ...base('face_landmarker.task'), numFaces: 6, outputFaceBlendshapes: true, minFaceDetectionConfidence: .4, minFacePresenceConfidence: .4 }),
+  hands: () => HandLandmarker.createFromOptions(wasm, { ...base('hand_landmarker.task'), numHands: 4, minHandDetectionConfidence: .4, minHandPresenceConfidence: .4 })
 };
 const sheet = new OffscreenCanvas(8, 8), pen = sheet.getContext('2d', { willReadFrequently: true });
 function addThing(found, n) { // the same thing seen in two looks becomes one square around both
@@ -35,6 +36,7 @@ function calm(m, w, h, key, at) {
   const mid = Math.max(.012, m.night.mid), G = key === 'shapes' || key === 'faces' ? Math.min(8, Math.max(1, .24 * (1 - mid) / (mid * .76))) : 1;
   for (let i = 0; i < n; i++) { const r = b.c[i * 3], e = b.c[i * 3 + 1], f = b.c[i * 3 + 2], k = G > 1 ? G / (1 + (r * .3 + e * .59 + f * .11) / 255 * (G - 1)) : 1; d[i * 4] = r * k; d[i * 4 + 1] = e * k; d[i * 4 + 2] = f * k; } ink.putImageData(im, 0, 0); m.pic.close(); m.pic = desk; m.pic.close = () => {};
 }
+let told = false; // which points of a face belong together is said once
 onmessage = async e => {
   const m = e.data;
   try {
@@ -43,15 +45,17 @@ onmessage = async e => {
       const scores = (b, l) => { const s = {}; b.categories.forEach(c => s[c.categoryName] = c.score); const a = l[61], z = l[291], L = l[234], R = l[454], w = Math.hypot(R.x - L.x, R.y - L.y), ux = (R.x - L.x) / w, uy = (R.y - L.y) / w, mx = (l[13].x + l[14].x) / 2, my = (l[13].y + l[14].y) / 2, low = q => -(q.x - mx) * uy + (q.y - my) * ux; s.droop = (low(a) + low(z)) / 2 / w; s.mouth = Math.hypot(z.x - a.x, z.y - a.y) / w; return s; }, w = m.pic.width, h = m.pic.height, side = Math.min(w, h), looks = Math.ceil(Math.max(w, h) / side - .05), found = [], cut = [];
       for (let i = 0; i < looks; i++) { const f = looks > 1 ? i / (looks - 1) : 0, x = Math.round((w - side) * f), y = Math.round((h - side) * f); if (sheet.width !== side) sheet.width = sheet.height = side; pen.drawImage(m.pic, -x, -y); const r = tools.faces.detect(sheet);
         r.faceLandmarks.forEach((l, k) => { const top = l[10], chin = l[152], a = l[33], b = l[263], tall = Math.hypot(top.x - chin.x, top.y - chin.y) * side, X = (x + (top.x + chin.x) / 2 * side) / w, Y = (y + (top.y + chin.y) / 2 * side) / h, edge = Math.min(...[l[234], l[454]].map(q => Math.min(q.x, 1 - q.x)));
-          const o = { x: X, y: Y, r: tall * .56 / h, tilt: Math.atan2(b.y - a.y, b.x - a.x), s: scores(r.faceBlendshapes[k], l), edge }, twin = found.findIndex(q => Math.hypot((q.x - X) * w, (q.y - Y) * h) < tall * .5); if (twin < 0) found.push(o); else if (edge > found[twin].edge) found[twin] = o; }); }
+          const o = { x: X, y: Y, r: tall * .56 / h, tilt: Math.atan2(b.y - a.y, b.x - a.x), s: scores(r.faceBlendshapes[k], l), edge, pts: m.mesh ? l.flatMap(p => [(x + p.x * side) / w, (y + p.y * side) / h]) : null }, twin = found.findIndex(q => Math.hypot((q.x - X) * w, (q.y - Y) * h) < tall * .5); if (twin < 0) found.push(o); else if (edge > found[twin].edge) found[twin] = o; }); }
       if (m.strip) { const z = m.strip.height; if (sheet.width !== z) sheet.width = sheet.height = z; m.ids.forEach((id, i) => { pen.fillRect(0, 0, z, z); pen.drawImage(m.strip, -i * z, 0); const r = tools.faces.detect(sheet); if (r.faceLandmarks[0]) cut.push({ id, s: scores(r.faceBlendshapes[0], r.faceLandmarks[0]) }); }); m.strip.close(); }
-      m.pic.close(); postMessage({ job, at: m.at, found, cut }); return;
+      const pairs = l => l.flatMap(c => [c.start, c.end]), net = m.mesh && !told ? { contours: pairs(FaceLandmarker.FACE_LANDMARKS_CONTOURS), mesh: pairs(FaceLandmarker.FACE_LANDMARKS_TESSELATION) } : null; if (net) told = true;
+      m.pic.close(); postMessage({ job, at: m.at, found, cut, net }); return;
     }
     const w = m.pic.width, h = m.pic.height, side = Math.min(w, h), looks = Math.ceil(Math.max(w, h) / side - .05), found = []; let mask = null, mw = 0, mh = 0;
     if (job === 'shapes') { mw = Math.round(w * 256 / side); mh = Math.round(h * 256 / side); mask = new Uint8Array(mw * mh); }
     for (let i = 0; i < looks; i++) { // square looks, side by side: these were trained on squares and overlook people in a wide picture
       const f = looks > 1 ? i / (looks - 1) : 0, x = Math.round((w - side) * f), y = Math.round((h - side) * f); if (sheet.width !== side) sheet.width = sheet.height = side; pen.drawImage(m.pic, -x, -y);
       if (job === 'things') tools.things.detect(sheet).detections.forEach(d => { const b = d.boundingBox; addThing(found, { kind: d.categories[0].categoryName, sure: d.categories[0].score, x: (x + b.originX) / w, y: (y + b.originY) / h, w: b.width / w, h: b.height / h, look: i, begin: i > 0 && (w > h ? b.originX : b.originY) < side * .04, end: i < looks - 1 && (w > h ? b.originX + b.width : b.originY + b.height) > side * .96 }); });
+      else if (job === 'hands') { const r = tools.hands.detect(sheet); r.landmarks.forEach((l, k) => { const pts = l.map(p => ({ x: (x + p.x * side) / w, y: (y + p.y * side) / h })); if (!found.some(o => o.look !== i && Math.hypot(o.pts[9].x - pts[9].x, o.pts[9].y - pts[9].y) < .06)) found.push({ pts, side: r.handedness[k][0].categoryName, look: i }); }); }
       else if (job === 'bodies') { const r = tools.bodies.detect(sheet); r.landmarks.forEach(l => addBody(found, l.map(p => ({ x: (x + p.x * side) / w, y: (y + p.y * side) / h, v: p.visibility ?? 1 })), i)); r.close && r.close(); }
       else { const r = tools.shapes.segment(sheet), c = r.confidenceMasks[0], a = c.getAsFloat32Array(), cw = c.width, ch = c.height, ox = Math.round((mw - 256) * f), oy = Math.round((mh - 256) * f);
         for (let yy = 0; yy < 256; yy++) for (let xx = 0; xx < 256; xx++) { const v = a[(yy * ch >> 8) * cw + (xx * cw >> 8)] * 255, at = (yy + oy) * mw + xx + ox; if (v > mask[at]) mask[at] = v; } r.close(); }

@@ -1,13 +1,13 @@
-// Ghosts of the evening: now and then remembers six seconds of the people in the picture, cut out, and lets them walk through again later,
-// slowly and half see-through. Only small pictures in this page's memory: nothing is written down, and closing the page forgets everybody.
-const GHOSTS = (() => {
+// Recall: at intervals remembers six seconds of the figures, cut out, and lets them return later. Only small pictures in this page's memory:
+// nothing is written down, and closing the page forgets everybody.
+const RECALL = (() => {
   const FPS = 8, FRAMES = 48, MOST = 50, FIRST = 15; let clips = [], take = null, since = 1e9, tick = 0, quiet = 0, shape = 0, clock = 0, alive = [], round = 0; const two = document.createElement('canvas'), tc = two.getContext('2d', { willReadFrequently: true });
   const forget = () => { round++; clips = []; take = null; since = 1e9; alive = []; };
   function stop() { take = null; alive = []; } // switched off: nobody walks, but they are remembered until the page closes or Forget them is pressed
   // peek(): a small picture of now, with the people's outline as its transparency
-  function remember(dt, S, busy, peek) {
+  function remember(dt, set, busy, peek) {
     clock += dt; since += dt; const there = busy > .012 && busy < .75;
-    if (!take) { if (there && since > S.ghosts.every) { take = { n: 0, frames: [], at: clock, w: 0, h: 0, empty: 0 }; tick = 0; } else return; }
+    if (!take) { if (there && since > set.every) { take = { n: 0, frames: [], at: clock, w: 0, h: 0, empty: 0 }; tick = 0; } else return; }
     tick -= dt; if (tick > 0) return; tick += 1 / FPS; if (tick < 0) tick = 0; const p = peek(), t = take, r = round; if (!p) return; if (t.w && (t.w !== p.w || t.h !== p.h)) { take = null; return; } t.w = p.w; t.h = p.h; if (!there) t.empty++;
     if (two.width !== p.w || two.height !== p.h * 2) { two.width = p.w; two.height = p.h * 2; } const img = new ImageData(p.w, p.h * 2), d = img.data, s = p.data, n = p.w * p.h * 4; // colours above, outline below: a JPEG has no transparency
     for (let i = 0; i < n; i += 4) { d[i] = s[i]; d[i + 1] = s[i + 1]; d[i + 2] = s[i + 2]; d[i + 3] = 255; d[n + i] = d[n + i + 1] = d[n + i + 2] = s[i + 3]; d[n + i + 3] = 255; } tc.putImageData(img, 0, 0);
@@ -20,8 +20,8 @@ const GHOSTS = (() => {
   }
   // lets them walk; paints onto c
   let wait = 3;
-  function paint(c, W, H, dt, S) {
-    const set = S.ghosts, old = clips.filter(q => clock - q.at > Math.min(90, set.every + 10) && Math.abs(q.w / q.h - W / H) < .05 && !alive.some(g => g.clip === q)); wait -= dt;
+  function paint(c, W, H, dt, set) {
+    const old = clips.filter(q => clock - q.at > Math.min(90, set.every + 10) && Math.abs(q.w / q.h - W / H) < .05 && !alive.some(g => g.clip === q)); wait -= dt;
     if (alive.length < set.many && wait <= 0 && old.length) { wait = set.pause * (.6 + Math.random() * .8); const clip = old[Math.floor(Math.random() * old.length)]; alive.push({ clip, t: -.4, pics: [], asked: [], look: set.look }); }
     alive = alive.filter(g => g.t < FRAMES / FPS); c.globalAlpha = 1;
     for (const g of alive) { const at = Math.max(0, g.t) * FPS, i = Math.min(FRAMES - 1, Math.floor(at)), n = Math.min(FRAMES - 1, i + 1), f = at - i; for (let k = i; k < Math.min(FRAMES, i + 5); k++) frame(g, k); if (!g.pics[i]) { if (g.t < 0) g.t = Math.min(-.01, g.t + dt); continue; } if (i > 1) g.pics[i - 2] = null; // keep only what is needed
