@@ -259,4 +259,18 @@ vec4 e=vec4(uv.x,1.-uv.x,1.-uv.y,uv.y);for(int i=0;i<4;i++)if(edges[i]>0.)a*=pow
 vec2 q=uv;if(flip.x>.5)q.x=1.-q.x;if(flip.y>.5)q.y=1.-q.y;if(spin>2.5)q=vec2(1.-q.y,q.x);else if(spin>1.5)q=1.-q;else if(spin>.5)q=vec2(q.y,1.-q.x);q=crop.xy+q*crop.zw;vec3 c=texture(pic,q).rgb;
 if(card>.5){vec2 g=abs(fract(uv*8.-.5)-.5)/fwidth(uv*8.);float l=1.-min(min(g.x,g.y),1.);vec2 k=floor(uv*8.);c=mix(mod(k.x+k.y,2.)<.5?vec3(.1):vec3(.2),vec3(1.),l);float r=abs(length((uv-.5)*size)-.4*min(size.x,size.y))/fwidth(length((uv-.5)*size));c=mix(c,vec3(1.,.44,.26),1.-smoothstep(.8,1.8,r));if(d>-.012*max(size.x,size.y)*.5)c=vec3(1.);c=mix(c,tone.rgb,.15);}
 c=clamp(((c-.5)*contrast+.5)*bright,0.,1.)*tone.rgb;a*=opacity;o=multiply>.5?vec4(mix(vec3(1.),c,a),1.):vec4(c*a,a);}`;
+// light lines: each piece of a line is a small rectangle; the brightest piece wins where they meet
+const LINE_VERTEX = `#version 300 es
+layout(location=2) in vec4 ends;layout(location=3) in vec2 span;uniform vec2 scale;uniform float thick,glow;out vec2 uv,at;flat out vec4 e;flat out vec2 sp;
+void main(){vec2 k=vec2[6](vec2(0.,-1.),vec2(1.,-1.),vec2(0.,1.),vec2(1.,-1.),vec2(1.,1.),vec2(0.,1.))[gl_VertexID],d=ends.zw-ends.xy;float l=length(d),r=thick*.5+glow*.11+.004;d=l>1e-6?d/l:vec2(1.,0.);at=mix(ends.xy-d*r,ends.zw+d*r,k.x)+vec2(-d.y,d.x)*r*k.y;e=ends;sp=span;uv=at*scale;gl_Position=vec4(uv.x*2.-1.,1.-uv.y*2.,0.,1.);}`;
+const LINE_PIXEL = `in vec2 at;flat in vec4 e;flat in vec2 sp;uniform float light,way,ring,all,thick,glow,len,rest,bright,env,q,runs[8];uniform vec4 c0,c1;
+void main(){vec2 d=e.zw-e.xy,w=at-e.xy;float k=clamp(dot(w,d)/max(dot(d,d),1e-9),0.,1.),r=length(w-d*k),s=mix(sp.x,sp.y,k),L=all;if(way>1.5){s=abs(s*2.-1.);L*=.5;}else if(way>.5)s=1.-s;
+float i=0.,soft=.012/max(L,.05);if(light<.5)i=env;else if(light<1.5){for(int n=0;n<8;n++){float h=runs[n];if(h<-1.)continue;float b=h-s;if(ring>.5)b=fract(b);if(b>-soft&&b<len)i=max(i,smoothstep(-soft,0.,b)*pow(1.-max(b,0.)/len,1.6));}}
+else if(light<2.5){for(int n=0;n<8;n++){float h=runs[n];if(h<-1.)continue;float f=h/.55;i=max(i,(1.-smoothstep(f-soft,f,s*(1.+soft)))*(1.-smoothstep(.72,1.,h)));}}
+else if(light<3.5){float p=max(len*.3,.012),n=max(1.,floor(L/p+.5)),f=abs(fract(s*n-q*n*.25)-.5),a=.06;i=env*(1.-smoothstep(.25-a,.25+a,f));}
+else if(light<4.5){for(int n=0;n<8;n++){float h=runs[n];if(h>-1.)i=max(i,.5-.5*cos(h*6.28318));}}
+else{float n=L*42.,c=floor(s*n),f=abs(fract(s*n)-.5)*2.,z=h1(vec3(c,3.,floor(q*1.5+h1(vec3(c,1.,2.))))),p=fract(q*1.5+h1(vec3(c,1.,2.)));i=env*step(1.-len*.8,z)*pow(sin(p*3.14159),2.)*(1.-f*f);}
+i=max(i,rest)*bright;float a=fwidth(r)*.8+1e-5,hf=thick*.5,core=1.-smoothstep(hf-a,hf+a,r),g=glow>0.?pow(1.-clamp((r-hf)/(glow*.11),0.,1.),3.)*.75*min(1.,glow*2.):0.;
+o=vec4(mix(c1.rgb,c0.rgb,clamp(i*1.2,0.,1.))*core*i+c1.rgb*g*i*(1.-core*.5),1.);}`;
+const SHINE_PIXEL = `uniform sampler2D pic;void main(){o=vec4(texture(pic,uv).rgb,0.);}`;
 const VEIL_PIXEL = `uniform sampler2D veil;void main(){o=vec4(vec3(texture(veil,uv).a),1.);}`;

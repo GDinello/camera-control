@@ -16,11 +16,13 @@ const OSC = (() => {
     hold: a => flip('hold', AIR.hold, a), black: a => flip('black', AIR.black, a), automatic: a => { const on = a.length ? a[0] > 0 : !S.seq.on; if (on && !S.seq.on) SEQ.start(); else if (!on) S.seq.on = 0; save(); UI.all(); }, a: a => { const q = nth(S.inputs, a[0]); if (q) { S.mix.a = q.id; if (S.mix.layout > 1) S.mix.layout = 0; save(); UI.all(); } }, b: a => { const q = nth(S.inputs, a[0]); S.mix.b = q ? q.id : ''; save(); UI.all(); }
   };
   function part(list, n, what, a, params, flags) { const q = list[n - 1]; if (!q || typeof a[0] !== 'number') return; if (what === 'on') q.on = a[0] > 0 ? 1 : 0; else if (flags[what]) q[what] = Math.max(0, Math.min(flags[what].length - 1, Math.round(a[0]))); else if (params[what]) q[what] = near(params[what], a[0]); else return; save(); part.old = true; }
+  const stroke = a => a.length === 0 || a[0] === true || typeof a[0] === 'number' && a[0] > 0;
   function message(address, args) {
     if (args.some(a => typeof a === 'number' && !Number.isFinite(a))) return; last = address + (args.length ? ' ' + args.slice(0, 4).map(a => typeof a === 'number' ? +a.toFixed(3) : a).join(' ') : ''); lastAt = performance.now(); const w = address.split('/').slice(1);
     if (w[0] !== 'chaos') { const v = typeof args[0] === 'number' ? args[0] : args.length ? NaN : 1; if (v !== v) return; if (heard.size < 2000 || heard.has(address)) heard.set(address, v); if (learning) { learning.osc = address; learning.top = Math.abs(v) > 1 ? 127 : 1; learning = null; save(); changed(); } return; }
     if (w[1] === 'set') { const k = w.slice(2).join('.'), p = PARAM[k]; if (!p || p.hidden) return; if (p.colour) { if (typeof args[0] === 'string') put(k, args[0]); return; } if (typeof args[0] !== 'number') return; put(k, p.options ? Math.round(args[0]) : near(p, args[0])); return; }
     if (w[1] === 'mask' && w.length === 4) { part(S.masks, +w[2], { opacity: 'much', placement: 'place' }[w[3]] || w[3], args, MASKS.PARAMS, { place: MASKS.PLACES, to: MASKS.TO, invert: [0, 1] }); return; } if (w[1] === 'surface' && w.length === 4 && w[3] === 'on') { part(S.surfaces, +w[2], 'on', args, {}, {}); return; }
+    if (w[1] === 'line' && w.length === 3) { const s = LINES.nth(+w[2]); if (s && s.by === 4 && stroke(args)) LINES.go(s); return; }
     if (w.length === 2 && Object.hasOwn(DO, w[1])) DO[w[1]](args);
   }
   // ---- the connection

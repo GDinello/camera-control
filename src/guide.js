@@ -13,6 +13,7 @@ const GUIDE = (() => {
     ['Several cameras', 'With the arrangement One at a time, the machine can choose: the most people, the nearest person, who faces the camera, or a raised hand.'],
     ['Posture memory', 'In Effects, under Figure. An earlier picture with the same posture takes a person’s place. Add Absence to see only the past.'],
     ['Order and limits', 'Several effects at once form a chain. At the end of Effects you can change its order. Under the plus of an effect, “Within” limits it to figures, surroundings or movement.'],
+    ['Light lines', 'In Mapping, + Light line lets you click along a real edge, such as a door frame. Light then moves along it, set off by time, sound, somebody in a zone, MIDI or OSC.'],
     ['In front of an audience', 'Hold keeps the second window and full screen still while you prepare the next look. Black fades them out and in. In Mapping, Lock protects the surfaces from a wrong touch.'],
     ['Undo', 'The two arrows under the picture step through your looks. A double press on a slider sets it back.'],
     ['People', 'Everything is computed on this device. The machine finds people, it does not identify them. Recall, Posture memory and recordings keep pictures of them: tell the people you film.']];
