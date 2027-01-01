@@ -1,3 +1,4 @@
+const BUILT = 0/*BUILT*/; // when this page was put together; version.txt next to it has the newest
 // The settings of the instrument: what exists, its range, its present value, and how a value glides, is modulated and morphs.
 // Everything numeric lives in one flat table, S.set, under ids such as 'trails' (the amount of a module) and 'trails.length' (one of its settings).
 const pct = v => Math.round(v * 100) + ' %', sgn = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(Math.round(v * 100)), sec = v => v < 10 ? v.toFixed(v < 1 ? 2 : 1) + ' s' : v < 90 ? Math.round(v) + ' s' : (v / 60).toFixed(1) + ' min', whole = v => String(Math.round(v)), times = v => '× ' + v.toFixed(2), deg = v => Math.round(v) + '°', ev = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2);
