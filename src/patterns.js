@@ -1,7 +1,9 @@
 // The generators: pictures made by calculation alone. One shader, 20 kinds. Every kind gives a value 0..1 that is then coloured.
 // scale: how many, a and b: shape (their names depend on the kind, see GENERATORS), warp: bends the space, form: the wave behind it, drive: how much a picture (camera, figures, movement) decides
 const GEN_GLSL = `uniform sampler2D from,rows,under;uniform float op,much, kind,t,aspect,scale,a,b,warp,form,drive,seed,angle,soft,steps;uniform vec4 k0,k1,k2;uniform float c,d,corner,spike,teeth,rough,tear,hard,bands;
-float wave(float x){float f=fract(x);return form<.5?.5-.5*cos(6.28318*x):form<1.5?smoothstep(0.,.06,f)*(1.-smoothstep(.5,.56,f)):form<2.5?1.-abs(2.*f-1.):form<3.5?f*(1.-smoothstep(.94,1.,f)):vn(vec3(x*2.,seed,3.));}
+// Stray: one random value after the other, every second one from the other half, so that it always travels; smooth in between
+float stray(float i){float h=h1(vec3(mod(i,4096.),seed,11.)),g=h1(vec3(floor(i*.5),seed,12.));return mod(i+step(.5,g),2.)<.5?h*.5:.5+h*.5;}
+float wave(float x){float f=fract(x);return form<.5?.5-.5*cos(6.28318*x):form<1.5?smoothstep(0.,.06,f)*(1.-smoothstep(.5,.56,f)):form<2.5?1.-abs(2.*f-1.):form<3.5?f*(1.-smoothstep(.94,1.,f)):form<4.5?vn(vec3(x*2.,seed,3.)):mix(stray(floor(x)),stray(floor(x)+1.),f*f*f*(f*(f*6.-15.)+10.));}
 float aa(float d){float w=fwidth(d)*.75+soft*.1+1e-4;return 1.-smoothstep(-w,w,d);}
 float box(vec2 p,vec2 b){vec2 d=abs(p)-b;return length(max(d,0.))+min(max(d.x,d.y),0.);}
 // how far from the middle: round at corner 0, a diamond and then a thorny star below, a square above
@@ -44,11 +46,13 @@ const GEN_KEEP = `uniform sampler2D pic,prev;uniform float stay,grow;void main()
 // layers that work on each other. Colours are stored multiplied by how solid they are. val(): how strong the marks of the upper layer are, whatever its colours
 const GEN_VAL = `uniform vec4 k0,k2;float val(vec3 c){vec3 d=k2.rgb-k0.rgb;return clamp(dot(c-k0.rgb,d)/max(.02,dot(d,d)),0.,1.);}`;
 // work: the upper layer bends the lower one or cuts it out; then the layer's own last picture is laid under it, drifting along its own edges
-const GEN_WORK = `uniform sampler2D pic,above,prev;uniform float does,hit,self,aspect;` + GEN_VAL + `
+const GEN_WORK = `uniform sampler2D pic,above,prev;uniform float does,hit,self,aspect,reach,mode;uniform vec4 hand0,hand1,hand2,hand3;` + GEN_VAL + `
 float up(vec2 p,float l){return val(textureLod(above,p,l).rgb);}
+// a hand at h.xy with the strength h.z pulls the picture towards it, pushes it away or turns it
+vec2 held(vec2 p,vec4 h){if(h.z<=0.)return p;vec2 d=(p-h.xy)*vec2(aspect,1.);float f=exp(-dot(d,d)/(reach*reach))*h.z;if(mode<.5)d*=1.+f*1.6;else if(mode<1.5)d*=1.-f*.72;else{float a=f*3.4,s=sin(a),k=cos(a);d=mat2(k,-s,s,k)*d;}return h.xy+d/vec2(aspect,1.);}
 vec2 inside(vec2 p){p=abs(p);return 1.-abs(1.-p);}
-void main(){vec2 p=uv;float solid=1.;
-if(does>.5&&does<1.5){float l=log2(float(textureSize(above,0).y)/50.);vec2 g=vec2(0.);for(int i=0;i<20;i++){float r=.02+.0036*float(i),w=float(i)*2.3999;vec2 e=vec2(cos(w),sin(w));g+=e*up(uv+e*r/vec2(aspect,1.),l)/r;}g/=40.;g=g/(1.+length(g)*.35)*hit*hit*.16;p=inside(uv-g/vec2(aspect,1.));}
+void main(){vec2 p=uv;float solid=1.;if(reach>0.)p=inside(held(held(held(held(p,hand0),hand1),hand2),hand3));
+if(does>.5&&does<1.5){float l=log2(float(textureSize(above,0).y)/50.);vec2 g=vec2(0.);for(int i=0;i<20;i++){float r=.02+.0036*float(i),w=float(i)*2.3999;vec2 e=vec2(cos(w),sin(w));g+=e*up(uv+e*r/vec2(aspect,1.),l)/r;}g/=40.;g=g/(1.+length(g)*.35)*hit*hit*.16;p=inside(p-g/vec2(aspect,1.));}
 if(does>1.5&&does<2.5)solid=mix(1.,smoothstep(.2,.6,up(uv,1.)),hit);
 vec3 c=texture(pic,p).rgb*solid;
 if(self>0.){vec2 e=vec2(.006/aspect,.006);vec2 g=vec2(lum(textureLod(prev,uv+vec2(e.x,0.),2.).rgb)-lum(textureLod(prev,uv-vec2(e.x,0.),2.).rgb),lum(textureLod(prev,uv+vec2(0.,e.y),2.).rgb)-lum(textureLod(prev,uv-vec2(0.,e.y),2.).rgb));vec4 b=textureLod(prev,(uv-.5)/1.011+.5-g*.02,0.)*self;c=max(c,b.rgb-1./255.);solid=max(solid,b.a);}

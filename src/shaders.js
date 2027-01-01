@@ -269,6 +269,7 @@ float i=0.,soft=.012/max(L,.05);if(light<.5)i=env;else if(light<1.5){for(int n=0
 else if(light<2.5){for(int n=0;n<8;n++){float h=runs[n];if(h<-1.)continue;float f=h/.55;i=max(i,(1.-smoothstep(f-soft,f,s*(1.+soft)))*(1.-smoothstep(.72,1.,h)));}}
 else if(light<3.5){float p=max(len*.3,.012),n=max(1.,floor(L/p+.5)),f=abs(fract(s*n-q*n*.25)-.5),a=.06;i=env*(1.-smoothstep(.25-a,.25+a,f));}
 else if(light<4.5){for(int n=0;n<8;n++){float h=runs[n];if(h>-1.)i=max(i,.5-.5*cos(h*6.28318));}}
+else if(light>5.5){float u=q*.9+17.,f=fract(u);i=env*mix(h1(vec3(mod(floor(u),4096.),L,3.)),h1(vec3(mod(floor(u)+1.,4096.),L,3.)),f*f*(3.-2.*f))*(.55+.9*vn(vec3(s*max(2.,L*5.),q*.5,L)));i=min(i,1.);}
 else{float n=L*42.,c=floor(s*n),f=abs(fract(s*n)-.5)*2.,z=h1(vec3(c,3.,floor(q*1.5+h1(vec3(c,1.,2.))))),p=fract(q*1.5+h1(vec3(c,1.,2.)));i=env*step(1.-len*.8,z)*pow(sin(p*3.14159),2.)*(1.-f*f);}
 i=max(i,rest)*bright;float a=fwidth(r)*.8+1e-5,hf=thick*.5,core=1.-smoothstep(hf-a,hf+a,r),g=glow>0.?pow(1.-clamp((r-hf)/(glow*.11),0.,1.),3.)*.75*min(1.,glow*2.):0.;
 o=vec4(mix(c1.rgb,c0.rgb,clamp(i*1.2,0.,1.))*core*i+c1.rgb*g*i*(1.-core*.5),1.);}`;

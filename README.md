@@ -36,6 +36,12 @@ Inputs → mixer → effects and computer vision → grade → masks → mapping
 
 **Layers that work on each other.** In Generative, a layer can cover the one below, bend it like glass, cut it out, or make it grow where it is light itself; it can be hidden while it does so. Any layer can also feed on its own last picture. OSC: `/chaos/pattern/<n>/<layer>/works` (0 covers, 1 bends, 2 cuts, 3 grows), `.../strength`, `.../visible`, `.../feedback`. **Evolve** shows the pattern with eight variations around it. Tap one and it becomes the next middle; only “Keep this one” changes the pattern itself.
 
+**What can shape a pattern.** Besides brightness, figures, movement and sound of a camera: the *memory of the room* (the pattern grows where people walk or stand; only a map of places is kept, never a picture of anybody), *hands* (pull, push or whirl), *between people* (a bridge grows between two who come close), *your picture* (loaded or drawn) and *notes* (each MIDI note plants a shape; OSC: `/chaos/note <pitch 0-127> <velocity>`). Type can use a font of your own.
+
+**Journey.** Up to eight saved moments of a pattern. Play lets it travel between them, in ten seconds or four hours.
+
+**Stray.** One random value after the other with a smooth way between them, like the wave of that name in Ableton's LFO. It is a signal in Modulation (Period is the time from one value to the next), a wave in Generative and a kind of light for Light lines.
+
 **Light lines.** Lines drawn point by point along real edges (a door frame, a shelf), straight or curved, open or closed. Light stays steady, runs along, fills them up, marches in dashes, breathes or sparks. It is set off by time, hits of the sound, somebody in a zone, a MIDI note or OSC, at most three times a second. Lines and surfaces share one list of sixteen.
 
 **In front of an audience.** Hold keeps the second window and full screen still while the next look is prepared. Black fades them out and in. Lock, in Mapping, protects the surfaces from being moved. The browser asks before the page is closed while the second window or a recording is running.
