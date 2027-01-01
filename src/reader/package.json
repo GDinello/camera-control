@@ -1,0 +1,1 @@
+{"name":"chaos-camera-reader","private":true,"type":"module","scripts":{"build":"esbuild reader.js --bundle --minify --format=iife --target=es2022 --outfile=../space/reader.js --legal-comments=inline"},"dependencies":{"three":"0.188.0"},"devDependencies":{"esbuild":"*"}}

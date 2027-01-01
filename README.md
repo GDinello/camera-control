@@ -42,6 +42,8 @@ Inputs → mixer → effects and computer vision → grade → masks → mapping
 
 **Stray.** One random value after the other with a smooth way between them, like the wave of that name in Ableton's LFO. It is a signal in Modulation (Period is the time from one value to the next), a wave in Generative and a kind of light for Light lines.
 
+**3D.** Generative, 3D opens FBX, GLB, glTF, OBJ, STL, PLY (meshes, point clouds, Gaussian splats as points) and XYZ. A model shows as a surface, lines, points or level lines, several at once; it turns, is cut open, or is walked through from the inside. Files stay in the browser. Reading happens in `space/reader.js`, a worker built from `src/reader/` with esbuild (`npm install && npm run build` there; it contains [three.js](https://threejs.org), MIT licence).
+
 **Light lines.** Lines drawn point by point along real edges (a door frame, a shelf), straight or curved, open or closed. Light stays steady, runs along, fills them up, marches in dashes, breathes or sparks. It is set off by time, hits of the sound, somebody in a zone, a MIDI note or OSC, at most three times a second. Lines and surfaces share one list of sixteen.
 
 **In front of an audience.** Hold keeps the second window and full screen still while the next look is prepared. Black fades them out and in. Lock, in Mapping, protects the surfaces from being moved. The browser asks before the page is closed while the second window or a recording is running.

@@ -42,5 +42,5 @@ const MARKS = (() => {
   async function set(id, blob) { const name = 'own' + id + Math.floor(performance.now()), q = new FontFace(name, await blob.arrayBuffer()); await q.load(); document.fonts.add(q); const old = fonts.get(id); if (old?.face) document.fonts.delete(old.face); fonts.set(id, { on: true, name, face: q }); }
   async function loadFont(p, file) { await set(p.id, file); KEEP.put('f' + p.id, file); p.by.font = file.name.slice(0, 40); save(); }
   const drop = id => { for (const k of 'rf') KEEP.drop(k + id); rooms.delete(id); spans.delete(id); grips.delete(id); const f = fonts.get(id); if (f?.face) document.fonts.delete(f.face); fonts.delete(id); };
-  return { SET, HAND, AXIS, mend, room, forget, between, hands, note, off, step, notes, picture, load, font, loadFont, drop, get heard() { return heard; }, get voices() { return voices.length; }, kept: () => S.patterns.flatMap(p => ['r' + p.id, 'f' + p.id]) };
+  return { SET, HAND, AXIS, mend, room, forget, between, hands, note, off, step, notes, picture, load, font, loadFont, drop, get heard() { return heard; }, get voices() { return voices.length; }, kept: () => S.patterns.flatMap(p => ['r' + p.id, 'f' + p.id, 'o' + p.id]) };
 })();
