@@ -58,6 +58,8 @@ Inputs → mixer → effects and computer vision → grade → masks → mapping
 
 **In front of an audience.** Hold keeps the second window and full screen still while the next look is prepared. Black fades them out and in. Lock, in Mapping, protects the surfaces from being moved. The browser asks before the page is closed while the second window or a recording is running.
 
+**Lights.** Under Mapping, Lights: up to 64 DMX lamps and LED strips (dimmer, RGB, RGBW, with or without a dimmer channel; strips of up to 680 points that run on into the next universe). Each takes the mean colour of its place in the output, or follows a signal, a zone or one colour; strength, smoothing and a ceiling for each, and strength can be moved by any signal, MIDI or OSC (`/chaos/lamp/<n>/strength`, `/on`). Through a DMX USB Pro or compatible box directly from Chrome or Edge on a computer (Web Serial, universe 1), or as Art-Net or sACN through the helper in `osc/`. All lamps together become clearly brighter at most three times a second while the flash limiter is on. When the page closes, the helper puts the lamps out after five seconds; a USB box may keep its last values, so press Disconnect first. Tested with a simulated box and simulated network packets only.
+
 **Modulation.** Time, sound from the microphone, what the camera sees, or a MIDI controller can move any setting. **Zones** are areas drawn on the picture that react to figures or movement: they move settings, call up states and play notes. **MIDI out** sends zones as notes and any signal as a controller, for example to Ableton Live. **OSC** works in both directions, see below.
 
 **Studies.** 25 studies as starting points, your own states, automatic morphing between them, and triggers that call up a state when something is seen. A project file holds everything except the films and images themselves and recorded figures; on another computer the project asks for the files. In the same browser films, images and the whole setup come back after a reload.
@@ -103,6 +105,7 @@ Then press Connect under Modulation, OSC, and allow access to this device if the
 | `/chaos/mask/<n>/on`, `opacity`, `level`, `reach`, `placement`, `speed`, … | 0 to 1; placement 0 to 7: whole picture, frame, centre, top, bottom, left, right, corners |
 | `/chaos/pattern/<n>/<layer>/number`, `first`, `second`, `warp`, `speed`, `shaped`, `opacity`, `third`, `fourth`, `corners`, `spikes`, `density`, `rough`, `tears`, `contrast`, `tones` | 0 to 1 (`corners`: 0 is spiky, 0.5 round, 1 square); `generator` takes 0 to 39, `text` takes words for Type |
 | `/chaos/line/<n>` | sets off the n-th light line, when it is set to OSC |
+| `/chaos/lamp/<n>/on`, `strength`, `smooth`, `top`, `x`, `y` | 0 to 1 |
 | `/chaos/surface/<n>/on`, `/chaos/hold`, `/chaos/black`, `/chaos/automatic` | 0 or 1 |
 | `/chaos/a`, `/chaos/b` | number of the input |
 | `/chaos/clear`, `/chaos/chance`, `/chaos/undo`, `/chaos/redo`, `/chaos/still` | none, or 1 |
