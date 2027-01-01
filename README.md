@@ -56,6 +56,8 @@ Inputs → mixer → effects and computer vision → grade → masks → mapping
 
 **Light lines.** Lines drawn point by point along real edges (a door frame, a shelf), straight or curved, open or closed. Light stays steady, runs along, fills them up, marches in dashes, breathes or sparks. It is set off by time, hits of the sound, somebody in a zone, a MIDI note or OSC, at most three times a second. Lines and surfaces share one list of sixteen.
 
+**Sound.** The picture as an instrument, up to eight voices: Scan (a line across, down or around plays what it touches), People (a voice for everybody, pitch from hand, head or size, place as stereo), Particles (tiny notes from bright or moving places) and Raw (rows of the picture as a waveform). One key, scale, tempo and space for all; every setting can be modulated; notes leave as MIDI, one channel for each voice; recordings keep the sound. It is silent until switched on, and a limiter in the audio worklet holds all voices together below a peak of 0.25 and an average of -24 dB.
+
 **In front of an audience.** Hold keeps the second window and full screen still while the next look is prepared. Black fades them out and in. Lock, in Mapping, protects the surfaces from being moved. The browser asks before the page is closed while the second window or a recording is running.
 
 **Lights.** Under Mapping, Lights: up to 64 DMX lamps and LED strips (dimmer, RGB, RGBW, with or without a dimmer channel; strips of up to 680 points that run on into the next universe). Each takes the mean colour of its place in the output, or follows a signal, a zone or one colour; strength, smoothing and a ceiling for each, and strength can be moved by any signal, MIDI or OSC (`/chaos/lamp/<n>/strength`, `/on`). Through a DMX USB Pro or compatible box directly from Chrome or Edge on a computer (Web Serial, universe 1), or as Art-Net or sACN through the helper in `osc/`. All lamps together become clearly brighter at most three times a second while the flash limiter is on. When the page closes, the helper puts the lamps out after five seconds; a USB box may keep its last values, so press Disconnect first. Tested with a simulated box and simulated network packets only.
@@ -66,7 +68,7 @@ Inputs → mixer → effects and computer vision → grade → masks → mapping
 
 ## Keys
 
-K black, P hold, F full screen, S still, R record, C clear all, X chance, B computer vision alone, 1 to 9 own states, H short guide, Ctrl or Cmd Z undo, with Shift redo.
+K black, M mute, P hold, F full screen, S still, R record, C clear all, X chance, B computer vision alone, 1 to 9 own states, H short guide, Ctrl or Cmd Z undo, with Shift redo.
 
 ## Notes
 
