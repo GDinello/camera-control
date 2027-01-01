@@ -18,6 +18,8 @@ Inputs → mixer → effects and readings → grade → masks → mapping → ou
 
 **Grade.** Exposure, brightness, contrast, gamma, levels, saturation, hue, temperature, tint, invert, false colour, threshold, sharpen, blur, glow, chromatic aberration, vignette, grain.
 
+**Time.** Every input can run up to eight seconds late, and can be duplicated, so that one camera shows several moments at once in a grid, in strips or in layers.
+
 **Chain.** Eight effects work one after the other. Their order can be changed, and five of them can be limited to figures, surroundings, movement, bright or dark parts.
 
 **Mapping.** Up to sixteen surfaces (rectangle, ellipse, polygon, triangle) with four corners in true perspective or a mesh up to 8 × 8, their own part of the picture or a single input shown directly, blending, colour, and soft edges with an adjustable curve for overlapping projectors. Handles move by mouse or, pixel by pixel, with the arrow keys. A test card helps to align them. "Second window" opens the output for a projector.
