@@ -67,18 +67,24 @@ function send() {
 }
 // below 20 pictures a second for six seconds, the picture is worked out smaller. Never while recording, and never back up by itself, so that nothing swings
 function ease(gap) {
-  if (!S.comp.auto || self.NOAUTO || document.hidden || gap > 3000 || recorder || Math.max(...COMP.size) <= 480) { slowFor = 0; return; }
+  if (!S.comp.auto || self.NOAUTO || document.hidden && !outside() || gap > 3000 || recorder || Math.max(...COMP.size) <= 480) { slowFor = 0; return; }
   slowFor = gap > 50 ? slowFor + Math.min(gap, 500) : Math.max(0, slowFor - gap * 2); if (slowFor < 6000) return; slowFor = -6000; eased = Math.max(480 / SIZES[S.comp.quality][1], eased * .75); resize(); UI.all(); say('The picture is now worked out at ' + Math.max(...COMP.size) + ' pixels, to stay fluid on this device.');
 }
 let beamWait = 0;
 function picture(now) {
   const gap = now - before; if (gap < 12) return; before = now; if (!engine || engine.gl.isContextLost()) return; rate += (1000 / Math.max(1, gap) - rate) * .05; if (paused) return; ease(gap);
-  try { step(Math.min(.12, gap / 1000)); send(); if (lastError) { lastError = ''; } } catch (e) { if (lastError !== e.message) { lastError = e.message; console.error(e); say('Error in the picture: ' + e.message, 1); } }
+  try { step(Math.min(.12, gap / 1000)); send(); if (outside()) engine.mark(); if (lastError) { lastError = ''; } } catch (e) { if (lastError !== e.message) { lastError = e.message; console.error(e); say('Error in the picture: ' + e.message, 1); } }
   if (S.comp.shape === 0 && !recorder && Math.abs(Math.max(.4, Math.min(2.6, INPUTS.ratio())) - COMP.ratio) > .02) resize(); if (S.comp.shape === 7 && !recorder && Math.abs(Math.log((BEAMS.ratio() || 16 / 9) / COMP.ratio)) > .004) { beamWait += gap; if (beamWait > 450) { beamWait = 0; resize(); } } else beamWait = 0; UI.tick();
 }
 let mainAt = 0; const covered = () => performance.now() - mainAt > 90; // no turn of this window for a while: the browser has stopped it, because another window lies over it
 function loop() { requestAnimationFrame(loop); mainAt = performance.now(); picture(mainAt); }
-function loop2() { if (!SCREEN.on && !BEAMS.on) { loop2.on = false; return; } try { (SCREEN.on ? SCREEN.win : BEAMS.win).requestAnimationFrame(loop2); } catch (e) { loop2.on = false; return; } if (covered()) picture(performance.now()); } // the second window then sets the pace, at its full speed
+// A covered window gets no turns from the browser. Then whoever still has one keeps the picture going: the second window, or a clock that runs in a worker and can't be slowed down.
+// Each picture waits until the graphics processor has finished the one before the last; otherwise they would pile up there, because nothing else holds them back.
+const outside = () => SCREEN.on || BEAMS.on, turns = { main: 0, window: 0, clock: 0, pictures: 0, wait: 0, from: 0 }; let windowAt = 0, chain = 0, clock_ = null;
+function behind() { const now = performance.now(); if (now - before < (document.hidden || covered() ? 20 : 45)) return; const w = engine && engine.pending(); if (w > 0) { turns.wait = Math.max(turns.wait, w); if (w < 300) return; } turns.pictures++; picture(now); }
+function loop2(_, n = ++chain) { if (n !== chain) return; if (!outside()) { loop2.on = false; clock_?.terminate(); clock_ = null; return; } if (!clock_) try { clock_ = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),12)'], { type: 'text/javascript' }))); clock_.onmessage = () => { if (!outside()) return; turns.clock++; if (performance.now() - windowAt > 250) { behind(); if (performance.now() - windowAt > 1500) { windowAt = performance.now(); loop2(); } } }; } catch (e) {} windowAt = performance.now(); turns.window++; try { (SCREEN.on ? SCREEN.win : BEAMS.win).requestAnimationFrame(t => loop2(t, n)); } catch (e) { loop2.on = false; return; } behind(); }
+// how it went while this window was covered; said only when it was slow, so that the cause can be found
+addEventListener('visibilitychange', () => { const now = performance.now(); if (document.hidden) { Object.assign(turns, { window: 0, clock: 0, pictures: 0, wait: 0, from: now }); return; } const s = (now - turns.from) / 1000, n = k => Math.round(turns[k] / s); if (turns.from && outside() && s > 4) { turns.last = n('pictures') + ' pictures a second while covered (window ' + n('window') + ', clock ' + n('clock') + ', longest wait ' + Math.round(turns.wait) + ' ms, ' + Math.round(s) + ' s)'; if (n('pictures') < 20) say('Second window: ' + turns.last + '.', 1); } });
 
 // ---- files
 const stamp = () => { const d = new Date(), z = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()) + ' ' + z(d.getHours()) + '.' + z(d.getMinutes()) + '.' + z(d.getSeconds()); };
