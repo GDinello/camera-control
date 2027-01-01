@@ -62,7 +62,7 @@ const KEPT = 'chaos-camera-2', uid = () => Math.random().toString(36).slice(2, 9
 const START = () => ({ version: 1, set: Object.fromEntries(LOOK.map(k => [k, PARAM[k].def])), last: {},
   comp: { shape: 0, quality: SMALL ? 0 : 1, auto: 1, light: 1, figures: 0, memory: 8, smooth: .15, flash: 1, mirror: 0 },
   mix: { a: '', layout: 0, cut: 0, every: 12, fade: .8, count: 6, run: .1, dir: 0, op: 0, b: '', takeover: 1 }, inputs: [], masks: [], maskOn: 1,
-  out: { on: 0, shape: 0, card: 0, code: 0 }, surfaces: [], zones: [], midi: { out: '', channel: 1 }, mods: [], states: [], rules: [], ruleOn: 0,
+  out: { on: 0, lock: 0, shape: 0, card: 0, code: 0 }, surfaces: [], zones: [], midi: { out: '', channel: 1 }, mods: [], states: [], rules: [], ruleOn: 0,
   seq: { on: 0, from: 0, order: 1, every: 30, morph: 12, limit: 1, vision: 0, hit: 0 }, sound: { on: 0, mic: '', sense: .5, gate: .25, smooth: .35 }, rate: 0 });
 let S = START();
 const clampP = (k, v) => { const p = PARAM[k]; if (!p) return v; if (p.colour) return typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : p.def; v = +v; if (!(v === v)) return p.def; v = Math.max(p.min, Math.min(p.max, v)); return p.options ? Math.round(v) : v; };

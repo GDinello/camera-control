@@ -51,12 +51,16 @@ function step(dt) {
   return got;
 }
 // ---- where it goes: the second window, the recording and the stills get the output; the stage gets what is being worked on
+// what the audience sees can be held still or faded to black, while work goes on here
+const AIR = { black: false, k: 1, hold: false, pic: null, take: false };
+function air(c, w, h) { if (AIR.hold && AIR.pic) { c.globalAlpha = 1; c.drawImage(AIR.pic, 0, 0, w, h); } if (AIR.k < .999) { c.globalAlpha = 1 - AIR.k; c.fillStyle = '#000'; c.fillRect(0, 0, w, h); c.globalAlpha = 1; } }
 function send() {
+  AIR.k = Math.max(0, Math.min(1, AIR.k + (AIR.black ? -1 : 1) * stepDt / 1.5));
   const out = S.out.on ? 'output' : 'comp', surf = S.out.on ? OUT.surfaces() : [], sinks = SCREEN.on || recorder || still, code = S.out.code && PHONES.open && PHONES.ready; let r = null;
   const size = OUT.size(); if (engine.out_[0] !== size[0] || engine.out_[1] !== size[1]) engine.output(...size);
-  if (sinks || stageView === 'output' && S.out.on) { r = engine.present(out, surf, 0); SCREEN.show(glc, r, code, code ? UI.net() : ''); if (recorder) { tx.drawImage(glc, ...r, 0, 0, tape.width, tape.height); } if (still) { const f = still, c = document.createElement('canvas'); still = null; c.width = r[2]; c.height = r[3]; c.getContext('2d').drawImage(glc, ...r, 0, 0, r[2], r[3]); c.toBlob(f, 'image/png'); } }
+  if (sinks || AIR.take || stageView === 'output' && S.out.on) { r = engine.present(out, surf, 0); if (AIR.take) { AIR.take = false; const c = AIR.pic = document.createElement('canvas'); c.width = r[2]; c.height = r[3]; c.getContext('2d').drawImage(glc, ...r, 0, 0, r[2], r[3]); } SCREEN.show(glc, r, code, code ? UI.net() : '', air); if (recorder) { tx.drawImage(glc, ...r, 0, 0, tape.width, tape.height); } if (still) { const f = still, c = document.createElement('canvas'); still = null; c.width = r[2]; c.height = r[3]; c.getContext('2d').drawImage(glc, ...r, 0, 0, r[2], r[3]); c.toBlob(f, 'image/png'); } }
   const full = document.body.classList.contains('full'), want = full ? out : stageView === 'output' ? out : stageView; if (!r || want !== out) r = engine.present(want, surf, maskChan);
-  if (view.width !== r[2] || view.height !== r[3]) { view.width = r[2]; view.height = r[3]; UI.fit(); } vx.drawImage(glc, ...r, 0, 0, r[2], r[3]); stageRect = r;
+  if (view.width !== r[2] || view.height !== r[3]) { view.width = r[2]; view.height = r[3]; UI.fit(); } vx.drawImage(glc, ...r, 0, 0, r[2], r[3]); if (full) air(vx, r[2], r[3]); stageRect = r;
   const box = $('stagecodes'); if (box.hidden === !!code) box.hidden = !code; if (code && box.made !== PHONES.link() + UI.net()) { box.made = PHONES.link() + UI.net(); twoCodes(box, UI.net()); }
 }
 // below 20 pictures a second for six seconds, the picture is worked out smaller. Never while recording, and never back up by itself, so that nothing swings
@@ -90,6 +94,7 @@ function files(list, tab) { for (const f of list) { if (/json$/i.test(f.name) ||
 let lock = null; async function awake() { const need = S.seq.on || SCREEN.on || PHONES.open || recorder || INPUTS.list().length > 0; try { if (need && !lock && document.visibilityState === 'visible') { lock = await navigator.wakeLock.request('screen'); lock.onrelease = () => lock = null; } else if (!need && lock) { await lock.release(); lock = null; } } catch (e) {} }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { awake(); for (const l of INPUTS.live.values()) l.el?.play?.().catch(() => {}); } });
 async function full(on) { document.body.classList.toggle('full', on); try { if (on) await document.documentElement.requestFullscreen?.(); else if (document.fullscreenElement) await document.exitFullscreen(); } catch (e) {} idle(); UI.fit(); }
+addEventListener('beforeunload', e => { if (SCREEN.on || recorder) e.preventDefault(); }); // a reload by mistake would interrupt the show or lose the recording
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) { document.body.classList.remove('full'); UI.fit(); } }); let idler; function idle() { document.body.classList.remove('idle'); clearTimeout(idler); if (document.body.classList.contains('full')) idler = setTimeout(() => document.body.classList.add('idle'), 2200); } ['pointermove', 'pointerdown', 'keydown'].forEach(n => addEventListener(n, idle));
 
 function start() {

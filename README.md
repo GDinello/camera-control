@@ -24,7 +24,7 @@ Inputs → mixer → effects and readings → grade → masks → mapping → ou
 
 **Posture memory.** Keeps a cut-out of every new posture and, when somebody takes a similar one, puts the earlier picture in their place, whoever it was and whichever camera saw it. It compares joints, never faces. Composed of three, a body gets its head, trunk and legs from three different people. Off until you turn it on; the cut-outs stay in the page's memory and are gone when it closes.
 
-**The machine chooses the camera.** In the Sequence arrangement, the picture can go to the input with the most movement, the most people, the nearest person, whoever faces the camera, or a raised hand.
+**The machine chooses the camera.** In the arrangement One at a time, the picture can go to the input with the most movement, the most people, the nearest person, whoever faces the camera, or a raised hand.
 
 **Browsers.** Where a browser gives its workers no WebGL, recognition runs inside the page instead, more slowly. If a device falls below 20 pictures a second, the working resolution goes down by itself (Input, When slow).
 
@@ -32,19 +32,21 @@ Inputs → mixer → effects and readings → grade → masks → mapping → ou
 
 **Mapping.** Up to sixteen surfaces (rectangle, ellipse, polygon, triangle) with four corners in true perspective or a mesh up to 8 × 8, their own part of the picture or a single input shown directly, blending, colour, and soft edges with an adjustable curve for overlapping projectors. Handles move by mouse or, pixel by pixel, with the arrow keys. A test card helps to align them. "Second window" opens the output for a projector.
 
+**In front of an audience.** Hold keeps the second window and full screen still while the next look is prepared. Black fades them out and in. Lock, in Mapping, protects the surfaces from being moved. The browser asks before the page is closed while the second window or a recording is running.
+
 **Modulation.** Time, sound from the microphone, what the camera sees, or a MIDI controller can move any setting. **Zones** are areas drawn on the picture that react to figures or movement: they move settings, call up states and play notes. **MIDI out** sends zones as notes and any signal as a controller, for example to Ableton Live.
 
-**Sequence.** 25 studies as starting points, your own states, automatic morphing between them, and triggers that call up a state when something is seen. A project file holds everything except the films and images themselves and recorded figures; on another computer the project asks for the files. In the same browser films, images and the whole setup come back after a reload.
+**Studies.** 25 studies as starting points, your own states, automatic morphing between them, and triggers that call up a state when something is seen. A project file holds everything except the films and images themselves and recorded figures; on another computer the project asks for the files. In the same browser films, images and the whole setup come back after a reload.
 
 ## Keys
 
-F full screen, S still, R record, C clear all, X chance, B readings alone, 1 to 9 own states, H short guide, Ctrl or Cmd Z undo, with Shift redo.
+K black, P hold, F full screen, S still, R record, C clear all, X chance, B readings alone, 1 to 9 own states, H short guide, Ctrl or Cmd Z undo, with Shift redo.
 
 ## Notes
 
 - **Flash limiter** (Input, Composition) keeps the brightness of the whole picture from jumping. It is on at the start. Small areas can still flicker, and light that is switched off on purpose in the mapping is not limited.
 - **Phones** scan the code in the top right corner and send their camera over WebRTC, without sound, up to six at once and in the same network. The public [PeerJS](https://peerjs.com) service helps them find the page. If a direct connection is impossible there is no relay.
-- **Recall** and recordings hold pictures of people. Recall is off until it is switched on and is forgotten when the page closes. Tell the people you film.
+- **Recall**, **Posture memory** and recordings hold pictures of people. The first two are off until they are switched on and are forgotten when the page closes. Tell the people you film.
 - A camera that is unplugged comes back by itself when it is connected again.
 - Cameras need an https address or localhost. WebGL 2 is required. Chrome and Edge offer the most: MIDI, window capture and several cameras.
 

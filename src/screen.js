@@ -13,6 +13,6 @@ setInterval(()=>{try{if(opener&&opener.SCREENTAKE)opener.SCREENTAKE(window)}catc
     if ('getScreenDetails' in self && screen.isExtended) try { const all = await self.getScreenDetails(), other = all.screens.find(s => s !== all.currentScreen); if (other && alive()) { w.moveTo(other.availLeft, other.availTop); w.resizeTo(other.availWidth, other.availHeight); w.document.getElementById('tip').textContent = 'Click here to fill the screen'; } } catch (e) {} // not allowed: the window is moved by hand
     return true;
   }
-  function show(from, [sx, sy, w, h], wantCode, net) { if (!alive()) return; try { if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } x.drawImage(from, sx, sy, w, h, 0, 0, w, h); code.hidden = !wantCode; if (wantCode && code.made !== PHONES.link() + net) { code.made = PHONES.link() + net; twoCodes(code, net); } } catch (e) { win = null; changed(); } }
+  function show(from, [sx, sy, w, h], wantCode, net, over) { if (!alive()) return; try { if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } x.drawImage(from, sx, sy, w, h, 0, 0, w, h); over?.(x, w, h); code.hidden = !wantCode; if (wantCode && code.made !== PHONES.link() + net) { code.made = PHONES.link() + net; twoCodes(code, net); } } catch (e) { win = null; changed(); } }
   return { open, show, close() { if (alive()) win.close(); win = null; changed(); }, get on() { return alive(); }, get win() { return win; }, set changed(f) { changed = f; } };
 })();

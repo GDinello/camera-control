@@ -1,7 +1,7 @@
 // Inputs: cameras, phones, films, pictures, another window, a test signal. The mixer lays them into one picture, A, which everything else works on.
 // B is one further input, held ready for masks, Isolate, Exchange and Displace.
 const INPUTS = (() => {
-  const KINDS = { camera: 'Camera', phone: 'Phone', film: 'Film', image: 'Image', screen: 'Window', test: 'Test signal', copy: 'Copy' }, LAYOUTS = ['Single', 'Sequence', 'Grid', 'Strips', 'Layers'];
+  const KINDS = { camera: 'Camera', phone: 'Phone', film: 'Film', image: 'Image', screen: 'Screen or window', test: 'Test signal', copy: 'Copy' }, LAYOUTS = ['Single', 'One at a time', 'Grid', 'Strips', 'Layers'];
   const A = document.createElement('canvas'), BB = document.createElement('canvas'), old = document.createElement('canvas'), a = A.getContext('2d', { alpha: false }), b = BB.getContext('2d', { alpha: false }), oc = old.getContext('2d', { alpha: false });
   const live = new Map(); // id → what plays: { el, w, h, news, state, error }
   let changed = () => {}, fade = 1, shown = '', turn = 0, drift = 0, cuts = 0, before = null, wentTo = null, test = null;
