@@ -10,8 +10,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <style>@font-face{font-family:'DM Mono';font-weight:400 500;font-display:swap;src:url(fonts/dm-mono-500.woff2) format('woff2')}@font-face{font-family:'Instrument Sans';font-weight:400 600;font-display:swap;src:url(fonts/instrument-sans.woff2) format('woff2')}@font-face{font-family:Syne;font-weight:700 800;font-display:swap;src:url(fonts/syne.woff2) format('woff2')}
 :root{color-scheme:dark;--bg:#0d0d0e;--panel:#141415;--field:#1b1b1d;--line:#29292c;--line2:#3b3b40;--ink:#e8e6e1;--soft:#98958e;--hot:#ff7043;--bad:#ff9a85;--text:"Instrument Sans",system-ui,sans-serif;--title:Syne,"Instrument Sans",sans-serif;--num:"DM Mono",ui-monospace,monospace}
-*{box-sizing:border-box}[hidden]{display:none!important}html,body{height:calc(100% + var(--short,0px))}
-body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 var(--text);display:grid;grid-template:auto 1fr/minmax(0,1fr);height:calc(100dvh + var(--short,0px));overflow:hidden;-webkit-text-size-adjust:100%}
+*{box-sizing:border-box}[hidden]{display:none!important}html{height:calc(100% + var(--short,0px))}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 var(--text);display:grid;grid-template:auto 1fr/minmax(0,1fr);height:100dvh;overflow:hidden;-webkit-text-size-adjust:100%}
 button,select,input{font:500 13px var(--text);color:var(--ink)}button,select{background:var(--field);border:1px solid var(--line);border-radius:4px;min-height:32px;padding:0 11px;cursor:pointer;touch-action:manipulation;white-space:nowrap}
 button:hover,select:hover{border-color:var(--line2)}button[aria-pressed=true]{background:#33221b;border-color:var(--hot);color:#ffb9a1}.seg button[aria-pressed=true]{background:#33221b}#empty button[aria-pressed=true]{background:var(--hot);color:#160c08}button:disabled,select:disabled{opacity:.4;cursor:default}
 :focus-visible{outline:2px solid #fff;outline-offset:1px}select{max-width:100%;padding-right:6px}input[type=text],input[type=password],input[type=number]{background:var(--field);border:1px solid var(--line);border-radius:4px;min-height:32px;padding:0 9px;min-width:0}
@@ -27,7 +27,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 484px;min-height:0}
 #nogl{position:absolute;inset:0;display:grid;place-items:center;padding:24px;background:#050505}
 .codes{position:absolute;right:2.5%;bottom:2.5%;display:flex;gap:8px}.codes>div{background:#fff;color:#000;padding:6px;text-align:center;font-weight:600;font-size:11px}.codes canvas{display:block;margin:0 auto 4px;width:clamp(70px,11vw,150px);height:clamp(70px,11vw,150px)}
 #leave{position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;display:none;background:#141415cc}
-.full header,.full #bar,.full #right,.full #bank{display:none}body.full{display:block;background:#000}.full main,.full #left{display:block;height:calc(100dvh + var(--short,0px))}.full #stage{position:fixed;inset:0 0 calc(0px - var(--short,0px));background:#000}.full #leave{display:block}.full.idle{cursor:none}.full.idle #leave{display:none}
+.full header,.full #bar,.full #right,.full #bank{display:none}body.full{display:block;background:#000}.full main,.full #left{display:block;height:100dvh}.full #stage{position:fixed;inset:0;background:#000}body.full main #stage{height:auto}.full #leave{display:block}.full.idle{cursor:none}.full.idle #leave{display:none}
 #bar{display:flex;align-items:center;gap:6px;padding:8px 14px;border-top:1px solid var(--line);flex-wrap:wrap}.push{margin-left:auto}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:4px;overflow:hidden;max-width:100%;flex-wrap:wrap}.seg button{border:0;border-radius:0;min-height:30px;border-right:1px solid var(--line);flex:1 0 auto}.seg button:last-child{border-right:0}
 #rec.on{background:#c8372d;border-color:#c8372d;color:#fff;font-variant-numeric:tabular-nums}
@@ -149,7 +149,7 @@ button.lab{background:none;border:0;padding:0;min-height:28px;text-align:left;wh
 </main>
 <input id="own" type="file" hidden><input id="file" type="file" multiple hidden accept="image/*,video/*,.json,application/json">
 <script>
-const BUILT = 1798899645000; // when this page was put together; version.txt next to it has the newest
+const BUILT = 1798899822000; // when this page was put together; version.txt next to it has the newest
 // The settings of the instrument: what exists, its range, its present value, and how a value glides, is modulated and morphs.
 // Everything numeric lives in one flat table, S.set, under ids such as 'trails' (the amount of a module) and 'trails.length' (one of its settings).
 const pct = v => Math.round(v * 100) + ' %', sgn = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(Math.round(v * 100)), sec = v => v < 10 ? v.toFixed(v < 1 ? 2 : 1) + ' s' : v < 90 ? Math.round(v) + ' s' : (v / 60).toFixed(1) + ' min', whole = v => String(Math.round(v)), times = v => '× ' + v.toFixed(2), deg = v => Math.round(v) + '°', ev = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2);
@@ -3357,9 +3357,9 @@ addEventListener('beforeunload', e => { if (SCREEN.on || BEAMS.on || LIGHT.on ||
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) { document.body.classList.remove('full'); UI.fit(); } }); let idler; function idle() { document.body.classList.remove('idle'); clearTimeout(idler); if (document.body.classList.contains('full')) idler = setTimeout(() => document.body.classList.add('idle'), 2200); } ['pointermove', 'pointerdown', 'keydown'].forEach(n => addEventListener(n, idle));
 
 // ---- without the internet: a service worker keeps the page; installed as an app, the models for recognition are kept too
-// As an app on the iPhone's home screen the page reaches under the status bar, but iOS gives its height without that bar, which leaves an empty strip below. Only that exact case is corrected.
-const shortBy = (screenHigh, high, top) => top > 0 && Math.abs(screenHigh - high - top) < 3 ? top : 0;
-function unshorten() { if (!navigator.standalone || INSIDE) return; const e = document.createElement('i'); e.style.cssText = 'position:fixed;visibility:hidden;height:env(safe-area-inset-top)'; document.body.append(e); const top = e.offsetHeight; e.remove(); const upright = innerHeight > innerWidth, d = upright ? shortBy(Math.max(screen.width, screen.height), innerHeight, top) : 0; document.documentElement.style.setProperty('--short', d + 'px'); }
+// As an app on the iPhone's home screen, iOS sometimes starts with a height that lacks the status bar, and corrects it once the document is taller than that. So only the document grows; what is seen always keeps the height iOS reports, or the scene bar would fall off the lower edge.
+let nudged = 0;
+function unshorten() { if (!navigator.standalone || INSIDE) return; const e = document.createElement('i'); e.style.cssText = 'position:fixed;visibility:hidden;height:env(safe-area-inset-top)'; document.body.append(e); const top = e.offsetHeight; e.remove(); if (innerHeight < innerWidth || !top) nudged = 0; else if (Math.abs(Math.max(screen.width, screen.height) - innerHeight - top) < 3) nudged = top; document.documentElement.style.setProperty('--short', nudged + 'px'); }
 const AWAY = { kept: null, offer: null, can: 'serviceWorker' in navigator && !INCLAUDE && !self.NOAUTO && isSecureContext, get app() { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; }, changed() {},
   ask(t) { navigator.serviceWorker.ready.then(r => r.active.postMessage(t)); }, async keep() { AWAY.busy = true; AWAY.error = false; AWAY.changed(); try { await navigator.storage?.persist?.(); } catch (e) {} AWAY.ask('keep'); },
   async install() { const o = AWAY.offer; AWAY.keep(); if (o) { AWAY.offer = null; await o.prompt(); } AWAY.changed(); } };
