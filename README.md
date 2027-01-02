@@ -8,7 +8,7 @@ It opens without any effect. Nothing is recorded until you record it.
 
 Inputs → mixer → effects and computer vision → grade → masks → mapping → output window
 
-**Input.** Cameras, phones, films, images, another window, and a test signal. *From another app* takes the window of Unreal Engine, TouchDesigner, Jitter or any other program (`src/apps.js`): it trims the title bar by itself and can make black see-through over another input. A closed window keeps its settings until it is chosen again. Each input has its own crop, rotation and mirroring. The mixer shows one input, a sequence, a grid, interleaved strips or layers; input B serves as a second picture for masks, displacement and isolation.
+**Input.** Cameras, phones, films, images, another window, and a test signal. *From another app* takes the window of Unreal Engine, TouchDesigner, Jitter or any other program (`src/apps.js`): it trims the title bar by itself and can make black see-through over another input. A closed window keeps its settings until it is chosen again. Each input has its own crop, rotation and mirroring. A makes it the main input; the + beside it sends it to a surface, to a new surface, to input B or, for patterns, to a mask. LIVE has the same list under Inputs. The mixer shows one input, a sequence, a grid, interleaved strips or layers; input B serves as a second picture for masks, displacement and isolation.
 
 **LIVE.** The page for a show (`src/live.js` keeps and fades scenes, `src/show.js` draws the page). A scene holds the whole instrument at the moment it was saved and says which parts come back: effects, inputs and mixer, patterns, masks, modulation, sound and grade, if wanted also mapping and lights. Four fades: *Morph* lets every number travel and changes the rest in the middle under a short dissolve, *Dissolve* melts out of the last picture, *Black* goes through black, *Cut* is immediate. Fade times count in seconds, beats or bars, and a start can wait for the next beat or bar. Scenes start by hand, key, MIDI note, program change or controller, OSC (`/chaos/live/scene 4`, `/chaos/live/go`, `/chaos/live/back`, `/chaos/live/knob/1 0.5`), from Chaos Link, by themselves after a time, or when the camera sees something. Eight knobs move up to eight settings each.
 
@@ -92,7 +92,7 @@ Also in LIVE (`src/act.js`, `src/peek.js`): a fader that fades by hand and can s
 
 ## Keys
 
-K black, M mute, P hold, F full screen, S still, R record, C clear all, X chance, B computer vision alone, 1 to 9 scenes, Ctrl or Cmd S updates the open scene (with Shift: new scene), H short guide, Ctrl or Cmd Z undo, with Shift redo.
+K black, M mute, P hold, F full screen, S still, R record, C clear all, X chance, B computer vision alone, 1 to 9 scenes, Ctrl or Cmd S updates the open scene (with Shift: new scene), H short guide, Ctrl or Cmd Z undo, with Shift redo. Undo (`src/past.js`) covers the whole project: every tab, deletions, replaced files and scenes. One gesture is one step; what the app does by itself isn't a step.
 
 In LIVE: L switches between Edit and LIVE, Space is GO, Backspace goes back, the arrows choose the next scene, 1 to 9 start a scene. Z Y U I O N J play the seven hits while held.
 
@@ -134,6 +134,7 @@ Then press Connect under Modulation, OSC, and allow access to this device if the
 | `/chaos/pattern/<n>/<layer>/number`, `first`, `second`, `warp`, `speed`, `shaped`, `opacity`, `third`, `fourth`, `corners`, `spikes`, `density`, `rough`, `tears`, `contrast`, `tones` | 0 to 1 (`corners`: 0 is spiky, 0.5 round, 1 square); `generator` takes 0 to 39, `text` takes words for Type |
 | `/chaos/line/<n>` | sets off the n-th light line, when it is set to OSC |
 | `/chaos/lamp/<n>/on`, `strength`, `smooth`, `top`, `x`, `y` | 0 to 1 |
+| `/chaos/surface/<n>/input` | number of an input, 0 for the composition |
 | `/chaos/surface/<n>/on`, `/chaos/hold`, `/chaos/black`, `/chaos/automatic` | 0 or 1 |
 | `/chaos/a`, `/chaos/b` | number of the input |
 | `/chaos/clear`, `/chaos/chance`, `/chaos/undo`, `/chaos/redo`, `/chaos/still` | none, or 1 |

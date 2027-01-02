@@ -17,13 +17,13 @@ const BANK = (() => {
   function over(s) { store(s, { t: s.t, data: s.data, thumb: s.thumb }); LIVE.take(s, SHOW.shot()); s.t = now(); if (LIVE.at === s.id) { of = s.id; base = sig(s.has); set(false); } save(); UI.all(); say(s.name + ' is updated.'); }
   function update() { const s = open(); if (!s) { fresh(); return; } if (!still()) { say('Wait until the fade has ended.'); return; } if (!check()) { say('Nothing has changed since ' + s.name + ' was saved.'); return; } over(s); }
   function fresh() { leave('before you saved a new scene'); const s = LIVE.add(SHOW.shot()); if (!s) return; of = s.id; base = null; check(); UI.all(); say(s.name + ' is saved.'); $('bank').querySelector('.sctile[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
-  const use = (data, has) => { const seq = S.seq.on, b = [...PAST.back], o = [...PAST.on]; LIVE.use(data, has); S.seq.on = seq; return () => { PAST.back = b; PAST.on = o; PAST.changed(); }; };
+  const use = (data, has) => { const seq = S.seq.on; LIVE.use(data, has); S.seq.on = seq; };
   function revert() { const s = open(); if (!s) return; leave('before Revert'); LIVE.use(s.data, s.has); base = null; check(); UI.all(); say(s.name + ' is as you saved it.'); }
   function bring(s, v) { leave('before you brought back a version'); LIVE.use(LIVE.mendData(v.data), s.has); check(); UI.all(); say('The version of ' + time(v.t) + ' is back. Update saves it.'); }
   function go(s) { shutMenu(); if (!s) return; leave(); LIVE.start(s, 0, 0); UI.all(); }
 
   // ---- the saved version, as long as the tile is held
-  function compare(v) { const s = open(); if (v) { if (cmp || !s || !still()) return; check(); cmp = { data: LIVE.capture(), has: s.has, id: s.id }; cmp.back = use(s.data, s.has); } else { if (!cmp) return; const c = cmp; cmp = null; use(c.data, c.has); c.back(); } $('bank').querySelector('.sctile[aria-pressed=true]')?.classList.toggle('held', !!cmp); UI.face(); }
+  function compare(v) { const s = open(); if (v) { if (cmp || !s || !still()) return; check(); cmp = { data: LIVE.capture(), has: s.has, id: s.id }; PAST.calm(true); use(s.data, s.has); } else { if (!cmp) return; const c = cmp; cmp = null; use(c.data, c.has); PAST.calm(false); } $('bank').querySelector('.sctile[aria-pressed=true]')?.classList.toggle('held', !!cmp); UI.face(); }
   let held = 0, skip = false; const drop = () => { clearTimeout(held); compare(false); }; for (const k of ['pointerup', 'pointercancel', 'blur']) addEventListener(k, drop); addEventListener('touchmove', e => { if (cmp) e.preventDefault(); }, { passive: false });
 
   // ---- the bar
@@ -39,5 +39,5 @@ const BANK = (() => {
   addEventListener('pointerdown', e => { if (menu && !e.target.closest('#scmenu,#bank') && e.target.isConnected) shutMenu(); });
   addEventListener('keydown', e => { if (menu && e.key === 'Escape' && !naming) { shutMenu(); e.stopImmediatePropagation(); return; } if (!(e.ctrlKey || e.metaKey) || e.altKey || e.key.toLowerCase() !== 's') return; e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) e.shiftKey ? fresh() : update(); }, true);
   LIVE.leaving = () => { if (!LIVE.on) leave(); };
-  return { forget() { stores.clear(); of = ''; base = null; dirty = false; }, bar, go, update, fresh, over, revert, compare, leave, versions, sig, shut: shutMenu, tick(dt) { clock += dt; if (clock > .5) { clock = 0; if (!LIVE.on) check(); } }, get dirty() { return dirty; }, get comparing() { return !!cmp; }, check };
+  return { place(q) { if (!q) return { at: LIVE.at, of, base }; LIVE.here(q.at); of = q.of; base = q.base; check(); }, forget() { stores.clear(); of = ''; base = null; dirty = false; }, bar, go, update, fresh, over, revert, compare, leave, versions, sig, shut: shutMenu, tick(dt) { clock += dt; if (clock > .5) { clock = 0; if (!LIVE.on) check(); } }, get dirty() { return dirty; }, get comparing() { return !!cmp; }, check };
 })();
