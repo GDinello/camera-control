@@ -1,4 +1,4 @@
-// Sounds that are caught with the microphone or loaded from a file, for the voice Catch. They stay in this browser's own storage and never leave the device; a project file doesn't hold them.
+// Sounds that are caught with the microphone or loaded from a file, for the voice Catch. They stay in this browser's own storage and leave the device only in a project file that somebody exports.
 const TAKES = (() => {
   const MOST = 4, all = new Map(), asked = new Set(); let ear = null, state = '', changed = () => {};
   const voice = id => S.voices.find(v => v.id === id), tell = id => { const t = all.get(id); SONG.tell({ take: t ? { id, b: t.b, rate: t.rate } : { id } }); };

@@ -39,5 +39,5 @@ const BANK = (() => {
   addEventListener('pointerdown', e => { if (menu && !e.target.closest('#scmenu,#bank') && e.target.isConnected) shutMenu(); });
   addEventListener('keydown', e => { if (menu && e.key === 'Escape' && !naming) { shutMenu(); e.stopImmediatePropagation(); return; } if (!(e.ctrlKey || e.metaKey) || e.altKey || e.key.toLowerCase() !== 's') return; e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) e.shiftKey ? fresh() : update(); }, true);
   LIVE.leaving = () => { if (!LIVE.on) leave(); };
-  return { bar, go, update, fresh, over, revert, compare, leave, versions, sig, shut: shutMenu, tick(dt) { clock += dt; if (clock > .5) { clock = 0; if (!LIVE.on) check(); } }, get dirty() { return dirty; }, get comparing() { return !!cmp; }, check };
+  return { forget() { stores.clear(); of = ''; base = null; dirty = false; }, bar, go, update, fresh, over, revert, compare, leave, versions, sig, shut: shutMenu, tick(dt) { clock += dt; if (clock > .5) { clock = 0; if (!LIVE.on) check(); } }, get dirty() { return dirty; }, get comparing() { return !!cmp; }, check };
 })();
