@@ -42,6 +42,10 @@ if(spike>0.){float f=(.6+teeth*3.4)*max(scale,6.)*.5;vec2 z_=abs(fract(p.yx*f+ve
 if(rough>0.){float f=max(scale,8.)*3.5;p+=(vec2(vn(vec3(p*f,seed+t*.6)),vn(vec3(p*f+31.,seed+t*.6)))-.5+.6*(vec2(vn(vec3(p*f*2.7,seed)),vn(vec3(p*f*2.7+17.,seed)))-.5))*rough*1.3/f;}
 float v=clamp(value(p),0.,1.);if(hard>0.)v=clamp((v-.5)*(1.+hard*hard*18.)+.5,0.,1.);if(bands>0.){float q=floor(mix(12.,2.,bands)+.5);v=floor(v*q*.999)/(q-1.);}vec3 c=v<.5?mix(c0,c1,v*2.):mix(c1,c2,v*2.-1.),u=texture(under,uv).rgb,r=op<.5?c:op<1.5?u+c:op<2.5?u*c:op<3.5?abs(u-c):max(u,c);o=vec4(mix(u,clamp(r,0.,1.),much),1.);}`;
 // the last step of a pattern: what remains of the picture before, a little larger each time
+// glow: what is brighter than the threshold, in a quarter of the size, made soft twice: once near, once far. Streaks pull the far one out sideways
+const GEN_BRIGHT = `uniform sampler2D pic;uniform float from_;void main(){vec3 s=vec3(0.);vec2 d=1./vec2(textureSize(pic,0));for(int y=0;y<2;y++)for(int x=0;x<2;x++)s+=textureLod(pic,uv+(vec2(x,y)*2.-1.)*d*1.,1.).rgb*.25;float l=max(s.r,max(s.g,s.b));o=vec4(s*smoothstep(from_,from_+.25,l),1.);}`;
+const GEN_SOFTEN = `uniform sampler2D pic;uniform float dx,dy,lod;void main(){vec3 s=vec3(0.);float w=0.;for(int i=-7;i<=7;i++){float g=exp(-float(i*i)/18.);s+=textureLod(pic,uv+vec2(dx,dy)*float(i),lod).rgb*g;w+=g;}o=vec4(s/w,1.);}`;
+const GEN_GLOW = `uniform sampler2D pic,near,far;uniform float much,halo,t;void main(){vec3 c=texture(pic,uv).rgb,g=mix(texture(near,uv).rgb*1.2,texture(far,uv).rgb*1.5,.15+.6*halo)*much*1.35;g+=(h1(vec3(gl_FragCoord.xy,t))-.5)/255.;o=vec4(1.-(1.-min(c,1.))*exp(-max(g,0.)*1.25),1.);}`;
 const GEN_KEEP = `uniform sampler2D pic,prev;uniform float stay,grow;void main(){vec3 a=texture(pic,uv).rgb,b=texture(prev,(uv-.5)/grow+.5).rgb*stay;o=vec4(max(a,b-1./255.),1.);}`;
 // layers that work on each other. Colours are stored multiplied by how solid they are. val(): how strong the marks of the upper layer are, whatever its colours
 const GEN_VAL = `uniform vec4 k0,k2;float val(vec3 c){vec3 d=k2.rgb-k0.rgb;return clamp(dot(c-k0.rgb,d)/max(.02,dot(d,d)),0.,1.);}`;

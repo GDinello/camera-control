@@ -14,7 +14,7 @@ Inputs → mixer → effects and computer vision → grade → masks → mapping
 
 **Computer vision.** What the machine measures, drawn as material: detection with 80 categories, pose, hands, face mesh, expression masks, contours, motion vectors, feature tracking, presence, trajectories, relations, inspection, readout. With "Picture under the readings" at 0 they stand alone on black. Recognition works with shapes and categories and never identifies anybody. Each model is loaded the first time it is used.
 
-**Effects.** Time (delay, slit scan, channel delay, echo), trace (hold, trails, feedback, melt, datamosh), material (relief, pixel sort, reaction, flow lines, displace, macroblocks) and figure (absence, isolate, exchange, fragment, recall).
+**Effects.** Time (delay, slit scan, channel delay, echo), trace (hold, trails, feedback, melt, datamosh), material (relief, pixel sort, reaction, flow lines, displace, macroblocks, strips, dither) and figure (absence, isolate, exchange, fragment, recall).
 
 **Masks.** Up to twelve layers: smoke, clouds, cells, static, bands, liquid, gradients, a loaded image or film, a drawing, the figures, brightness, movement, presence, reaction. A mask limits the composition, only the effects, reveals input B, or lies over the projection. Noise starts as a **frame** around the picture; the Placement menu moves it inwards, to the centre, to one side, into the corners or over the whole picture. A layer adds to the ones above it, cuts them away, or shows the difference, always only where it lies itself; a fourth choice keeps only the overlap. Drawing tools: polygon, freehand, rectangle, ellipse, line, brush, eraser, and point editing.
 
@@ -28,13 +28,13 @@ Inputs → mixer → effects and computer vision → grade → masks → mapping
 
 **The machine chooses the camera.** In the arrangement One at a time, the picture can go to the input with the most movement, the most people, the nearest person, whoever faces the camera, or a raised hand.
 
-**Browsers.** Where a browser gives its workers no WebGL, recognition runs inside the page instead, more slowly. If a device falls below 20 pictures a second, the working resolution goes down by itself (Input, When slow).
+**Browsers.** Where a browser gives its workers no WebGL, recognition runs inside the page instead, more slowly. If a device falls below 20 pictures a second, the working resolution goes down by itself (Input, Automatic resolution).
 
-**Chain.** Eight effects work one after the other. Their order can be changed, and five of them can be limited to figures, surroundings, movement, bright or dark parts.
+**Chain.** Ten effects work one after the other. Their order can be changed, and seven of them can be limited to figures, surroundings, movement, bright or dark parts.
 
 **Mapping.** Up to sixteen surfaces (rectangle, ellipse, polygon, triangle) with four corners in true perspective or a mesh up to 8 × 8, their own part of the picture or a single input shown directly, blending, colour, and soft edges with an adjustable curve for overlapping projectors. Handles move by mouse or, pixel by pixel, with the arrow keys. A test card helps to align them. "Second window" opens the output for a projector.
 
-**Generative.** Patterns made without a camera: forty generators in five groups (signs and type: Binary, Square wave, Register, Barcode, Glyphs, Type, Subdivision, Halftone; lines: Signals, Contours, Stripes, Moiré, Grid, Tiles, Ridges, Rings, Scope, Engraving, Beams; matter: Smoke, Liquid, Ink, Metal, Currents, Cells, Gradient; systems: Reaction, Colony, Particles, Attractor, Life, Automaton, Network; space: Cloud, Blocks, Terrain, Sphere, Corridor, Folds, Seeds), up to three in layers, with own colours, warp, feedback and five forms of wave. “Line and edge” shapes the marks: corners from spiky over round to square, spikes, rough edges, tears, contrast and tone steps. Brightness, figures or movement of a chosen input, or the sound, can shape them. A pattern can be an input of the mixer, lie on a surface of the mapping or be a mask. Up to eight patterns are kept with the project.
+**Generative.** Patterns made without a camera: 49 generators in five groups (signs and type: Binary, Square wave, Register, Barcode, Glyphs, Type, Subdivision, Halftone, Flip discs, Cascade; lines: Signals, Contours, Stripes, Moiré, Grid, Tiles, Ridges, Rings, Scope, Engraving, Beams, Weave, Seed head, Quasicrystal, Compass; matter: Smoke, Liquid, Ink, Metal, Currents, Cells, Gradient, Interference; systems: Reaction, Colony, Particles, Attractor, Life, Automaton, Network; space: Cloud, Blocks, Terrain, Sphere, Corridor, Folds, Seeds, Bulge, Hexagons), up to three in layers, with own colours, warp, feedback and five forms of wave. “Line and edge” shapes the marks: corners from spiky over round to square, spikes, rough edges, tearing, contrast and posterise. Brightness, figures or movement of a chosen input, or the sound, can shape them. A pattern can be an input of the mixer, lie on a surface of the mapping or be a mask. Up to eight patterns are kept with the project.
 
 **Layers that work on each other.** In Generative, a layer can cover the one below, bend it like glass, cut it out, or make it grow where it is light itself; it can be hidden while it does so. Any layer can also feed on its own last picture. OSC: `/chaos/pattern/<n>/<layer>/works` (0 covers, 1 bends, 2 cuts, 3 grows), `.../strength`, `.../visible`, `.../feedback`. **Evolve** shows the pattern with eight variations around it. Tap one and it becomes the next middle; only “Keep this one” changes the pattern itself.
 
@@ -65,6 +65,14 @@ Inputs → mixer → effects and computer vision → grade → masks → mapping
 **Sound, further.** Each row of a Beat (thump, crack, burst, tick) has its own level and glitch, and is a signal that can move any setting. Every other voice can duck under the hits. Catch plays pieces of a sound recorded with the microphone (up to four seconds, kept on the device only) or loaded from a file. Record writes 24 bit WAV files of 4, 8 or 16 bars, sample-exact, as a mix or one file for each voice. Each voice has its own amount of space.
 
 **A camera in the background.** The instrument in Computer vision can watch a camera that isn't in the picture. A tracking view over the stage shows what it sees; it is part of the controls and never reaches an output or a recording.
+
+**Synth.** A voice with two oscillators (sine, triangle, saw, square, pulse, supersaw, noise, and the picture as a wave), frequency modulation, a filter with its own envelope, and eight presets; played by movement, as an arpeggio, as a chord or by hands (`src/synth.js`).
+
+**Several loudspeakers.** With an interface of four, six or eight outputs, voices move between the speakers after the people or marks that play them, or stay on a pair of their own. Every channel has its own limiter and a test tone.
+
+**Matrix, search, DMX monitor.** The matrix in Modulation shows every mapping as a number between a signal and a destination. The magnifying glass (or `/`) finds every tool. The DMX monitor opens in its own window.
+
+**Load.** The composition runs at 30 pictures a second by default (24, 30 or 60), recognition rests between looks, and steps that change nothing are skipped.
 
 **Without the internet.** A service worker keeps the page; "Save for offline use" (Input) or installing it as an app also keeps the recognition models, about 40 MB. Phones as cameras still need the internet. The fonts Syne, Instrument Sans and DM Mono are included under the SIL Open Font License (`fonts/`).
 

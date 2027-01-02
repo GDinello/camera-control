@@ -90,12 +90,14 @@ const makeSees = () => {
     createImageBitmap(small).then(pic => e.worker ? e.worker.postMessage({ job, pic, at: clock, night: eyeNight() }, [pic]) : pic.close()).catch(() => e.busy = false);
   }
   // the figures of input B: the picture that was asked about is kept, so that outline and picture always belong together
+  // recognition is the hardest work for the processor. Between two looks it rests, longer on a slow machine; hands that play an instrument are followed faster
+  const rest = (e, job, least) => { const r = job === 'hands' && PLAY.needs('hands') ? 2 : S.comp.see, took = Math.min(1, (e.took || 0) / 1000); return Math.max(least * [2.6, 1.6, 1][r], took * [4, 2.2, 1][r]); };
   function guests(src, w, h, t, on, tell) { const e = eyes.guests; if (!on) { guest = null; return null; } if (e.state === 'off') open(e, tell); if (e.busy && performance.now() - e.sent > 90000) fail(e, 'it stopped answering', tell);
     if (guest && guest.fresh) { const g = guest; g.fresh = false; g.pic = guestPic; return g; } if (e.worker && !e.busy && src.width > 16) { guestPic.width = w; guestPic.height = h; gpc.drawImage(src, 0, 0, w, h); ask(e, 'shapes', guestPic, w, h); } return null; }
   // the figures of one input alone, for the generated patterns; prepare() paints it and says which one it is
-  function watch(src, w, h, t, on, tell, prepare) { const e = eyes.watch; if (!on) { watched = null; return null; } if (e.state === 'off') open(e, tell); if (e.busy && performance.now() - e.sent > 90000) fail(e, 'it stopped answering', tell); if (e.worker && !e.busy && performance.now() - (e.sent || 0) > (inPage ? 120 : 45)) { e.of = prepare(); ask(e, 'shapes', src, w, h); } return watched; }
+  function watch(src, w, h, t, on, tell, prepare) { const e = eyes.watch; if (!on) { watched = null; return null; } if (e.state === 'off') open(e, tell); if (e.busy && performance.now() - e.sent > 90000) fail(e, 'it stopped answering', tell); if (e.worker && !e.busy && performance.now() - (e.sent || 0) > rest(e, 'shapes', inPage ? .12 : .045) * 1000) { e.of = prepare(); ask(e, 'shapes', src, w, h); } return watched; }
   // the hands of one input alone, likewise
-  function grip(src, w, h, t, on, tell, prepare) { const e = eyes.grip; if (!on) { gripped = null; return null; } if (e.state === 'off') open(e, tell); if (e.busy && performance.now() - e.sent > 90000) fail(e, 'it stopped answering', tell); if (e.worker && !e.busy && performance.now() - (e.sent || 0) > (inPage ? 250 : 60)) { e.of = prepare(); ask(e, 'hands', src, w, h); } return gripped; }
+  function grip(src, w, h, t, on, tell, prepare) { const e = eyes.grip; if (!on) { gripped = null; return null; } if (e.state === 'off') open(e, tell); if (e.busy && performance.now() - e.sent > 90000) fail(e, 'it stopped answering', tell); if (e.worker && !e.busy && performance.now() - (e.sent || 0) > rest(e, 'hands', inPage ? .25 : .06) * 1000) { e.of = prepare(); ask(e, 'hands', src, w, h); } return gripped; }
   // looks at the inputs one after the other, for the arrangement that lets the machine choose between them
   function scout(c, t, tell, told) { const e = eyes.scout; if (e.state === 'off') open(e, tell); if (e.busy && performance.now() - e.sent > 90000) fail(e, 'it stopped answering', tell); if (!e.worker || e.busy || t - e.asked < (inPage ? .6 : .15)) return false; e.told = told; ask(e, 'bodies', c, c.width, c.height); return true; }
   // each frame. need: which kinds of look are wanted. known: what the test signal says about itself, or null.
@@ -103,7 +105,7 @@ const makeSees = () => {
     clock = t; want = need;
     if (known) { if (need.things) follow(known); if (need.bodies) followBodies(known.filter(p => p.pts)); mask = null; }
     else if (w > 16) {
-      for (const job in eyes) if (need[job] && job !== 'guests') { const e = eyes[job]; if (e.state === 'off') open(e, tell); if (e.worker && !e.busy && t - e.asked > (inPage ? (job === 'shapes' ? .12 : .5) : job === 'shapes' ? .03 : job === 'hands' ? .025 : .08)) job === 'faces' ? askFaces(e, src, w, h) : ask(e, job, src, w, h); } if (!need.shapes) mask = null;
+      for (const job in eyes) if (need[job] && job !== 'guests') { const e = eyes[job]; if (e.state === 'off') open(e, tell); if (e.worker && !e.busy && t - e.asked > rest(e, job, inPage ? (job === 'shapes' ? .12 : .5) : job === 'shapes' ? .03 : job === 'hands' ? .025 : .08)) job === 'faces' ? askFaces(e, src, w, h) : ask(e, job, src, w, h); } if (!need.shapes) mask = null;
       for (const q of Object.values(eyes)) if (q.busy && performance.now() - q.sent > 90000) fail(q, 'it stopped answering', tell);
     }
     if (!need.hands) hands = []; if (!need.things) things.forEach(q => q.miss = 9); if (!need.bodies) bodies.forEach(q => q.miss = 9);

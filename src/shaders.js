@@ -192,6 +192,22 @@ float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(ve
 void main(){vec4 s=texture(pic,uv);vec2 v=texture(flow,uv).rg;float sp=length(v*vec2(aspect,1.)),sum=0.,w=0.;
 if(sp>.01){for(int d=0;d<2;d++){vec2 p=uv;float sg=d==0?1.:-1.;for(int i=0;i<18;i++){vec2 q=texture(flow,p).rg;float l=length(q*vec2(aspect,1.));if(l<.004)break;p+=sg*q/l*.0032*span_;float at=sg*float(i)/18.,k=.55+.45*cos(6.283*(at*1.5-t*1.2));k*=1.-abs(at);sum+=n2(p/px/grain)*k;w+=k;}}sum/=max(w,.01);}
 float k=smoothstep(.48,.62,sum)*smoothstep(.02,.16,sp);vec3 z=ink<.5?vec3(1.):ink<1.5?min(s.rgb*1.6+.06,1.):hsv(atan(v.y,v.x)/6.283+.5,.7,1.);o=vec4(mix(s.rgb,s.rgb*under*(1.-k)+z*k,much),s.a);}`,
+  // few tones: each cell of the screen takes the light of its middle
+  dither: `uniform sampler2D pic;uniform float kind,size,levels,punch,ink,much;uniform vec2 px;
+float b2(vec2 a){a=floor(a);return fract(a.x*.5+a.y*a.y*.75);}float b8(vec2 a){return b2(a*.25)*.0625+b2(a*.5)*.25+b2(a);}
+float con(float x){return clamp((x-.5)*(1.+punch*2.5)+.5+punch*.06,0.,1.);}
+void main(){float z=kind<.5?size:max(4.,size*(kind>2.5?2.:1.5));vec2 g=gl_FragCoord.xy/z;if(kind>.5&&kind<1.5)g=mat2(.7071,-.7071,.7071,.7071)*g;vec2 i=floor(g),f=fract(g)-.5,m=i+.5;if(kind>1.5&&kind<2.5)m.x=g.x;if(kind>.5&&kind<1.5)m=mat2(.7071,.7071,-.7071,.7071)*m;
+vec2 w=m*z*px;vec3 c=textureLod(pic,clamp(w,0.,1.),0.).rgb;float e=1./max(1.,z),l=con(lum(c)),n=levels-1.,k;vec3 s;
+if(kind<.5){float d=b8(i)+.008;s=ink>.5&&ink<1.5?floor(vec3(con(c.r),con(c.g),con(c.b))*n+d)/n:vec3(floor(l*n+d)/n);if(ink>1.5)s=mix(vec3(.93,.91,.87),vec3(.06),1.-s);o=vec4(mix(texture(pic,uv).rgb,clamp(s,0.,1.),much),texture(pic,uv).a);return;}
+l=mix(l,floor(l*n+.5)/n,step(levels,7.5));
+if(kind<1.5){float r=(ink>1.5?1.-l:l);r=sqrt(r)*.72;k=1.-smoothstep(r-e,r+e,length(f));}
+else if(kind<2.5){float r=(ink>1.5?1.-l:l)*.5;k=(1.-smoothstep(r-e,r+e,abs(f.y)))*step(.02,r);}
+else{float q=ink>1.5?1.-l:l,t_=.07+.09*q,b=step(.5,q);vec2 h=vec2(.25,.36);float zero=abs((length(f/h)-.85)*.27)-t_,one=max(abs(f.x)-t_,abs(f.y)-.36);k=(1.-smoothstep(-e,e,mix(zero,one,b)))*smoothstep(.04,.2,q)*(ink>1.5?1.:mix(.35,1.,q));}
+s=ink<.5?vec3(.95)*k:ink<1.5?c/max(.25,lum(c))*.8*k*(.5+.5*l):mix(vec3(.93,.91,.87),vec3(.06),k);o=vec4(mix(texture(pic,uv).rgb,min(s,1.),much),texture(pic,uv).a);}`,
+  slices: `uniform sampler2D pic;uniform float axis,many,far,ph,vary,much;uniform vec2 px;
+float move(float i,float s){return (vn(vec3(i*3.71,s,ph))-.5)*2.;}
+float cell(float x,out float e){float y=x*many;y+=vary*.42*sin(y*2.1+1.3)+vary*.3*sin(y*.77);e=fract(y);return floor(y);}
+void main(){vec2 u=uv;float e;if(axis<.5||axis>1.5){float i=cell(u.x,e);u.y+=move(i,1.)*far*much;}if(axis>.5){float i=cell(u.y,e);u.x+=move(i,5.)*far*much;}u=1.-abs(1.-mod(u,2.));o=texture(pic,u);}`,
   displace: `uniform sampler2D pic,height,flow,bus;uniform float by,far,scale,ph,split,much,aspect;
 void main(){vec2 d;if(by<.5)d=vec2(fbm(vec3(uv*vec2(aspect,1.)*scale,ph),3),fbm(vec3(uv*vec2(aspect,1.)*scale+7.3,ph),3))*2.-1.;
 else if(by>1.5&&by<2.5)d=-texture(flow,uv).rg*1.6;else{vec2 e=vec2(.006,0.);vec4 q;if(by<1.5)d=vec2(textureLod(height,uv+e.xy,2.).r-textureLod(height,uv-e.xy,2.).r,textureLod(height,uv+e.yx,2.).r-textureLod(height,uv-e.yx,2.).r)*4.+vec2(0.,textureLod(height,uv,2.).r-.5);else d=texture(bus,uv).rg*2.-1.;}
