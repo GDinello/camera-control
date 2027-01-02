@@ -91,7 +91,7 @@ K black, M mute, P hold, F full screen, S still, R record, C clear all, X chance
 ## Notes
 
 - **Flash limiter** (Input, Composition) keeps the brightness of the whole picture from jumping. It is on at the start. Small areas can still flicker, and light that is switched off on purpose in the mapping is not limited.
-- **Phones** scan the code in the top right corner and send their camera over WebRTC, without sound, up to six at once and in the same network. The public [PeerJS](https://peerjs.com) service helps them find the page. If a direct connection is impossible there is no relay.
+- **Phones** scan the code in the top right corner and send their camera over WebRTC, without sound, up to six at once. The public [PeerJS](https://peerjs.com) service helps them find the page. If a direct connection is impossible there is no relay.
 - **Recall**, **Posture memory** and recordings hold pictures of people. The first two are off until they are switched on and are forgotten when the page closes. Tell the people you film.
 - A camera that is unplugged comes back by itself when it is connected again.
 - Cameras need an https address or localhost. WebGL 2 is required. Chrome and Edge offer the most: MIDI, window capture and several cameras.
@@ -131,3 +131,5 @@ Then press Connect under Modulation, OSC, and allow access to this device if the
 | `/chaos/clear`, `/chaos/chance`, `/chaos/undo`, `/chaos/redo`, `/chaos/still` | none, or 1 |
 
 Any other address can move a setting: choose the signal "OSC control" in a connection and press Learn. Sent: `/chaos/movement`, `/chaos/brightness`, `/chaos/zone/<n>`, `/chaos/zone/<n>/in`, and with "People too" `/chaos/people`, `/chaos/area`, `/chaos/figure` (across, down, size). The instrument in Computer vision sends `/chaos/play/left/index` and its other values (`left` and `right`: index, middle, ring, little, spread, open, height, across, tilt; `hands/apart`; `face`: mouth, smile, brows, eyes, turn, nod, tilt; `body`: raised, wide, crouch, speed), each from 0 to 1. Any signal can also be sent to an address of its own, as the target "OSC out: value".
+
+**Phones, near and far.** A phone that changes network or loses its connection makes a new one while the old picture still stands; its place among the inputs is kept for ten minutes. Devices in one network meet directly. Far apart they go directly if their networks allow it, otherwise encrypted through a relay (TURN): the free public one of PeerJS, or one's own, entered under Phones. Its address, user and password stay in the browser of the computer (`phones/ways.js`).
