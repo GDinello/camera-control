@@ -9,6 +9,7 @@ const GUIDE = (() => {
   const MORE = [
     ['Modulation', 'Connects sound, movement, hands, zones, a MIDI controller or OSC to any setting. Zones are areas of the picture that react to people.'],
     ['Studies', 'Starting points, your own states and an automatic sequence that morphs between them. Triggers call up a state when something is seen. Save the whole setup here as a project file.'],
+    ['LIVE', 'The page for a show, at the top or with L. “Save scene” keeps inputs, patterns, effects, masks, sound and grade as they are. Tap a scene to make it the next one, tap it again or press GO to start it. Each scene has its own fade (Morph, Dissolve, Black or Cut), its fade time in seconds, beats or bars, and can start by MIDI, OSC, Ableton, a key or something the camera sees. The eight knobs move settings of your choice.'],
     ['A and B', 'A is the picture you work on. B is a second input held ready: Transfer puts its people into the room of A, and masks, Isolate and Displace can use it too.'],
     ['From another app', 'In Input, pictures from Unreal Engine, TouchDesigner, Jitter or any window become inputs, several at once. The title bar is trimmed, and black can become see-through so that the input on B shows through. This needs Chrome on a computer.'],
     ['Several cameras', 'With the arrangement One at a time, the machine can choose: the most people, the nearest person, who faces the camera, or a raised hand.'],

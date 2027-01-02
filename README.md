@@ -10,6 +10,8 @@ Inputs → mixer → effects and computer vision → grade → masks → mapping
 
 **Input.** Cameras, phones, films, images, another window, and a test signal. *From another app* takes the window of Unreal Engine, TouchDesigner, Jitter or any other program (`src/apps.js`): it trims the title bar by itself and can make black see-through over another input. A closed window keeps its settings until it is chosen again. Each input has its own crop, rotation and mirroring. The mixer shows one input, a sequence, a grid, interleaved strips or layers; input B serves as a second picture for masks, displacement and isolation.
 
+**LIVE.** The page for a show (`src/live.js` keeps and fades scenes, `src/show.js` draws the page). A scene holds the whole instrument at the moment it was saved and says which parts come back: effects, inputs and mixer, patterns, masks, modulation, sound and grade, if wanted also mapping and lights. Four fades: *Morph* lets every number travel and changes the rest in the middle under a short dissolve, *Dissolve* melts out of the last picture, *Black* goes through black, *Cut* is immediate. Fade times count in seconds, beats or bars, and a start can wait for the next beat or bar. Scenes start by hand, key, MIDI note, program change or controller, OSC (`/chaos/live/scene 4`, `/chaos/live/go`, `/chaos/live/back`, `/chaos/live/knob/1 0.5`), from Chaos Link, by themselves after a time, or when the camera sees something. Eight knobs move up to eight settings each.
+
 **Instrument.** In Computer vision, fingers (each one's distance to the thumb, left and right apart), spread, open hand, height, tilt, the distance between the hands, face (mouth, smile, eyebrows, eyes, head) and body (arms, crouch, speed) become values from 0 to 1. Each has a range that can be learned by moving once, calm, curve and a rule for when it is lost. They move any setting and go to Ableton Live by OSC, MIDI (controllers 20 to 31 and 102 to 119) or Chaos Link. Code: `src/play.js`. Nobody is identified.
 
 **Computer vision.** What the machine measures, drawn as material: detection with 80 categories, pose, hands, face mesh, expression masks, contours, motion vectors, feature tracking, presence, trajectories, relations, inspection, readout. With "Picture under the readings" at 0 they stand alone on black. Recognition works with shapes and categories and never identifies anybody. Each model is loaded the first time it is used.
@@ -87,6 +89,8 @@ Inputs → mixer → effects and computer vision → grade → masks → mapping
 ## Keys
 
 K black, M mute, P hold, F full screen, S still, R record, C clear all, X chance, B computer vision alone, 1 to 9 own states, H short guide, Ctrl or Cmd Z undo, with Shift redo.
+
+In LIVE: L opens the page from Edit, Space is GO, Backspace goes back, the arrows choose the next scene, 1 to 9 start a scene.
 
 ## Notes
 

@@ -19,7 +19,8 @@ const OSC = (() => {
   const stroke = a => a.length === 0 || a[0] === true || typeof a[0] === 'number' && a[0] > 0;
   function message(address, args) {
     if (args.some(a => typeof a === 'number' && !Number.isFinite(a))) return; last = address + (args.length ? ' ' + args.slice(0, 4).map(a => typeof a === 'number' ? +a.toFixed(3) : a).join(' ') : ''); lastAt = performance.now(); const w = address.split('/').slice(1);
-    if (w[0] !== 'chaos') { const v = typeof args[0] === 'number' ? args[0] : args.length ? NaN : 1; if (v !== v) return; if (heard.size < 2000 || heard.has(address)) heard.set(address, v); if (learning) { learning.osc = address; learning.top = Math.abs(v) > 1 ? 127 : 1; learning = null; save(); changed(); } return; }
+    if (w[0] !== 'chaos') { const v = typeof args[0] === 'number' ? args[0] : args.length ? NaN : 1; if (v !== v) return; if (heard.size < 2000 || heard.has(address)) heard.set(address, v); if (LIVE.heard(address, v)) return; if (learning) { learning.osc = address; learning.top = Math.abs(v) > 1 ? 127 : 1; learning = null; save(); changed(); } return; }
+    if (w[1] === 'live') { LIVE.osc(w.slice(2), args); return; }
     if (w[1] === 'set') { const k = w.slice(2).join('.'), p = PARAM[k]; if (!p || p.hidden) return; if (p.colour) { if (typeof args[0] === 'string') put(k, args[0]); return; } if (typeof args[0] !== 'number') return; put(k, p.options ? Math.round(args[0]) : near(p, args[0])); return; }
     if (w[1] === 'mask' && w.length === 4) { part(S.masks, +w[2], { opacity: 'much', placement: 'place' }[w[3]] || w[3], args, MASKS.PARAMS, { place: MASKS.PLACES, to: MASKS.TO, invert: [0, 1] }); return; } if (w[1] === 'surface' && w.length === 4 && w[3] === 'on') { part(S.surfaces, +w[2], 'on', args, {}, {}); return; }
     if (w[1] === 'lamp' && w.length === 4) { part(S.lamps, +w[2], { strength: 'much' }[w[3]] || w[3], args, LIGHT.PARAMS, {}); return; }
