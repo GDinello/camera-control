@@ -62,6 +62,10 @@ Inputs → mixer → effects and computer vision → grade → masks → mapping
 
 **Ableton Live.** With the Max for Live device Chaos Link, each track's low, middle, high, level and hit become modulation signals, Live's tempo drives everything in time, and knobs in Live hold on to settings here. It speaks through the same local door as the OSC helper (port 9129).
 
+**Sound, further.** Each row of a Beat (thump, crack, burst, tick) has its own level and glitch, and is a signal that can move any setting. Every other voice can duck under the hits. Catch plays pieces of a sound recorded with the microphone (up to four seconds, kept on the device only) or loaded from a file. Record writes 24 bit WAV files of 4, 8 or 16 bars, sample-exact, as a mix or one file for each voice. Each voice has its own amount of space.
+
+**A camera in the background.** The instrument in Computer vision can watch a camera that isn't in the picture. A tracking view over the stage shows what it sees; it is part of the controls and never reaches an output or a recording.
+
 **Without the internet.** A service worker keeps the page; "Save for offline use" (Input) or installing it as an app also keeps the recognition models, about 40 MB. Phones as cameras still need the internet. The fonts Syne, Instrument Sans and DM Mono are included under the SIL Open Font License (`fonts/`).
 
 **In front of an audience.** Hold keeps the second window and full screen still while the next look is prepared. Black fades them out and in. Lock, in Mapping, protects the surfaces from being moved. The browser asks before the page is closed while the second window or a recording is running.

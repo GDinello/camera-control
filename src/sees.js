@@ -1,6 +1,6 @@
 // What the machine sees: starts the workers and follows each thing, body, face and hand from look to look. overlay.js draws what is found here.
 // One worker for each kind of look, because MediaPipe can start only one of its tools in a module worker. Each starts when it is first needed.
-const SEES = (() => {
+const makeSees = () => {
   const eye = () => ({ worker: null, state: 'off', busy: false, asked: 0 }), eyes = { shapes: eye(), things: eye(), bodies: eye(), faces: eye(), hands: eye(), guests: eye(), scout: eye(), watch: eye(), grip: eye() }, guestPic = document.createElement('canvas'), gpc = guestPic.getContext('2d', { alpha: false }); let guest = null, watched = null, gripped = null;
   let nextId = 1, things = [], bodies = [], faces = [], heads = [], hands = [], tips = [], wide = 1.78, past = [], paths = new Map(), mask = null, told = false, empty = 0, clock = 0;
   const small = document.createElement('canvas'), sc = small.getContext('2d'), shown = { x: 0, y: 0 };
@@ -133,4 +133,6 @@ const SEES = (() => {
   const then = t => { let lo = 0, hi = past.length - 1; while (lo < hi) { const m = lo + hi >> 1; if (past[m].t < t) lo = m + 1; else hi = m; } return past[lo] || { things: [], bodies: [] }; };
   return { look, guests, watch, grip, scout, called, then, folk: () => blob ? [blob] : persons(), set scale(q) { scale = q; }, get scale() { return scale; }, count, handsUp, get empty() { return empty; }, get mask() { return mask; }, get heads() { return heads; }, get faces() { return faces; }, get hands() { return hands; }, get paths() { return paths; }, get clock() { return clock; }, get net() { return net; }, spots, BONES, ENDS, roll,
     wipe() { things = []; bodies = []; faces = []; heads = []; hands = []; past = []; paths.clear(); mask = null; empty = 0; for (const k in eyes) if (eyes[k].busy) eyes[k].skip = true; }, get things() { return things; }, get bodies() { return bodies; }, eyes };
-})();
+};
+// one looks at the picture, the other at a camera that only plays and isn't shown
+const SEES = makeSees(), ASIDE = makeSees();
