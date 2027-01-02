@@ -92,7 +92,7 @@ Also in LIVE (`src/act.js`, `src/peek.js`): a fader that fades by hand and can s
 
 K black, M mute, P hold, F full screen, S still, R record, C clear all, X chance, B computer vision alone, 1 to 9 own states, H short guide, Ctrl or Cmd Z undo, with Shift redo.
 
-In LIVE: L opens the page from Edit, Space is GO, Backspace goes back, the arrows choose the next scene, 1 to 9 start a scene. Z Y U I O N J play the seven hits while held.
+In LIVE: L switches between Edit and LIVE, Space is GO, Backspace goes back, the arrows choose the next scene, 1 to 9 start a scene. Z Y U I O N J play the seven hits while held.
 
 ## Notes
 
