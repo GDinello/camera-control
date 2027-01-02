@@ -8,7 +8,7 @@ It opens without any effect. Nothing is recorded until you record it.
 
 Inputs → mixer → effects and computer vision → grade → masks → mapping → output window
 
-**Input.** Cameras, phones, films, images, another window, and a test signal. Each input has its own crop, rotation and mirroring. The mixer shows one input, a sequence, a grid, interleaved strips or layers; input B serves as a second picture for masks, displacement and isolation.
+**Input.** Cameras, phones, films, images, another window, and a test signal. *From another app* takes the window of Unreal Engine, TouchDesigner, Jitter or any other program (`src/apps.js`): it trims the title bar by itself and can make black see-through over another input. A closed window keeps its settings until it is chosen again. Each input has its own crop, rotation and mirroring. The mixer shows one input, a sequence, a grid, interleaved strips or layers; input B serves as a second picture for masks, displacement and isolation.
 
 **Instrument.** In Computer vision, fingers (each one's distance to the thumb, left and right apart), spread, open hand, height, tilt, the distance between the hands, face (mouth, smile, eyebrows, eyes, head) and body (arms, crouch, speed) become values from 0 to 1. Each has a range that can be learned by moving once, calm, curve and a rule for when it is lost. They move any setting and go to Ableton Live by OSC, MIDI (controllers 20 to 31 and 102 to 119) or Chaos Link. Code: `src/play.js`. Nobody is identified.
 
