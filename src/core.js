@@ -80,7 +80,7 @@ function adopt(q) {
   s.states = s.states.filter(o => o.set).map(o => ({ id: o.id || uid(), name: String(o.name || 'State').slice(0, 40), thumb: /^data:image\//.test(o.thumb) ? o.thumb : '', set: Object.fromEntries(Object.entries(o.set).filter(([k]) => PARAM[k]).map(([k, v]) => [k, clampP(k, v)])) })); return s;
 }
 const INSIDE = self.name === 'chaos-peek' && self !== parent, SAVED = { n: 0 }; // INSIDE: this page is the small preview of another one and stores nothing
-let saving = 0; const save = () => { SAVED.n++; if (INSIDE) return; clearTimeout(saving); saving = setTimeout(() => { try { localStorage.setItem(KEPT, JSON.stringify(project(true))); save.full = false; } catch (e) { try { localStorage.setItem(KEPT, JSON.stringify(project(false))); } catch (e) { if (!save.full) say('The browser’s memory for this page is full, so changes are lost on a reload. Save a project file in Studies.', 1); save.full = true; } } }, 400); };
+let saving = 0; const save = () => { SAVED.n++; if (INSIDE) return; clearTimeout(saving); saving = setTimeout(() => { try { localStorage.setItem(KEPT, JSON.stringify(project(true))); save.full = false; } catch (e) { try { localStorage.setItem(KEPT, JSON.stringify(project(false))); } catch (e) { if (!save.full) say('The browser’s memory for this page is full, so changes are lost on a reload. Save a project file in States.', 1); save.full = true; } } }, 400); };
 function project(pictures) { return { ...S, masks: S.masks.map(m => ({ ...m, img: undefined, data: pictures ? m.data : undefined })), inputs: S.inputs }; }
 
 // ---- values: V is what the engine gets. Each setting glides to where it is asked to be, plus what modulates it
