@@ -68,7 +68,11 @@ const SEQ = (() => {
     st('Notation', { pose: 1, track: .8, 'look.base': 0 }),
     st('Residue', { absent: 1, heat: 1, 'heat.memory': 90 }),
     st('Contour bodies', { relief: 1, 'relief.within': 1, hold: .6, 'hold.every': 2 }),
-    st('Unstable room', { displace: 1, 'displace.by': 0, 'displace.within': 2, 'displace.far': .12, trails: .5, 'trails.length': 3 })
+    st('Unstable room', { displace: 1, 'displace.by': 0, 'displace.within': 2, 'displace.far': .12, trails: .5, 'trails.length': 3 }),
+    st('One bit', { dither: 1, 'dither.size': 3, 'dither.punch': .55, trails: .6, 'trails.length': 2 }),
+    st('Newsprint', { dither: 1, 'dither.kind': 1, 'dither.size': 7, 'dither.levels': 8, 'dither.ink': 2, hold: .7, 'hold.every': 4 }),
+    st('Digits', { dither: 1, 'dither.kind': 3, 'dither.size': 7, 'dither.levels': 8, 'dither.punch': .6, lines: .7, 'lines.under': .8 }),
+    st('Shutters', { slices: 1, 'slices.many': 22, 'slices.far': .22, 'slices.speed': .2, 'slices.within': 2, channel: .5, 'channel.apart': .2 })
   ];
   const keepVision = m => S.seq.vision === 1 && (MODULES[m].group === 'vision' || MODULES[m].group === 'vision base');
   let before = null; // the look there was before the first study, for taking it off again

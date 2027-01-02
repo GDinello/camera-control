@@ -82,7 +82,7 @@ Inputs → mixer → effects and computer vision → grade → masks → mapping
 
 **Modulation.** Time, sound from the microphone, what the camera sees, or a MIDI controller can move any setting. **Zones** are areas drawn on the picture that react to figures or movement: they move settings, call up states and play notes. **MIDI out** sends zones as notes and any signal as a controller, for example to Ableton Live. **OSC** works in both directions, see below.
 
-**Studies.** 25 studies as starting points, your own states, automatic morphing between them, and triggers that call up a state when something is seen. A project file holds everything except the films and images themselves and recorded figures; on another computer the project asks for the files. In the same browser films, images and the whole setup come back after a reload.
+**Studies.** 29 studies as starting points, your own states, automatic morphing between them, and triggers that call up a state when something is seen. A project file holds everything except the films and images themselves and recorded figures; on another computer the project asks for the files. In the same browser films, images and the whole setup come back after a reload.
 
 ## Keys
 
